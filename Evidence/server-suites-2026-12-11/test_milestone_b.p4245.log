@@ -1,0 +1,12 @@
+=== Crown of Dynasties — Milestone B server acceptance suite (08 map, 09 marches) ===
+[PASS] [08] Kingdom map stays locked until Campaign Chapter 1 is cleared
+[PASS] [08] three rings + 8 passes; castle at X:181 Y:473 (Starter Lands), 11 tiles in view
+[PASS] [08] coordinate jump to Imperial Ring and Central Wonder; map is identical across requests
+[PASS] [08] radar finds nearest free tiles (Bamboo Thicket Lv.2 at 7u); Lv.5+ only in the Imperial Ring
+[PASS] [08] bookmarks: save, rename, 20 limit, delete, bad coordinates rejected, persisted
+[PASS] [09] preview: 7u, travel 14s, gather 53s, load 95/95
+[PASS] [09] invalid dispatches rejected (too many, zero, negative troops, unknown tile)
+[PASS] [09] route to the Imperial Ring goes through 2 passes (230u)
+[PASS] [09] simultaneous dispatch to one tile: B wins, the other is told who holds it and keeps troops
+[PASS] [09] troops reserved once; same requestId replays; third march blocked by 2 slots
+[FAIL] other player sees the march on the map

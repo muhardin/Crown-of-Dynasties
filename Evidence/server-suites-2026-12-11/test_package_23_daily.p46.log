@@ -1,0 +1,14 @@
+=== Crown of Dynasties — package 23 (Campaign and daily play) ===
+[PASS] [23] daily list: check-in done on first visit, four quests, no Guild quests outside a Guild, event quest included, 7-day calendar
+[PASS] [23] the list is stable for the day
+[PASS] [23] claim once, only when finished, unknown quests refused
+[PASS] [23] all five quests claimed for 100 points, the event quest pays double, three chests open once each
+[PASS] [23] chests stay shut until the points are earned
+[PASS] [23] training troops moves the daily quest and the lifetime achievement
+[PASS] [23] event "Guild Unity Day": bonus task claimed once
+[PASS] [23] achievements pay tier 1 once, then show the next target
+[PASS] [23] Royal Treasury: 2 h fills 2 h of income, 30 h is capped at 8 h, claiming empties it
+[PASS] [23] Chapter 2: three Malaysian stages after Chapter 1; only the next one is open; other nations' stages refused
+[PASS] [23] Chapter 2 stage: defeat 0 stars, first win 2 stars with full rewards, replay 3 stars for 300 Timber, best stars kept, wins counted
+
+All package 23 checks passed in 107.7 s

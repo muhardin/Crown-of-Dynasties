@@ -1,0 +1,7 @@
+=== Crown of Dynasties — package 28 (Operations) ===
+[PASS] [28] GM console refused to players; lookup by id and castle name; battle log shows 2 battles; economy log reconciles
+[PASS] [28] a GM grant needs a reason, is capped, arrives as claim-once mail, and is in the audit log with the reason
+[PASS] [28] telemetry: one crash from two players grouped (count 2, stack kept); 12 reports over the hourly limit dropped
+[PASS] [28] support: tickets validated and limited to 3 open; the GM sees the purchase id, replies and closes; the player gets the reply by mail
+[PASS] [28] events: validated, published, shown live/upcoming, claimed once (a retried claim paid once); a bad schedule rolled back in one step
+=== package 28 passed in 48.4s ===

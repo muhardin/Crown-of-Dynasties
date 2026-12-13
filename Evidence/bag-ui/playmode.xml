@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-10 06:40:24Z" end-time="2026-12-10 06:41:24Z" duration="60.8391738">
+  <test-suite type="TestSuite" id="1026" name="Crown of Dynasties Milestone QA" fullname="Crown of Dynasties Milestone QA" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-10 06:40:24Z" end-time="2026-12-10 06:41:24Z" duration="60.839174" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1021" name="CrownOfDynasties.Tests.PlayMode.dll" fullname="/private/tmp/crown-milestone-play.hcDQqu/Library/ScriptAssemblies/CrownOfDynasties.Tests.PlayMode.dll" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-10 06:40:24Z" end-time="2026-12-10 06:41:24Z" duration="60.793842" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="39977" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1022" name="CrownOfDynasties" fullname="CrownOfDynasties" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-10 06:40:24Z" end-time="2026-12-10 06:41:24Z" duration="60.790356" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1023" name="Tests" fullname="CrownOfDynasties.Tests" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-10 06:40:24Z" end-time="2026-12-10 06:41:24Z" duration="60.787832" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1006" name="KingdomMapFlowTests" fullname="CrownOfDynasties.Tests.KingdomMapFlowTests" classname="CrownOfDynasties.Tests.KingdomMapFlowTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-10 06:40:24Z" end-time="2026-12-10 06:41:24Z" duration="60.781311" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1010" name="Inventory_UsePacksShieldRecall" fullname="CrownOfDynasties.Tests.KingdomMapFlowTests.Inventory_UsePacksShieldRecall" methodname="Inventory_UsePacksShieldRecall" classname="CrownOfDynasties.Tests.KingdomMapFlowTests" runstate="Runnable" seed="910509012" result="Passed" start-time="2026-12-10 06:40:24Z" end-time="2026-12-10 06:41:24Z" duration="60.729976" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Nakama] Signed in. UserId: 45b3a3c0-4db9-4cb3-adbb-a50d8339d7e2
+[Nakama] Signed in. UserId: 45b3a3c0-4db9-4cb3-adbb-a50d8339d7e2
+Saving results to: /Users/mac/Library/Application Support/Panca Asia Teknologi/Crown of Dynasties Milestone QA/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,19 @@
+=== Crown of Dynasties — Public v1.0 package 21 (City progression) ===
+[PASS] [21] 18 buildings listed, unlocks from Castle Lv.1 to Lv.15, cap Lv.25, 2 builders
+[PASS] [21] Farm Lv.2 waits for Castle Lv.2, the Vault for Castle Lv.4, Castle Lv.4 for Wall Lv.3
+[PASS] [21] Quarry built from level 0 for 500 Food + 400 Timber; Wall upgrades alongside; a third order waits for a builder
+[PASS] [21] finished constructions complete on load (Quarry Lv.1, Wall Lv.3); a late complete_building is answered once, then refused
+[PASS] [21] Farm Lv.5 costs Stone, Barracks Lv.10 costs 2700 Gold; the running order survives a fresh sign-in
+[FAIL] AssertionError [ERR_ASSERTION]: The input did not match the regular expression /v1\.0 maximum/. Input:
+
+'Already at the maximum (Lv.25).'
+
+    at main (file:///Users/mac/MasterProjects/Panca%20Asia%20Teknologi%20-%20PT/Gaming/Crown%20of%20Dynasties/Code/server/test_package_21_city.mjs:103:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Already at the maximum (Lv.25).',
+  expected: /v1\.0 maximum/,
+  operator: 'match',
+  diff: 'simple'
+}

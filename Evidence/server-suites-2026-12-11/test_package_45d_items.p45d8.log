@@ -1,0 +1,14 @@
+=== Crown of Dynasties — package 45d (Revival Scroll, Soul Link Stone, Mercenary Contract, Heritage Dossier) ===
+[PASS] [45d] catalog: 28/40 items enabled
+[PASS] [45d] KvK Revival Scroll: one clash revived 20/20, the next 17/20 (85%)
+[PASS] [45d] Soul Link Stone: the same 100 Infantry hit the world boss for 3,300 before and 5,874 with the stone
+[FAIL] AssertionError [ERR_ASSERTION]: no report against CHINA Citadel
+    at garrisonOf (file:///Users/mac/MasterProjects/Panca%20Asia%20Teknologi%20-%20PT/Gaming/Crown%20of%20Dynasties/Code/server/test_package_45d_items.mjs:61:14)
+    at async main (file:///Users/mac/MasterProjects/Panca%20Asia%20Teknologi%20-%20PT/Gaming/Crown%20of%20Dynasties/Code/server/test_package_45d_items.mjs:65:16) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

@@ -1,0 +1,10 @@
+=== Crown of Dynasties — Milestone B package 19 (Timer breakdown) ===
+[PASS] [19] new kingdom: construction, training, research locked; after the first playable all four queues open with base times
+[PASS] [19] construction preview: base 10s, talent -15%, reduced 8s
+[PASS] [19] castle: base 10s -> 8s, Guild Help -5s, speedup -3s
+[PASS] [19] research: base 5s, Castle -10%, 4s
+[PASS] [19] training: running 500 troops stays at 1500s after Barracks Lv.2; the next order previews -5%
+[PASS] [19] recovery: heal 54s base, Hospital Lv.2 -50% -> 27s
+[PASS] [19] a speedup for an idle queue is refused; the item is kept
+[PASS] [19] reconnect: 2 running timer(s) and 4 previews unchanged
+=== ALL PACKAGE 19 CHECKS PASSED in 45s ===

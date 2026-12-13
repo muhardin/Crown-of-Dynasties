@@ -1,0 +1,6 @@
+=== Crown of Dynasties — package 39 Fortress War and KvK ===
+[PASS] [39] a member cannot register the Guild; leaders registered two Guilds; marches wait for the battle
+[PASS] [39] anti-point-trading: tiny garrison not paid, 10-minute cooldown, and at most two paid captures per attacker against one side (true, true, true, true, false, false)
+[PASS] [39] battle over ([F9Q] Fort mxivyjgj scored 270 to 120.); all troops home, M1's home count = before − wounded; 170 revived once (85%); reward "650 Gold, 2x Speedup (15m), 1x Banner Scroll" claimed once
+[PASS] [39] KvK: GM matched Kingdoms 30738700 and 30738750 on Might (a 1-player Kingdom skipped); preparation from real timers (10 to 2), prep winner +100; fort scoring; auto-return and claim once; non-participants get nothing
+=== ALL PACKAGE 39 CHECKS PASSED in 90s ===

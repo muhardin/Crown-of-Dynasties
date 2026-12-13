@@ -1,0 +1,422 @@
+{
+  "note": "Built-in Daily Siege variants (v1.0). Publish with the siege_config_publish RPC.",
+  "variants": [
+    {
+      "id": "raider_rush",
+      "name": "Raider Rush",
+      "tagline": "Fast raiders only. Can you hold the gate for 40 seconds?",
+      "terrain": "nation",
+      "winCondition": "boss_defeated_gate_standing",
+      "rules": {
+        "towers": true,
+        "startGold": 160,
+        "goldPerSec": 3,
+        "gateHp": 1000,
+        "guards": 2,
+        "timeLimitSec": 90,
+        "hpScale": 0.9
+      },
+      "waves": [
+        {
+          "at": 2,
+          "interval": 0.8,
+          "enemies": [
+            {
+              "kind": "raider",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "at": 12,
+          "interval": 0.7,
+          "enemies": [
+            {
+              "kind": "raider",
+              "count": 10
+            }
+          ]
+        },
+        {
+          "at": 22,
+          "interval": 0.8,
+          "enemies": [
+            {
+              "kind": "raider",
+              "count": 6
+            },
+            {
+              "kind": "boss",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "food": 1200,
+        "timber": 1200
+      }
+    },
+    {
+      "id": "no_towers",
+      "name": "Hero Alone",
+      "tagline": "No towers. Only your hero and the Ultimate stand in the way.",
+      "terrain": "nation",
+      "winCondition": "boss_defeated_gate_standing",
+      "rules": {
+        "towers": false,
+        "startGold": 0,
+        "goldPerSec": 0,
+        "gateHp": 1400,
+        "guards": 2,
+        "timeLimitSec": 90,
+        "hpScale": 0.6
+      },
+      "waves": [
+        {
+          "at": 2,
+          "interval": 1.4,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 5
+            }
+          ]
+        },
+        {
+          "at": 14,
+          "interval": 1.2,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 4
+            },
+            {
+              "kind": "raider",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "at": 26,
+          "interval": 1.2,
+          "enemies": [
+            {
+              "kind": "shield",
+              "count": 2
+            },
+            {
+              "kind": "boss",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "timber": 1500,
+        "gold": 300
+      }
+    },
+    {
+      "id": "shield_wall",
+      "name": "Shield Wall",
+      "tagline": "Armoured escorts march slowly. Spend gold on Cannons.",
+      "terrain": "nation",
+      "winCondition": "boss_defeated_gate_standing",
+      "rules": {
+        "towers": true,
+        "startGold": 200,
+        "goldPerSec": 3,
+        "gateHp": 1000,
+        "guards": 2,
+        "timeLimitSec": 100
+      },
+      "waves": [
+        {
+          "at": 2,
+          "interval": 1.6,
+          "enemies": [
+            {
+              "kind": "shield",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "at": 16,
+          "interval": 1.4,
+          "enemies": [
+            {
+              "kind": "shield",
+              "count": 4
+            },
+            {
+              "kind": "spear",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "at": 30,
+          "interval": 1.4,
+          "enemies": [
+            {
+              "kind": "shield",
+              "count": 3
+            },
+            {
+              "kind": "boss",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "food": 1000,
+        "stone": 600
+      }
+    },
+    {
+      "id": "lone_gate",
+      "name": "Last Gate",
+      "tagline": "No Gate Guards. The gate is all you have.",
+      "terrain": "nation",
+      "winCondition": "boss_defeated_gate_standing",
+      "rules": {
+        "towers": true,
+        "startGold": 180,
+        "goldPerSec": 2.5,
+        "gateHp": 900,
+        "guards": 0,
+        "timeLimitSec": 90,
+        "hpScale": 0.9
+      },
+      "waves": [
+        {
+          "at": 2,
+          "interval": 1.2,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "at": 14,
+          "interval": 1,
+          "enemies": [
+            {
+              "kind": "raider",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "at": 26,
+          "interval": 1.2,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 3
+            },
+            {
+              "kind": "boss",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "food": 1500,
+        "gold": 250
+      }
+    },
+    {
+      "id": "harbor_landing",
+      "name": "Harbor Landing",
+      "tagline": "Four waves come ashore. Stop every last one.",
+      "terrain": "malaysia",
+      "winCondition": "final_wave_gate_standing",
+      "rules": {
+        "towers": true,
+        "startGold": 150,
+        "goldPerSec": 3,
+        "gateHp": 1000,
+        "guards": 2,
+        "timeLimitSec": 100,
+        "hpScale": 0.85
+      },
+      "waves": [
+        {
+          "at": 2,
+          "interval": 1,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 5
+            }
+          ]
+        },
+        {
+          "at": 12,
+          "interval": 0.9,
+          "enemies": [
+            {
+              "kind": "raider",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "at": 22,
+          "interval": 1,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 4
+            },
+            {
+              "kind": "shield",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "at": 32,
+          "interval": 1,
+          "enemies": [
+            {
+              "kind": "raider",
+              "count": 4
+            },
+            {
+              "kind": "boss",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "timber": 1200,
+        "stone": 500
+      }
+    },
+    {
+      "id": "equal_footing",
+      "name": "Equal Footing",
+      "tagline": "Every hero fights at Lv.5. Pure skill decides it.",
+      "terrain": "indonesia",
+      "winCondition": "boss_defeated_gate_standing",
+      "rules": {
+        "towers": true,
+        "startGold": 150,
+        "goldPerSec": 2.5,
+        "gateHp": 1000,
+        "guards": 2,
+        "timeLimitSec": 90,
+        "heroLevel": 5
+      },
+      "waves": [
+        {
+          "at": 2,
+          "interval": 1.2,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "at": 14,
+          "interval": 1,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 4
+            },
+            {
+              "kind": "raider",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "at": 26,
+          "interval": 1.2,
+          "enemies": [
+            {
+              "kind": "shield",
+              "count": 3
+            },
+            {
+              "kind": "boss",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "food": 1000,
+        "timber": 1000,
+        "gold": 200
+      }
+    },
+    {
+      "id": "warlord_hunt",
+      "name": "Warlord Hunt",
+      "tagline": "The Warlord comes early. Aim the Ultimate well.",
+      "terrain": "nation",
+      "winCondition": "boss_defeated_gate_standing",
+      "rules": {
+        "towers": true,
+        "startGold": 220,
+        "goldPerSec": 2,
+        "gateHp": 1100,
+        "guards": 2,
+        "timeLimitSec": 80,
+        "hpScale": 0.8
+      },
+      "waves": [
+        {
+          "at": 2,
+          "interval": 1,
+          "enemies": [
+            {
+              "kind": "spear",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "at": 10,
+          "interval": 1,
+          "enemies": [
+            {
+              "kind": "shield",
+              "count": 2
+            },
+            {
+              "kind": "boss",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "at": 18,
+          "interval": 0.9,
+          "enemies": [
+            {
+              "kind": "raider",
+              "count": 6
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "gold": 600
+      }
+    }
+  ]
+}

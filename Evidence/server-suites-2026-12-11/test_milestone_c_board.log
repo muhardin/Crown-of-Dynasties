@@ -1,0 +1,8 @@
+=== Crown of Dynasties — Milestone C package 18 (Guild Operations Board) ===
+[PASS] [18] members cannot post, pin or set rules; Officers post notices; only the Leader sets rules; a replayed notice posts once
+[PASS] [18] an Officer pinned the gathering rally (start = departure); RSVP yes then maybe is kept after reconnect
+[PASS] [18] a rally cancelled from the Citadel tab shows as cancelled on every member's board after reconnect ("Cancelled by INDONESIA Citadel."), and RSVPs close
+[PASS] [18] an Officer cancelled a pinned rally from the board: the rally was cancelled too and the Leader's troops came home
+[PASS] [18] a defense operation with a 500 Food goal took 300 + 200 (capped) into the treasury and refused more
+[PASS] [18] a pinned rally that came back shows as done on the board with its result
+=== ALL PACKAGE 18 CHECKS PASSED in 50s ===

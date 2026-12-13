@@ -1,0 +1,18 @@
+=== Crown of Dynasties — package 46 (Kingdom overflow) ===
+[FAIL] (before cleanup) the next sign-up goes to the next Kingdom
+
+7 !== 2
+
+[FAIL] AssertionError [ERR_ASSERTION]: the next sign-up goes to the next Kingdom
+
+7 !== 2
+
+    at main (file:///Users/mac/MasterProjects/Panca%20Asia%20Teknologi%20-%20PT/Gaming/Crown%20of%20Dynasties/Code/server/test_package_46_kingdoms.mjs:35:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 7,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

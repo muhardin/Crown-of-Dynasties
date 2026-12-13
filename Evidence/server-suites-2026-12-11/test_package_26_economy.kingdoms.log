@@ -1,0 +1,10 @@
+=== Crown of Dynasties — package 26 (Economy and shop) ===
+[PASS] [26] catalog: 5 cosmetics and 3 Gem packs open; convenience, pass, VIP and hero packs closed pending review
+[PASS] [26] Jade Palace bought once for 800 Gems (a retried request charged once), equipped; unowned and wrong-slot equips refused; ledger reconciles
+[PASS] [26] a validated receipt paid once (two at once, then a third); another account, a forged signature, a wrong product and an unconfigured Google receipt were refused
+[PASS] [26] the purchase sent every Guild member a Guild Gift
+[PASS] [26] restore: the lost Golden Sparks trail came back once; Gem packs (consumable) are never restored
+[PASS] [26] refunds: Gems taken back (400) with a 100-Gem debt that blocked Gem spending until repaid; the trail was removed, unequipped and not restorable; one mail per refund
+[PASS] [26] ledger reconciles: start 500 + logged 480 = balance 980; sources purchase:gems_80, purchase:gems_500, dev_grant; sinks shop:skin_castle_iron_keep, shop:skin_castle_jade_palace, refund_debt, refund:gems_500
+[PASS] [26] fair play: the hero pack (premium-only hero) cannot be approved; convenience approved by a GM opens with a 10-a-day limit; approvals, refunds and the reused receipt are in the audit log
+=== package 26 passed in 46.1s ===

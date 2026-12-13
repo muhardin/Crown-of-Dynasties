@@ -1,0 +1,15 @@
+=== Crown of Dynasties — package 46 (Kingdom overflow) ===
+[PASS] [46] cap 168 reached in Kingdom 1: the third sign-up opened Kingdom 2
+[PASS] [46] 8 simultaneous sign-ups all in Kingdom 2, at least 5 apart
+[PASS] [46] map_view and get_world_map show only the caller's Kingdom
+[FAIL] (before cleanup) my Might is ranked in my Kingdom
+[FAIL] AssertionError [ERR_ASSERTION]: my Might is ranked in my Kingdom
+    at main (file:///Users/mac/MasterProjects/Panca%20Asia%20Teknologi%20-%20PT/Gaming/Crown%20of%20Dynasties/Code/server/test_package_46_kingdoms.mjs:74:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

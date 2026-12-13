@@ -1,0 +1,8 @@
+=== Crown of Dynasties — Milestone C package 16 (First Throne War) ===
+[PASS] [16] Event Hub shows the schedule; only Leaders and Officers register; two Guilds take both places; no marching before the start
+[PASS] [16] control traded: A occupied and scored 110, B took the Wonder (A's troops driven out, wounded), A's weak counter-attack was repelled
+[PASS] [16] a march arriving after the close turned home unharmed; B won ([98L] scored 480 points to 110.)
+[PASS] [16] every troop came home; the Wonder became "Istana Mahkota, Wonder of the Peninsula" on the map for everyone
+[PASS] [16] B's Leader claimed the victor's title, banner and Gold once; A's member got the contender reward; outsiders get nothing
+[PASS] [16] tie 300–300 went to the holder at the close (A); the Wonder became "Candi Agung, Wonder of Nusantara"
+=== ALL PACKAGE 16 CHECKS PASSED in 44s ===

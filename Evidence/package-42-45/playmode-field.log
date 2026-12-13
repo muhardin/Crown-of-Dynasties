@@ -1,0 +1,1077 @@
+Unity Editor version:    6000.6.12f1 (ab2f669eaf9f)
+Branch:                  6000.6/respin/6000.6.12f1-9a7125b7478e
+Build type:              Release
+Batch mode:              YES
+macOS version:           Version 26.7.1 (Build 25G241)
+Darwin version:          25.6.0
+Architecture:            x86_64
+Running under Rosetta:   NO
+Available memory:        65536 MB
+Date:                    2026-12-11T19:43:28Z
+[WARNING] The Intel macOS Editor is deprecated; it will no longer be available after Unity 6.7 LTS.
+
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 11522)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 11524)
+VBCSCompiler prewarm took 6.21 ms
+Launching external process: /Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Helpers/UnityLicensingClient.app/Contents/MacOS/Unity.Licensing.Client
+[Licensing::Module] Trying to connect to existing licensing client channel...
+[Licensing::IpcConnector] Channel LicenseClient-mac doesn't exist
+[Licensing::Module] Successfully launched the LicensingClient (PId: 11525)
+Launching external process: /Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Helpers/PackageManager/Server/UnityPackageManager
+
+COMMAND LINE ARGUMENTS:
+/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/MacOS/Unity
+-batchmode
+-projectPath
+/Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client
+-runTests
+-testPlatform
+PlayMode
+-testFilter
+Field_CourtTacticsItems|Adventure_TabsBeastTrialBoss|UiKit_HudConformance
+-testResults
+/Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/../../Evidence/package-42-45/playmode-field.xml
+-logFile
+/Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/../../Evidence/package-42-45/playmode-field.log
+Successfully changed project path to: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client
+/Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-remapper-allocator-initial-capacity=32768"
+    "memorysetup-temp-allocator-size-gfx=262144"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-main-allocator-mimalloc-enabled=1"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+Logging is directed to a specific file, skipping project log.
+Player connection [140704359210112]  Target information:
+
+Player connection [140704359210112]  * "[IP] 192.168.1.8 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.139.3 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.215.0 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.107.0 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.158.0 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.147.0 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.117.0 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.156.0 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.97.0 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112]  * "[IP] 192.168.155.0 [Port] 55504 [Flags] 2 [Guid] 760290359 [EditorId] 760290359 [Version] 1048832 [Id] OSXEditor(0,macs-MacBook-Pro.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+
+Player connection [140704359210112] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [140704359210112] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-mac" at "2026-12-11T19:43:28.586188Z"
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.19.0+4cc3dda
+  Session Id:              2326e66bae594083a9ab168e9ef3f099
+  Correlation Id:          18054e76528397a30059ba36ec57d058
+  External correlation Id: 4182957513404778506
+  Machine Id:              OjyCl49w6UNLyy8v6WtVM93Ex0U=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-mac" (connect: 0.25s, validation: 0.00s, handshake: 0.18s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-mac-notifications" at "2026-12-11T19:43:28.771488Z"
+[Licensing::Module] Connected to LicensingClient (PId: 11525, launch time: 0.00, total connection time: 0.44s)
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: 18966768058709-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.00
+[Licensing::Module] Licensing Background thread has ended after 0.44s
+[Package Manager] Connected to IPC stream "Upm-11521" after 0.3 seconds.
+[Licensing::Client] Successfully resolved entitlement details
+Library Redirect Path: Library/
+Initialising UDS system complete:
+  - System type: Client
+  - Resource namespace: 252a0154dd0cbc3bb7c3cfc6d11a9da1
+  - Shared memory size: 1073741824
+  - Command buffer id: 1052672
+  - Command buffer size: 8192
+  - Hashmap size: 4194304
+  - Service connected: false
+Launching Unity Data Store - /Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Helpers/Unity.DataStore 
+Unity Data Store artifact dir = Library/DataStore, working dir = /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/clientUnity Data Store running and initialised
+[Licensing::Client] Successfully resolved entitlement details
+[Physics::Module] Selected backend (deferred post-plugins).
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Initialize engine version: 6000.6.12f1 (ab2f669eaf9f)
+[EntityIdStore] init: VM path (explicit commit), pageSize=4096, blockCount=262144, entitiesPerBlock=1024, blocksPerSlotPage=0, slots reserved=4294967296 bytes
+[Subsystems] Discovering subsystems at path /Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/UnitySubsystems
+[Subsystems] Discovering subsystems at path /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Assets
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+Color LCD preferred device: Intel(R) UHD Graphics 630 (low power)
+Metal devices available: 2
+0: AMD Radeon Pro 5500M (high power)
+1: Intel(R) UHD Graphics 630 (low power)
+Using device AMD Radeon Pro 5500M (high power)
+Initializing Metal device caps: AMD Radeon Pro 5500M
+Mac GPU Family: 2
+Apple GPU Family: 0
+MSL Version: 3.0
+Has Float MSAA: 1
+Has Float Filtering: 1
+ReadWrite Texture Tier: 2
+Initialize mono
+Mono path[0] = '/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/Scripting/Managed'
+Mono path[1] = '/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/Scripting/BCLExtensions/runtime/netstandard2.1'
+Mono path[2] = '/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/Scripting/MonoBleedingEdge/lib/mono/unityjit-macos'
+Mono config path = '/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/Scripting/MonoBleedingEdge/etc'
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56521
+CodeReloadManager initialized
+ImportWorker Server TCP listen port: 0
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Registering precompiled unity dll's ...
+Register platform support module: /Applications/Unity/Hub/Editor/6000.6.12f1/PlaybackEngines/WebGLSupport/UnityEditor.WebGL.Extensions.dll
+Register platform support module: /Applications/Unity/Hub/Editor/6000.6.12f1/PlaybackEngines/MacStandaloneSupport/UnityEditor.OSXStandalone.Extensions.dll
+Register platform support module: /Applications/Unity/Hub/Editor/6000.6.12f1/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll
+Registered in 0.001187 seconds.
+Native extension for Android target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+Package Manager log level set to [2]
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  0.905 seconds
+Domain Reload Profiling: 1668ms
+	BeginReloadAssembly (168ms)
+		CreateAndSetChildDomain (23ms)
+	RebuildCommonClasses (6ms)
+	RebuildNativeTypeToScriptingClass (28ms)
+	initialDomainReloadingComplete (74ms)
+	LoadAllAssembliesAndSetupDomain (485ms)
+		LoadAssemblies (145ms)
+		TypeCache.Refresh (340ms)
+			TypeCache.ScanAssembly (318ms)
+		AnalyzeDomain (1ms)
+	FinalizeReload (906ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (21ms)
+			BeforeProcessingInitializeOnLoad (150ms)
+			ProcessInitializeOnLoadAttributes (148ms)
+			ProcessInitializeOnLoadMethodAttributes (321ms)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+Application.AssetDatabase Initial Refresh Start
+[Package Manager] Restoring resolved packages state from cache
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Registered 61 packages:
+  Packages from [https://packages.unity.com]:
+    com.unity.ai.assistant@2.23.0-pre.1 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.ai.assistant@43cad7a9f577)
+    com.unity.ai.inference@2.6.1 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.ai.inference@9a123aee5df7)
+    com.unity.ide.rider@3.1.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.ide.rider@570989d4a882)
+    com.unity.ide.visualstudio@2.0.26 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.ide.visualstudio@a99d56dec63f)
+    com.unity.dt.app-ui@2.3.3 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.dt.app-ui@289b962ff437)
+    com.unity.nuget.newtonsoft-json@3.2.2 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.nuget.newtonsoft-json@4dfd81071c64)
+    com.unity.nuget.mono-cecil@1.11.6 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.nuget.mono-cecil@ecb9724e46ff)
+    com.unity.searcher@4.9.5 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.searcher@a463122f2c00)
+    com.unity.profiling.core@1.0.3 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.profiling.core@8a49f7027d06)
+  Built-in packages:
+    com.unity.render-pipelines.universal@17.6.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.render-pipelines.universal@dd3d9560a6c5)
+    com.unity.test-framework@1.8.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.test-framework@2722643cd836)
+    com.unity.ugui@2.6.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.ugui@94a7352bff9c)
+    com.unity.modules.accessibility@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.accessibility)
+    com.unity.modules.adaptiveperformance@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.adaptiveperformance)
+    com.unity.modules.ai@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.ai)
+    com.unity.modules.androidjni@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.androidjni)
+    com.unity.modules.animation@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.animation)
+    com.unity.modules.assetbundle@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.assetbundle)
+    com.unity.modules.audio@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.audio)
+    com.unity.modules.cloth@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.cloth)
+    com.unity.modules.director@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.director)
+    com.unity.modules.imageconversion@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.imageconversion)
+    com.unity.modules.imgui@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.imgui)
+    com.unity.modules.jsonserialize@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.jsonserialize)
+    com.unity.modules.particlesystem@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.particlesystem)
+    com.unity.modules.physics@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.physics)
+    com.unity.modules.physics2d@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.physics2d)
+    com.unity.modules.physicscore2d@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.physicscore2d)
+    com.unity.modules.screencapture@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.screencapture)
+    com.unity.modules.terrain@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.terrain)
+    com.unity.modules.terrainphysics@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.terrainphysics)
+    com.unity.modules.tetgen@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.tetgen)
+    com.unity.modules.tilemap@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.tilemap)
+    com.unity.modules.timelinefoundation@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.timelinefoundation)
+    com.unity.modules.ui@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.ui)
+    com.unity.modules.uielements@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.uielements)
+    com.unity.modules.umbra@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.umbra)
+    com.unity.modules.unityanalytics@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.unityanalytics)
+    com.unity.modules.unitywebrequest@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.unitywebrequest)
+    com.unity.modules.unitywebrequestassetbundle@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.unitywebrequestassetbundle)
+    com.unity.modules.unitywebrequestaudio@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.unitywebrequestaudio)
+    com.unity.modules.unitywebrequesttexture@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.unitywebrequesttexture)
+    com.unity.modules.unitywebrequestwww@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.unitywebrequestwww)
+    com.unity.modules.vectorgraphics@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.vectorgraphics)
+    com.unity.modules.vehicles@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.vehicles)
+    com.unity.modules.video@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.video)
+    com.unity.modules.wind@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.wind)
+    com.unity.modules.xr@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.xr)
+    com.unity.modules.subsystems@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.subsystems)
+    com.unity.modules.hierarchycore@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.modules.hierarchycore)
+    com.unity.ext.nunit@2.1.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.ext.nunit@0198eae3b53e)
+    com.unity.render-pipelines.core@17.6.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.render-pipelines.core@14f9251f6659)
+    com.unity.shadergraph@17.6.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.shadergraph@807b608040c3)
+    com.unity.render-pipelines.universal-config@17.6.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.render-pipelines.universal-config@561422b74439)
+    com.unity.burst@2.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.burst@626e66ab421b)
+    com.unity.collections@6.6.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.collections@c70d71c1212e)
+    com.unity.2d.sprite@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.2d.sprite@752945c75a6f)
+    com.unity.mathematics@1.4.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.mathematics@8306a64d0cd6)
+    com.unity.graph-authoring@1.0.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.graph-authoring@cfd2588851ee)
+    com.unity.test-framework.performance@6.6.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.unity.test-framework.performance@ea656cb418af)
+  Git packages:
+    com.heroiclabs.nakama-unity@https://github.com/heroiclabs/nakama-unity.git?path=/Packages/Nakama#v3.23.0 (location: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/PackageCache/com.heroiclabs.nakama-unity@36bebb748ed1)
+[Subsystems] No new subsystems found in resolved package list.
+[Package Manager] Done registering packages in 0.01 seconds
+Starting: /Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/BuildPipeline/bee_backend --ipc --defer-dag-verification --dagfile="Library/Bee/1300b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client
+warn: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Assembly system.runtime.interopservices.windowsruntime has duplicate hint path. Ignoring "/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/Scripting/UnityReferenceAssemblies/unity-4.8-api/Facades/System.Runtime.InteropServices.WindowsRuntime.dll" in favor of "/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/Scripting/NetStandard/Extensions/2.0.0/System.Runtime.InteropServices.WindowsRuntime.dll"
+warn: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Assembly system.componentmodel.composition has duplicate hint path. Ignoring "/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/Scripting/UnityReferenceAssemblies/unity-4.8-api/System.ComponentModel.Composition.dll" in favor of "/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/Scripting/NetStandard/compat/2.1.0/shims/netfx/System.ComponentModel.Composition.dll"
+DisplayProgressbar: Compiling Scripts
+ExitCode: 0 Duration: 0s495ms
+[ 966/1303  0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+*** Tundra build success (0.46 seconds), 1 items updated, 1303 evaluated
+AssetDatabase: script compilation time: 1.287703s
+Total cache size 267101452
+Total cache size after purge 267101452, took 00:00:00.2820373
+Begin MonoManager ReloadAssembly
+Symbol file LoadedFromMemory is not a mono symbol file
+Symbol file LoadedFromMemory is not a mono symbol file
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+Refreshing native plugins compatible for Editor in 2.09 ms, found 2 plugins.
+Native extension for Android target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+Refreshing native plugins compatible for Editor in 2.47 ms, found 2 plugins.
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  1.953 seconds
+Domain Reload Profiling: 3518ms
+	BeginReloadAssembly (324ms)
+		DisableScriptedObjects (26ms)
+		CreateAndSetChildDomain (96ms)
+	RebuildCommonClasses (12ms)
+	RebuildNativeTypeToScriptingClass (22ms)
+	initialDomainReloadingComplete (96ms)
+	LoadAllAssembliesAndSetupDomain (1110ms)
+		LoadAssemblies (447ms)
+		TypeCache.Refresh (425ms)
+			TypeCache.ScanAssembly (398ms)
+		AnalyzeDomain (132ms)
+			BuildScriptInfoCaches (121ms)
+			ResolveRequiredComponents (9ms)
+	FinalizeReload (1954ms)
+		SetupLoadedEditorAssemblies (0ms)
+			LogAssemblyErrors (3ms)
+			InitializePlatformSupportModulesInManaged (11ms)
+			BeforeProcessingInitializeOnLoad (260ms)
+			ProcessInitializeOnLoadAttributes (1035ms)
+			ProcessInitializeOnLoadMethodAttributes (331ms)
+		AwakeInstancesAfterBackupRestoration (31ms)
+Starting new worker id: 0 with log in /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Logs/AssetImportWorkerHW0.log
+Launching external process: /Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Helpers/UnityShaderCompiler
+
+Asset Pipeline Refresh (id=7f24ac71153214b689ab153cba48fd79): Total: 7.410 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=3171 ms
+		Asset DB Callback time: managed=1234 ms, native=12 ms
+		Scripting: domain reloads=1, domain reload time=1631 ms, compile time=1290 ms, other=69 ms
+		Project Asset Count: scripts=1676, non-scripts=4732
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 1
+	InvokePackagesCallback: 13.899ms
+	ApplyChangesToAssetFolders: 0.509ms
+	Scan: 722.503ms
+	Collect global state as custom dependencies: 9.012ms
+	CategorizeScriptCompilationAssets: 41.964ms
+	ProcessAssetsWithTransientArtifactChanges: 99.722ms
+	CategorizeAssets: 118.874ms
+	CompileScripts: 1290.367ms
+	ImportOutOfDateAssets: 1975.694ms (1965.293ms without children)
+		UnloadImportedAssets: 5.582ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 1.667ms
+		ImportSchedulerStart: 3.116ms
+	PostProcessAllAssets: 1234.837ms
+		MonoPostProcessAllAssets: 1234.777ms
+			UniversalRenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 1189.781ms
+			SyncVS.PostprocessSyncProject 12.033ms
+			GraphRefreshPostprocessor.OnPostprocessAllAssets 6.165ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 3.193ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 2.234ms
+			AssetChangeDetector.OnPostprocessAllAssets 1.430ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 1.350ms
+			ShaderReflectionAssetPostProcessor.OnPostprocessAllAssets 0.854ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.387ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.273ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.230ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.105ms
+	UnloadStreamsBegin: 5.902ms
+	PersistCurrentRevisions: 0.289ms
+	GenerateScriptTypeHashes: 3.824ms
+	GenerateScriptTypeSerializationHashes: 7.359ms
+	Untracked: 1892.421ms
+
+Application.AssetDatabase Initial Refresh End
+Shader Hidden/ChartRasterizerHardware is not supported: GPU does not support conservative rasterization
+Launched and connected shader compiler UnityShaderCompiler after 0.02 seconds
+Shader Hidden/ChartRasterizerHardware is not supported: GPU does not support conservative rasterization
+Scanning for USB devices : 0.791ms
+Initializing Unity extensions:
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[MODES] Loading mode Default (0) for mode-current-id-Crown of Dynasties
+2026-12-12 02:43:40.559 Unity[11521:306088] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7fb5ccb9ac80 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Unloading 193 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 7228 unused Assets / (21.0 MB). Loaded Objects now: 8260.
+Memory consumption went from 0.59 GB to 0.57 GB.
+Total: 36.184287 ms (FindLiveObjects: 0.790532 ms CreateObjectMapping: 1.484033 ms MarkObjects: 26.123291 ms  DeleteObjects: 7.577309 ms)
+
+[Project] Loading completed in 12.359 seconds
+	Project init time: 				11.864 seconds
+		Template init time: 		0.000 seconds
+		Package Manager init time: 		0.281 seconds
+		Asset Database init time: 		0.557 seconds
+		Global illumination init time: 	0.003 seconds
+		Assemblies load time: 			1.701 seconds
+		Unity extensions init time: 	0.047 seconds
+		Asset Database refresh time: 	7.410 seconds
+	Scene opening time: 			0.281 seconds
+##utp:{"type":"ProjectInfo","version":2,"phase":"Immediate","time":1797018220676,"processId":11521,"projectLoad":12.359138371,"projectInit":11.864164893,"templateInit":0.0,"packageManagerInit":0.281464838,"assetDatabaseInit":0.556640992,"globalIlluminationInit":0.002506316,"assembliesLoad":1.700760692,"unityExtensionsInit":0.046539027,"assetDatabaseRefresh":7.410140643,"sceneOpening":0.281176622}
+##utp:{"type":"EditorInfo","version":2,"phase":"Immediate","time":1797018220676,"processId":11521,"editorVersion":"6000.6.12f1 (ab2f669eaf9f)","branch":"6000.6/respin/6000.6.12f1-9a7125b7478e","buildType":"Release","platform":"OSX"}
+Subscribe to USB device events
+Scanning for USB devices : 0.820ms
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Successfully resolved entitlement details
+Running tests for ExecutionSettings with details:
+targetPlatform = 
+playerHeartbeatTimeout = 600
+filters[0] = 
+   Filter with settings:
+   testMode = PlayMode
+   targetPlatform = 
+   testNames = null
+   groupNames = Field_CourtTacticsItems|Adventure_TabsBeastTrialBoss|UiKit_HudConformance
+   categoryNames = null
+   assemblyNames = null
+ignoreTests = {}
+featureFlags = null
+
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:InitializeAndExecuteRun (string[]) (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/CommandLineTest/Executer.cs:53)
+UnityEditor.TestTools.TestRunner.CommandLineTest.TestStarter:InitializeAndExecuteRun () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/CommandLineTest/TestStarter.cs:64)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions () (at /Users/bokken/build/output/unity/unity/Editor/Mono/EditorApplication.cs:412)
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/CommandLineTest/Executer.cs Line: 53)
+
+Start Indexing on Editor startup
+[Indexing] Starting Initial Indexing for Assets
+[UnityConnectServicesConfig] config is NOT valid, switching to default
+Created GICache directory at /Users/mac/Library/Caches/com.unity3d.UnityEditor/GiCache. Took: 0.003s, timestamps: [12.367 - 12.370]
+Worker ready: AssetImportWorkerHW0 0
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+Unloading 2 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (0 B). Loaded Objects now: 8410.
+Memory consumption went from 0.56 GB to 0.56 GB.
+Total: 32.728211 ms (FindLiveObjects: 0.595075 ms CreateObjectMapping: 0.446866 ms MarkObjects: 31.470361 ms  DeleteObjects: 0.026380 ms)
+
+Importing 'GUID: 0000000000000000b000000000000000 - Path: ProjectSettings/EditorBuildSettings.asset' with importer (LibraryAssetImporter)
+Imported 'GUID: 0000000000000000b000000000000000' -> (Import Result ID: 'c5b9322c3f13c36a523e69eced95ea9d') in 0.008 seconds [static dependencies only]. Details - ImportResultOutputID=0a89a5c5f492143e0fa186859e17ba6f DependenciesID=4402f2b6c781b3225987eb2e71f59d6b StaticDependenciesID=3a66b6a6afd50a2108b62c80a147f88d 
+Refreshing native plugins compatible for Editor in 2.46 ms, found 2 plugins.
+Preloading 2 native plugins for Editor in 12.59 ms.
+
+Asset Pipeline Refresh (id=98aada1c7b37846958dae4c236f44632): Total: 0.648 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=1 (actual=1, local cache=0, cache server=0)
+		Asset DB Process Time: managed=2 ms, native=123 ms
+		Asset DB Callback time: managed=499 ms, native=22 ms
+		Scripting: domain reloads=0, domain reload time=0 ms, compile time=0 ms, other=0 ms
+		Project Asset Count: scripts=1676, non-scripts=4732
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 1
+	ApplyChangesToAssetFolders: 0.183ms
+	Scan: 7.101ms
+	Collect global state as custom dependencies: 0.610ms
+	ProcessAssetsWithTransientArtifactChanges: 0.415ms
+	CategorizeAssets: 75.670ms
+	ImportOutOfDateAssets: 12.390ms (0.302ms without children)
+		ImportManagerImport: 10.101ms (1.261ms without children)
+		UnloadImportedAssets: 0.166ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 1.280ms
+		ImportSchedulerStart: 0.506ms
+	PostProcessAllAssets: 504.240ms
+		XRBuildSystem.XRAssetImported 4.003ms
+		MonoPostProcessAllAssets: 499.798ms
+			AssetPostprocessor.OnPostprocessAllAssets 91.233ms
+			AssetReferenceReimportMonitor.OnPostprocessAllAssets 43.747ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 27.393ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 8.947ms
+			SpriteSlicePostprocessor.OnPostprocessAllAssets 3.634ms
+			ShaderGraphAssetPostProcessor.OnPostprocessAllAssets 2.062ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.898ms
+			SyncVS.PostprocessSyncProject 1.079ms
+			SpriteEditorTexturePostprocessor.OnPostprocessAllAssets 1.016ms
+			MaterialPostprocessor.OnPostprocessAllAssets 0.973ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.657ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 0.639ms
+			PostProcessor.OnPostprocessAllAssets 0.427ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.425ms
+			SkillsProjectAssetPostprocessor.OnPostprocessAllAssets 0.395ms
+			ModelAssetProcessor.OnPostprocessAllAssets 0.382ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.378ms
+			AssetEvents.OnPostprocessAllAssets 0.318ms
+			AssetChangedListener.OnPostprocessAllAssets 0.289ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.262ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.223ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.218ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.217ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.088ms
+			TrackSelectedAssetsProcessor.OnPostprocessAllAssets 0.077ms
+	PostAssetChangesProfiler: 18.238ms
+	GatherAllCurrentPrimaryImportResultRevisions: 1.488ms
+	PersistCurrentRevisions: 0.275ms
+	Untracked: 27.335ms
+
+Importing 'GUID: 14bbd702376184430a6034f3c5d7d85b - Path: Assets/InitTestScene3eab28cc-91c3-4039-b1ff-93eb70ebb06b.unity' with importer (DefaultImporter)
+Imported 'GUID: 14bbd702376184430a6034f3c5d7d85b' -> (Import Result ID: 'e8cf0022d17230bd7b30f46d4dacf117') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=22ca78609062755d35c7b7469e12e42f DependenciesID=a183bddcb4987ffe2b675df06a6e8686 StaticDependenciesID=e452e089af51127513f2694b81abd860 
+Refreshing native plugins compatible for Editor in 2.65 ms, found 2 plugins.
+Preloading 2 native plugins for Editor in 2.97 ms.
+Asset Pipeline Refresh (id=6697deed1500a4a3ea64dc20f8bd1c04): Total: 0.082 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Executing IPrebuildSetup for: Unity.PerformanceTesting.Editor.TestRunBuilder.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<ExecuteMethods>d__8<UnityEngine.TestTools.IPrebuildSetup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:48)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<Execute>d__7<UnityEngine.TestTools.IPrebuildSetup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:34)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteStep () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:194)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteCallback () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:129)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions () (at /Users/bokken/build/output/unity/unity/Editor/Mono/EditorApplication.cs:412)
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs Line: 48)
+
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+<CFData 0x7fb5ce6b9a40 [0x7ff845e78840]>{length = 6, capacity = 6, bytes = 0x147dda5d673b}
+[INFO ] [relay] relay.startup port=9001 mcpClientPort=9002 editorPid=11521
+[INFO ] [relay] log === RELAY SERVER STARTED === (unity-ai-relay v1.0.12-build.100)
+[INFO ] [relay] log TLS trust: NODE_USE_SYSTEM_CA=on systemCAs=1 bundledCAs=118
+[INFO ] [relay] log Starting relay server...
+[INFO ] [relay] log Command line arguments: ["bun","/$bunfs/root/relay_mac_x64","--relay","--port","9001","--mcp-client-port","9002","--editor-pid","11521","--shutdown-delay","180","--log-dir","/Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Logs"]
+[INFO ] [relay] log Parsed config: {"port":9001,"mcpClientPort":9002,"editorPid":"11521","shutdownDelaySeconds":180}
+[INFO ] [relay] log Initializing relay components...
+[INFO ] [relay] log Creating RelayEditor...
+[INFO ] [relay] log WebSocket server started
+[INFO ] [relay] log Relay server initialization completed
+[INFO ] [relay] log MCP Client initialized at port: 9002
+[INFO ] [relay] log Unity MCP Relay server started | Port: 9002 | Endpoints: /mcp/start-server, /mcp/stop-server, /mcp/server-status, /mcp/call-tool
+[INFO ] [relay] log [shell-env] PATH augmented with shell environment (28 entries)
+Symbol file LoadedFromMemory is not a mono symbol file
+Symbol file LoadedFromMemory is not a mono symbol file
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+Native extension for Android target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+Refreshing native plugins compatible for Editor in 2.09 ms, found 2 plugins.
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  2.136 seconds
+Domain Reload Profiling: 3185ms
+	BeginReloadAssembly (580ms)
+		DisableScriptedObjects (31ms)
+		CreateAndSetChildDomain (342ms)
+	RebuildCommonClasses (14ms)
+	RebuildNativeTypeToScriptingClass (25ms)
+	initialDomainReloadingComplete (101ms)
+	LoadAllAssembliesAndSetupDomain (328ms)
+		LoadAssemblies (196ms)
+		TypeCache.Refresh (11ms)
+		AnalyzeDomain (15ms)
+			ResolveRequiredComponents (11ms)
+	FinalizeReload (2137ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (9ms)
+			BeforeProcessingInitializeOnLoad (250ms)
+			ProcessInitializeOnLoadAttributes (745ms)
+			ProcessInitializeOnLoadMethodAttributes (501ms)
+		AwakeInstancesAfterBackupRestoration (57ms)
+No restricted APIs configured; Validation skipped.
+Checking 24 assemblies for restricted APIs found 0 usage(s) in 4 ms
+Refreshing native plugins compatible for Editor in 2.13 ms, found 2 plugins.
+Preloading 2 native plugins for Editor in 2.62 ms.
+
+Asset Pipeline Refresh (id=508da51ecb77f431e832ac09eae8e012): Total: 5.095 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=2516 ms
+		Asset DB Callback time: managed=1232 ms, native=245 ms
+		Scripting: domain reloads=1, domain reload time=1098 ms, compile time=2 ms, other=0 ms
+		Project Asset Count: scripts=1676, non-scripts=4733
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 1.293ms
+	ApplyChangesToAssetFolders: 0.326ms
+	Collect global state as custom dependencies: 0.722ms
+	ProcessAssetsWithTransientArtifactChanges: 233.530ms
+	CategorizeAssets: 90.537ms
+	CompileScripts: 2.353ms
+	ImportOutOfDateAssets: 2145.367ms (2142.584ms without children)
+		CollectScriptTypesHashes: 1.954ms
+		ReloadNativeAssets: 1.061ms
+		UnloadImportedAssets: 0.100ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 1.171ms
+		ImportSchedulerStart: 0.410ms
+	PostProcessAllAssets: 1470.466ms
+		PostProcessCallbackCreateDeferredMaterials 47.321ms
+		AssemblyValidation.PostprocessAllAssets 37.217ms
+		ShaderAssetModifiedCallback 22.419ms
+		ComputeShaderImportPostprocess 9.981ms
+		RaytracingShaderImportPostprocess 9.693ms
+		SpeedTreeImporter.PostprocessAllAssets 8.548ms
+		LocalizationDatabase.AssetDatabasePostprocessCallback 3.872ms
+		BlockShaderImporter.PostprocessAllAssets 3.703ms
+		XRBuildSystem.XRAssetImported 0.252ms
+		MonoPostProcessAllAssets: 1230.643ms
+			SyncVS.PostprocessSyncProject 304.882ms
+			ShaderGraphAssetPostProcessor.OnPostprocessAllAssets 240.072ms
+			PostProcessor.OnPostprocessAllAssets 63.022ms
+			AssetReferenceReimportMonitor.OnPostprocessAllAssets 49.995ms
+			MaterialPostprocessor.OnPostprocessAllAssets 48.431ms
+			AssetPostprocessor.OnPostprocessAllAssets 37.811ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 23.832ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 23.581ms
+			SpriteSlicePostprocessor.OnPostprocessAllAssets 22.380ms
+			UniversalRenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 21.917ms
+			AssetChangedListener.OnPostprocessAllAssets 16.372ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 8.916ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 4.587ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 2.738ms
+			GraphRefreshPostprocessor.OnPostprocessAllAssets 2.356ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 1.764ms
+			AssetChangeDetector.OnPostprocessAllAssets 1.323ms
+			ShaderReflectionAssetPostProcessor.OnPostprocessAllAssets 0.922ms
+			SkillsProjectAssetPostprocessor.OnPostprocessAllAssets 0.904ms
+			SpriteEditorTexturePostprocessor.OnPostprocessAllAssets 0.830ms
+			AssetEvents.OnPostprocessAllAssets 0.606ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.536ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.523ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.517ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.491ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.383ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.371ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.346ms
+			ModelAssetProcessor.OnPostprocessAllAssets 0.341ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.264ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.186ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.172ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.168ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.139ms
+			TrackSelectedAssetsProcessor.OnPostprocessAllAssets 0.085ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.083ms
+	PostAssetChangesProfiler: 6.573ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.282ms
+	UnloadStreamsBegin: 0.146ms
+	PersistCurrentRevisions: 0.287ms
+	GenerateScriptTypeHashes: 5.139ms
+	GenerateScriptTypeSerializationHashes: 9.287ms
+	Untracked: 1138.038ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            1.096 ms
+	Integration:            86.063 ms
+	Integration of assets:  0.033 ms
+	Thread Wait Time:       -0.020 ms
+	Total Operation Time:   87.172 ms
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[Licensing::Client] Successfully resolved entitlement details
+[INFO ] [relay] log Unity client connected with ID: editor-11521-vu25e2 (relay 1.0.12-build.100)
+[INFO ] [relay] connection.established clientId=editor-11521-vu25e2 port=9001
+[Nakama] Signed in. UserId: cab6dd14-34ca-411b-9e5d-6ba1a689cb88
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CrownOfDynasties.Networking.CrownOfDynastiesClient/<SignInAsync>d__43:MoveNext () (at Assets/Scripts/Nakama/CrownOfDynastiesClient.cs:111)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.ISession>:TrySetResult (Nakama.ISession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.ISession>:SetResult (Nakama.ISession)
+Nakama.Client/<AuthenticateDeviceAsync>d__48:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.IApiSession>:TrySetResult (Nakama.IApiSession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.IApiSession>:SetResult (Nakama.IApiSession)
+Nakama.RetryInvoker/<InvokeWithRetry>d__2`1<Nakama.IApiSession>:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.IApiSession>:TrySetResult (Nakama.IApiSession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.IApiSession>:SetResult (Nakama.IApiSession)
+Nakama.ApiClient/<AuthenticateDeviceAsync>d__14:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<string>:TrySetResult (string)
+System.Threading.Tasks.TaskCompletionSource`1<string>:TrySetResult (string)
+Nakama.UnityWebRequestAdapter/<>c__DisplayClass11_0:<SendAsync>b__1 (string) (at ./Library/PackageCache/com.heroiclabs.nakama-unity@36bebb748ed1/Runtime/UnityWebRequestAdapter.cs:99)
+Nakama.UnityWebRequestAdapter/<SendRequest>d__13:MoveNext () (at ./Library/PackageCache/com.heroiclabs.nakama-unity@36bebb748ed1/Runtime/UnityWebRequestAdapter.cs:202)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: Assets/Scripts/Nakama/CrownOfDynastiesClient.cs Line: 111)
+
+TrimDiskCacheJob: Current cache size 0mb
+[Nakama] Signed in. UserId: edcbb06d-fa6f-4323-8159-180419baad00
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CrownOfDynasties.Networking.CrownOfDynastiesClient/<SignInAsync>d__43:MoveNext () (at Assets/Scripts/Nakama/CrownOfDynastiesClient.cs:111)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.ISession>:TrySetResult (Nakama.ISession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.ISession>:SetResult (Nakama.ISession)
+Nakama.Client/<AuthenticateDeviceAsync>d__48:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.IApiSession>:TrySetResult (Nakama.IApiSession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.IApiSession>:SetResult (Nakama.IApiSession)
+Nakama.RetryInvoker/<InvokeWithRetry>d__2`1<Nakama.IApiSession>:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.IApiSession>:TrySetResult (Nakama.IApiSession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.IApiSession>:SetResult (Nakama.IApiSession)
+Nakama.ApiClient/<AuthenticateDeviceAsync>d__14:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<string>:TrySetResult (string)
+System.Threading.Tasks.TaskCompletionSource`1<string>:TrySetResult (string)
+Nakama.UnityWebRequestAdapter/<>c__DisplayClass11_0:<SendAsync>b__1 (string) (at ./Library/PackageCache/com.heroiclabs.nakama-unity@36bebb748ed1/Runtime/UnityWebRequestAdapter.cs:99)
+Nakama.UnityWebRequestAdapter/<SendRequest>d__13:MoveNext () (at ./Library/PackageCache/com.heroiclabs.nakama-unity@36bebb748ed1/Runtime/UnityWebRequestAdapter.cs:202)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: Assets/Scripts/Nakama/CrownOfDynastiesClient.cs Line: 111)
+
+[Nakama] Signed in. UserId: 4f89e48c-bee0-428b-8193-21a4a6d90bcf
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CrownOfDynasties.Networking.CrownOfDynastiesClient/<SignInAsync>d__43:MoveNext () (at Assets/Scripts/Nakama/CrownOfDynastiesClient.cs:111)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.ISession>:TrySetResult (Nakama.ISession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.ISession>:SetResult (Nakama.ISession)
+Nakama.Client/<AuthenticateDeviceAsync>d__48:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.IApiSession>:TrySetResult (Nakama.IApiSession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.IApiSession>:SetResult (Nakama.IApiSession)
+Nakama.RetryInvoker/<InvokeWithRetry>d__2`1<Nakama.IApiSession>:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<Nakama.IApiSession>:TrySetResult (Nakama.IApiSession)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Nakama.IApiSession>:SetResult (Nakama.IApiSession)
+Nakama.ApiClient/<AuthenticateDeviceAsync>d__14:MoveNext ()
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:InvokeAction (object)
+System.Threading.Tasks.AwaitTaskContinuation:RunCallback (System.Threading.ContextCallback,object,System.Threading.Tasks.Task&)
+System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation:Run (System.Threading.Tasks.Task,bool)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task`1<string>:TrySetResult (string)
+System.Threading.Tasks.TaskCompletionSource`1<string>:TrySetResult (string)
+Nakama.UnityWebRequestAdapter/<>c__DisplayClass11_0:<SendAsync>b__1 (string) (at ./Library/PackageCache/com.heroiclabs.nakama-unity@36bebb748ed1/Runtime/UnityWebRequestAdapter.cs:99)
+Nakama.UnityWebRequestAdapter/<SendRequest>d__13:MoveNext () (at ./Library/PackageCache/com.heroiclabs.nakama-unity@36bebb748ed1/Runtime/UnityWebRequestAdapter.cs:202)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+
+(Filename: Assets/Scripts/Nakama/CrownOfDynastiesClient.cs Line: 111)
+
+Saving results to: /Users/mac/Library/Application Support/Panca Asia Teknologi/Crown of Dynasties/TestResults.xml
+Saving results to: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/../../Evidence/package-42-45/playmode-field.xml
+Unloading 18 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            0.539 ms
+	Integration:            14.763 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.041 ms
+	Total Operation Time:   15.345 ms
+Unloading 6201 unused Assets / (5.1 MB). Loaded Objects now: 8440.
+Memory consumption went from 452.1 MB to 447.0 MB.
+Total: 31.354638 ms (FindLiveObjects: 0.918821 ms CreateObjectMapping: 0.628931 ms MarkObjects: 27.443074 ms  DeleteObjects: 2.121370 ms)
+
+[ScriptCompilation] Requested script compilation because: Player settings modified
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+Starting: /Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/Resources/BuildPipeline/bee_backend --ipc --defer-dag-verification --dagfile="Library/Bee/1300b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: /Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client
+[Licensing::Client] Successfully resolved entitlement details
+Executing IPostBuildCleanup for: Unity.PerformanceTesting.Editor.TestRunBuilder.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<ExecuteMethods>d__8<UnityEngine.TestTools.IPostBuildCleanup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:48)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<Execute>d__7<UnityEngine.TestTools.IPostBuildCleanup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:34)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteStep () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:194)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteCallback () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:129)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions () (at /Users/bokken/build/output/unity/unity/Editor/Mono/EditorApplication.cs:412)
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs Line: 48)
+
+ExitCode: 0 Duration: 0s487ms
+[ 966/1303  0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+*** Tundra build success (0.43 seconds), 1 items updated, 1303 evaluated
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (Unknown). Loaded Objects now: 8445.
+Memory consumption went from 412.8 MB to 412.8 MB.
+Total: 36.025935 ms (FindLiveObjects: 0.562060 ms CreateObjectMapping: 0.240374 ms MarkObjects: 34.972947 ms  DeleteObjects: 0.033872 ms)
+
+Preloading 2 native plugins for Editor in 2.66 ms.
+Asset Pipeline Refresh (id=cd1e0ecabc5db421c94ae43733906738): Total: 0.082 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Reloading assemblies after finishing script compilation.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+[INFO ] [relay] log Domain reload signal received from client editor-11521-vu25e2
+[INFO ] [relay] log Client disconnected - blocking and caching for recovery
+[WARN ] [relay] connection.lost clientId=null
+[WARN ] [relay] log Client disconnected - sessions will persist until auto-shutdown, reason: Client disconnected
+[INFO ] [relay] log Auto-shutdown timer started due to client disconnection
+Total cache size 267101452
+Total cache size after purge 267101452, took 00:00:00.1942059
+Symbol file LoadedFromMemory is not a mono symbol file
+Symbol file LoadedFromMemory is not a mono symbol file
+Native extension for Android target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+2026-12-12 02:46:27.923 Unity[11521:306088] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7fb5ccd64dc0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  2.269 seconds
+Domain Reload Profiling: 3334ms
+	BeginReloadAssembly (630ms)
+		DisableScriptedObjects (48ms)
+		CreateAndSetChildDomain (339ms)
+	RebuildCommonClasses (17ms)
+	RebuildNativeTypeToScriptingClass (34ms)
+	initialDomainReloadingComplete (95ms)
+	LoadAllAssembliesAndSetupDomain (286ms)
+		LoadAssemblies (180ms)
+		TypeCache.Refresh (11ms)
+		AnalyzeDomain (13ms)
+			ResolveRequiredComponents (10ms)
+	FinalizeReload (2270ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (8ms)
+			BeforeProcessingInitializeOnLoad (407ms)
+			ProcessInitializeOnLoadAttributes (720ms)
+			ProcessInitializeOnLoadMethodAttributes (459ms)
+		AwakeInstancesAfterBackupRestoration (60ms)
+
+Asset Pipeline Refresh (id=4f243c6d9b543484b94df83ea28e99b7): Total: 3.595 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=2409 ms
+		Asset DB Callback time: managed=54 ms, native=0 ms
+		Scripting: domain reloads=1, domain reload time=1128 ms, compile time=2 ms, other=0 ms
+		Project Asset Count: scripts=1676, non-scripts=4732
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 1.392ms
+	ApplyChangesToAssetFolders: 0.330ms
+	Collect global state as custom dependencies: 0.748ms
+	ProcessAssetsWithTransientArtifactChanges: 0.203ms
+	CategorizeAssets: 87.699ms
+	CompileScripts: 1.919ms
+	ImportOutOfDateAssets: 2278.575ms (2275.746ms without children)
+		CollectScriptTypesHashes: 0.999ms
+		ReloadNativeAssets: 1.064ms
+		UnloadImportedAssets: 0.104ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 1.179ms
+		ImportSchedulerStart: 0.384ms
+	PostProcessAllAssets: 54.541ms
+		MonoPostProcessAllAssets: 54.537ms
+			UniversalRenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 21.822ms
+			SyncVS.PostprocessSyncProject 8.921ms
+			GraphRefreshPostprocessor.OnPostprocessAllAssets 2.446ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 2.283ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 1.790ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 1.134ms
+			AssetChangeDetector.OnPostprocessAllAssets 1.133ms
+			ShaderReflectionAssetPostProcessor.OnPostprocessAllAssets 0.720ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.366ms
+			ShaderGraphAssetPostProcessor.OnPostprocessAllAssets 0.283ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.263ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.206ms
+			AssetChangedListener.OnPostprocessAllAssets 0.136ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 0.102ms
+			TrackSelectedAssetsProcessor.OnPostprocessAllAssets 0.101ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.100ms
+			ModelAssetProcessor.OnPostprocessAllAssets 0.063ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 0.052ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.428ms
+	PersistCurrentRevisions: 0.272ms
+	GenerateScriptTypeHashes: 4.206ms
+	GenerateScriptTypeSerializationHashes: 7.598ms
+	Untracked: 1165.544ms
+
+[Licensing::Client] Successfully resolved entitlement details
+DisplayProgressbar: Undo
+[INFO ] [relay] log Unity client connected with ID: editor-11521-fnsgsq (relay 1.0.12-build.100)
+[INFO ] [relay] connection.established clientId=editor-11521-fnsgsq port=9001
+Test run completed. Exiting with code 0 (Ok). Run completed.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:ExitApplication (UnityEditor.TestTools.TestRunner.CommandLineTest.Executer/ReturnCodes,string) (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/CommandLineTest/Executer.cs:81)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:ExitIfRunIsCompleted () (at ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/CommandLineTest/Executer.cs:74)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions () (at /Users/bokken/build/output/unity/unity/Editor/Mono/EditorApplication.cs:412)
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@2722643cd836/UnityEditor.TestRunner/CommandLineTest/Executer.cs Line: 81)
+
+MonoPathRemapper: Attempts to remap: 168080; Successful remaps: 89108
+Serialized file version minimum: 22, current 23
+[INFO ] [relay] log Shutdown request received from client editor-11521-fnsgsq
+[INFO ] [relay] log Unity client requested immediate shutdown - shutting down now, reason: Shutdown requested by client
+[INFO ] [relay] log Shutdown: Initiating graceful shutdown: Shutdown requested by client
+Killing ADB server in 0.086222 seconds.
+Importing 'GUID: 00000000000000004000000000000000 - Path: ProjectSettings/ProjectSettings.asset' with importer (LibraryAssetImporter)
+Imported 'GUID: 00000000000000004000000000000000' -> (Import Result ID: 'ea163c9a31c2563ce7714cc76238ed08') in 0.007 seconds [static dependencies only]. Details - ImportResultOutputID=054c890a8f4b6dddbea933bc5e4b7df4 DependenciesID=29b50443044457654503a277b7c3f070 StaticDependenciesID=d7958940a5baf22ad3a8e6344817a829 
+Importing 'GUID: 0000000000000000b000000000000000 - Path: ProjectSettings/EditorBuildSettings.asset' with importer (LibraryAssetImporter)
+Imported 'GUID: 0000000000000000b000000000000000' -> (Import Result ID: 'c5b9322c3f13c36a523e69eced95ea9d') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=0a89a5c5f492143e0fa186859e17ba6f DependenciesID=4402f2b6c781b3225987eb2e71f59d6b StaticDependenciesID=3a66b6a6afd50a2108b62c80a147f88d 
+Refreshing native plugins compatible for Editor in 2.31 ms, found 2 plugins.
+Preloading 2 native plugins for Editor in 2.75 ms.
+
+Asset Pipeline Refresh (id=eaa149d5eb7734cebb4bfff3f040dc36): Total: 0.398 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=2 (actual=2, local cache=0, cache server=0)
+		Asset DB Process Time: managed=2 ms, native=27 ms
+		Asset DB Callback time: managed=362 ms, native=6 ms
+		Scripting: domain reloads=0, domain reload time=0 ms, compile time=0 ms, other=0 ms
+		Project Asset Count: scripts=1676, non-scripts=4732
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 2
+	ApplyChangesToAssetFolders: 0.171ms
+	Scan: 6.597ms
+	Collect global state as custom dependencies: 0.189ms
+	ProcessAssetsWithTransientArtifactChanges: 0.341ms
+	CategorizeAssets: 3.054ms
+	ImportOutOfDateAssets: 12.179ms (0.319ms without children)
+		ImportManagerImport: 9.933ms (1.326ms without children)
+		UnloadImportedAssets: 0.146ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 1.194ms
+		ImportSchedulerStart: 0.540ms
+	PostProcessAllAssets: 363.398ms
+		XRBuildSystem.XRAssetImported 0.233ms
+		MonoPostProcessAllAssets: 362.778ms
+			AssetReferenceReimportMonitor.OnPostprocessAllAssets 39.035ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 21.945ms
+			AssetPostprocessor.OnPostprocessAllAssets 13.074ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 8.564ms
+			SpriteSlicePostprocessor.OnPostprocessAllAssets 3.201ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.763ms
+			AssetChangedListener.OnPostprocessAllAssets 1.691ms
+			ShaderGraphAssetPostProcessor.OnPostprocessAllAssets 1.666ms
+			SyncVS.PostprocessSyncProject 1.123ms
+			SpriteEditorTexturePostprocessor.OnPostprocessAllAssets 0.774ms
+			MaterialPostprocessor.OnPostprocessAllAssets 0.719ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.584ms
+			SkillsProjectAssetPostprocessor.OnPostprocessAllAssets 0.501ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.495ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 0.445ms
+			ModelAssetProcessor.OnPostprocessAllAssets 0.431ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.359ms
+			PostProcessor.OnPostprocessAllAssets 0.279ms
+			AssetEvents.OnPostprocessAllAssets 0.271ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.219ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.203ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.194ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.181ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.100ms
+			TrackSelectedAssetsProcessor.OnPostprocessAllAssets 0.077ms
+	PostAssetChangesProfiler: 5.436ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.597ms
+	UnloadStreamsBegin: 0.407ms
+	PersistCurrentRevisions: 0.283ms
+	Untracked: 5.694ms
+
+Input System module state changed to: ShutdownInProgress.
+Input Polling Thread exited.
+Input System module state changed to: Shutdown.
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+[Licensing::IpcConnector] LicenseClient-mac-notifications channel disconnected successfully.
+[Licensing::IpcConnector] LicenseClient-mac channel disconnected successfully.
+Lingering sessions upon destruction of worker manager
+Unity Data Store service was successfully shut down
+UDS shutting down local client system
+Shut down UDS service system complete
+AcceleratorClientConnectionCallback - disconnected - :0
+Cleanup mono
+CodeReloadManager destroyed
+debugger-agent: Unable to listen on 47
+VBCSCompilerPreWarmer: requested VBCSCompiler shutdown

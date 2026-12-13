@@ -1,0 +1,2 @@
+[PASS] a new player cannot make their own kingdom by writing storage
+[PASS] an existing kingdom cannot be read, changed or deleted directly; the game itself still works

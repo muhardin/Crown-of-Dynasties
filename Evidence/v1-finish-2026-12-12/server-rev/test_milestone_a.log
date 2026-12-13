@@ -1,0 +1,19 @@
+=== Crown of Dynasties — Milestone A server acceptance suite ===
+[PASS] [ALL] 30 simultaneous sign-ups: every castle placed at its kingdom coordinates
+[PASS] [MY] new account: zero Food/Timber/troops, starter hero, objective = siege, double choose_nation safe
+[PASS] [MY] siege: defeat grants nothing, early victory and reused session rejected, retry offered
+[PASS] [ID] new account: zero Food/Timber/troops, starter hero, objective = siege, double choose_nation safe
+[PASS] [ID] siege: defeat grants nothing, early victory and reused session rejected, retry offered
+[PASS] [MY] siege victory: exactly +150 Timber +100 Food once (retry replays, re-win grants nothing)
+[PASS] [ID] siege victory: exactly +150 Timber +100 Food once (retry replays, re-win grants nothing)
+[PASS] [MY] rebuild: Castle+Wall 50, Farm 25, Lumber Mill 25, Barracks 50 — exactly 150 Timber, ordered, retry/simultaneous safe
+[PASS] [ID] rebuild: Castle+Wall 50, Farm 25, Lumber Mill 25, Barracks 50 — exactly 150 Timber, ordered, retry/simultaneous safe
+[PASS] [MY] first batch: 100 Food, 10/10/10 delivered once after app close + reconnect, objective = practice
+[PASS] [ID] first batch: 100 Food, 10/10/10 delivered once after app close + reconnect, objective = practice
+[PASS] [ID] campaign first clear: +100 Hero EXP (100/150) and +50 Timber once; defeat keeps troops; retry replays
+[PASS] [MY] campaign first clear: +100 Hero EXP (100/150) and +50 Timber once; defeat keeps troops; retry replays
+[PASS] [MY] campaign replay: one Heritage Dossier with guard alive; second bonus win grants none
+[PASS] [ID] campaign replay: one Heritage Dossier with guard alive; second bonus win grants none
+[PASS] [MY] reconnect: siege, rebuild, troops, campaign clear, EXP and dossier all persisted
+[PASS] [ID] reconnect: siege, rebuild, troops, campaign clear, EXP and dossier all persisted
+=== ALL 17 MILESTONE A CHECKS PASSED in 100s ===

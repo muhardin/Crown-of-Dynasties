@@ -1,0 +1,10 @@
+=== Crown of Dynasties — Public v1.0 package 21 (City progression) ===
+[PASS] [21] 18 buildings listed, unlocks from Castle Lv.1 to Lv.15, cap Lv.25, 2 builders
+[PASS] [21] Farm Lv.2 waits for Castle Lv.2, the Vault for Castle Lv.4, Castle Lv.4 for Wall Lv.3
+[PASS] [21] Quarry built from level 0 for 500 Food + 400 Timber; Wall upgrades alongside; a third order waits for a builder
+[PASS] [21] finished constructions complete on load (Quarry Lv.1, Wall Lv.3); a late complete_building is answered once, then refused
+[PASS] [21] Farm Lv.5 costs Stone, Barracks Lv.10 costs 2700 Gold; the running order survives a fresh sign-in
+[PASS] [21] Castle Lv.25 unlocks everything; all 18 buildings stop at Lv.25
+[PASS] [21] Academy Lv.5: research 10% faster in the timer breakdown
+[PASS] [21] Vault Lv.4 protects 20,000 of each: raid on D took nothing, raid on D2 took {"food":1182,"timber":1179,"gold":1247}
+=== package 21 passed in 66.2s ===

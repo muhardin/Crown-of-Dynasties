@@ -1,0 +1,10 @@
+=== Crown of Dynasties — Milestone C package 14 (PvP scouting and defense) ===
+[PASS] [14] protected castles refuse attacks; attacking ends your own beginner protection only when confirmed
+[PASS] [14] Embassy: 60/100 stationed, a second 50 refused while full, troops stay their owner's and only the owner can recall them
+[PASS] [14] scout intel by Watchtower (Lv.1 rounded, Lv.3 reinforcements), incoming scouts named from Lv.2, Anti-Scout hides everything
+[PASS] [14] castle battle won by A: D's garrison and E's reinforcements wounded to their own Hospitals; D under post-defeat protection; loot {"food":9,"timber":10,"gold":251}
+[PASS] [14] two attacks in one second resolved in dispatch order: the first won, the second bounced with no losses
+[PASS] [14] a Peace Shield raised mid-march bounced the attack on arrival; new attacks are refused
+[PASS] [14] repeat-attack protection: a third attack on the same castle within the hour is refused
+[PASS] [14] E recalled 30 surviving reinforcements; every troop accounted for
+=== ALL PACKAGE 14 CHECKS PASSED in 46s ===

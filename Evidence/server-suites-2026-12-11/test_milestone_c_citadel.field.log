@@ -1,0 +1,8 @@
+=== Crown of Dynasties — Milestone C package 13 (Dark Citadel) ===
+[PASS] [13] rally on Dark Citadel of the North opened by the Leader (150 troops reserved, one slot held); members cannot open one
+[PASS] [13] two members joined; a third joined and withdrew with every troop back; the rally is intact after reconnect
+[PASS] [13] departed: power 9650 vs 6000, ratio 1.61, 54 wounded
+[PASS] [13] returned: troops and wounds settled once for each member, rewards claimed once, Guild treasury +500 Gold
+[PASS] [13] underfilled rally cancelled at departure; reservation released with a mail
+[PASS] [13] an Officer cancelled a gathering rally; members cannot; every reservation released
+=== ALL PACKAGE 13 CHECKS PASSED in 45s ===

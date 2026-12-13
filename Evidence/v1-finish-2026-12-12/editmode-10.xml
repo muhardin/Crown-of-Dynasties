@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="38" result="Passed" total="38" passed="38" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:53Z" duration="3.4723632">
+  <test-suite type="TestSuite" id="1000" name="Crown of Dynasties" fullname="Crown of Dynasties" runstate="Runnable" testcasecount="38" result="Passed" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:53Z" duration="3.472363" total="38" passed="38" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1047" name="CrownOfDynasties.Tests.EditMode.dll" fullname="/Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/ScriptAssemblies/CrownOfDynasties.Tests.EditMode.dll" runstate="Runnable" testcasecount="38" result="Passed" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:53Z" duration="3.452906" total="38" passed="38" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="96705" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1048" name="CrownOfDynasties" fullname="CrownOfDynasties" runstate="Runnable" testcasecount="38" result="Passed" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:53Z" duration="3.451410" total="38" passed="38" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1049" name="Tests" fullname="CrownOfDynasties.Tests" runstate="Runnable" testcasecount="38" result="Passed" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:53Z" duration="3.449089" total="38" passed="38" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="BattleSimulationTests" fullname="CrownOfDynasties.Tests.BattleSimulationTests" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:52Z" duration="3.101629" total="23" passed="23" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1021" name="CampaignStagesAreWinnableAndDossierIsAchievable" fullname="CrownOfDynasties.Tests.BattleSimulationTests.CampaignStagesAreWinnableAndDossierIsAchievable" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:50Z" duration="0.336977" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1019" name="CampaignStagesAreWinnableAndDossierIsAchievable(&quot;campaign_indonesia&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.CampaignStagesAreWinnableAndDossierIsAchievable(&quot;campaign_indonesia&quot;)" methodname="CampaignStagesAreWinnableAndDossierIsAchievable" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="2004047016" result="Passed" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:49Z" duration="0.216357" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] campaign_indonesia: smart wins 25/25 guard 25 | guardian wins 25 guard 25 | lazy wins 25 guard 0 | idle wins 0/25
+]]></output>
+              </test-case>
+              <test-case id="1020" name="CampaignStagesAreWinnableAndDossierIsAchievable(&quot;campaign_malaysia&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.CampaignStagesAreWinnableAndDossierIsAchievable(&quot;campaign_malaysia&quot;)" methodname="CampaignStagesAreWinnableAndDossierIsAchievable" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1332328107" result="Passed" start-time="2026-12-13 08:56:49Z" end-time="2026-12-13 08:56:50Z" duration="0.109422" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] campaign_malaysia: smart wins 25/25 guard 25 | guardian wins 25 guard 25 | lazy wins 6 guard 0 | idle wins 0/25
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1016" name="ChapterTwoStagesAreWinnableWithTowers" fullname="CrownOfDynasties.Tests.BattleSimulationTests.ChapterTwoStagesAreWinnableWithTowers" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-13 08:56:50Z" end-time="2026-12-13 08:56:51Z" duration="1.884730" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1010" name="ChapterTwoStagesAreWinnableWithTowers(&quot;c2_id_landing&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.ChapterTwoStagesAreWinnableWithTowers(&quot;c2_id_landing&quot;)" methodname="ChapterTwoStagesAreWinnableWithTowers" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1755638684" result="Passed" start-time="2026-12-13 08:56:50Z" end-time="2026-12-13 08:56:50Z" duration="0.298587" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] c2_id_landing: idle 0 | smart 25 | builder 25 3-star 25
+]]></output>
+              </test-case>
+              <test-case id="1011" name="ChapterTwoStagesAreWinnableWithTowers(&quot;c2_id_groves&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.ChapterTwoStagesAreWinnableWithTowers(&quot;c2_id_groves&quot;)" methodname="ChapterTwoStagesAreWinnableWithTowers" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1974512181" result="Passed" start-time="2026-12-13 08:56:50Z" end-time="2026-12-13 08:56:50Z" duration="0.321982" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] c2_id_groves: idle 0 | smart 25 | builder 25 3-star 25
+]]></output>
+              </test-case>
+              <test-case id="1012" name="ChapterTwoStagesAreWinnableWithTowers(&quot;c2_id_fort&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.ChapterTwoStagesAreWinnableWithTowers(&quot;c2_id_fort&quot;)" methodname="ChapterTwoStagesAreWinnableWithTowers" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="603624338" result="Passed" start-time="2026-12-13 08:56:50Z" end-time="2026-12-13 08:56:51Z" duration="0.368255" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] c2_id_fort: idle 0 | smart 25 | builder 25 3-star 25
+]]></output>
+              </test-case>
+              <test-case id="1013" name="ChapterTwoStagesAreWinnableWithTowers(&quot;c2_my_godowns&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.ChapterTwoStagesAreWinnableWithTowers(&quot;c2_my_godowns&quot;)" methodname="ChapterTwoStagesAreWinnableWithTowers" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="2119275995" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.249891" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] c2_my_godowns: idle 0 | smart 25 | builder 25 3-star 25
+]]></output>
+              </test-case>
+              <test-case id="1014" name="ChapterTwoStagesAreWinnableWithTowers(&quot;c2_my_hill&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.ChapterTwoStagesAreWinnableWithTowers(&quot;c2_my_hill&quot;)" methodname="ChapterTwoStagesAreWinnableWithTowers" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="989153851" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.305797" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] c2_my_hill: idle 0 | smart 25 | builder 25 3-star 25
+]]></output>
+              </test-case>
+              <test-case id="1015" name="ChapterTwoStagesAreWinnableWithTowers(&quot;c2_my_fleet&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.ChapterTwoStagesAreWinnableWithTowers(&quot;c2_my_fleet&quot;)" methodname="ChapterTwoStagesAreWinnableWithTowers" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1761823574" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.337054" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] c2_my_fleet: idle 0 | smart 25 | builder 25 3-star 25
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1018" name="EnemiesFollowTheRoadsAndGuardsBlockThem" fullname="CrownOfDynasties.Tests.BattleSimulationTests.EnemiesFollowTheRoadsAndGuardsBlockThem" methodname="EnemiesFollowTheRoadsAndGuardsBlockThem" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="26591710" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.006066" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1023" name="GateFallingIsADefeat" fullname="CrownOfDynasties.Tests.BattleSimulationTests.GateFallingIsADefeat" methodname="GateFallingIsADefeat" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="866326558" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.005509" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1026" name="HeroPositionsAreSelectableAndExclusive" fullname="CrownOfDynasties.Tests.BattleSimulationTests.HeroPositionsAreSelectableAndExclusive" methodname="HeroPositionsAreSelectableAndExclusive" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1838915101" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.002696" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1028" name="LineAndCircleAreas" fullname="CrownOfDynasties.Tests.BattleSimulationTests.LineAndCircleAreas" methodname="LineAndCircleAreas" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1662005734" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.000631" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1024" name="LosingTheCourierIsADefeat" fullname="CrownOfDynasties.Tests.BattleSimulationTests.LosingTheCourierIsADefeat" methodname="LosingTheCourierIsADefeat" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1453836457" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.001493" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1002" name="ServerConfigsParse" fullname="CrownOfDynasties.Tests.BattleSimulationTests.ServerConfigsParse" methodname="ServerConfigsParse" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="252843793" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:51Z" duration="0.001833" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1006" name="SiegeIsWinnableWithUltimatesAndHardWithout" fullname="CrownOfDynasties.Tests.BattleSimulationTests.SiegeIsWinnableWithUltimatesAndHardWithout" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:52Z" duration="0.320980" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1004" name="SiegeIsWinnableWithUltimatesAndHardWithout(&quot;siege_indonesia&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.SiegeIsWinnableWithUltimatesAndHardWithout(&quot;siege_indonesia&quot;)" methodname="SiegeIsWinnableWithUltimatesAndHardWithout" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="859240163" result="Passed" start-time="2026-12-13 08:56:51Z" end-time="2026-12-13 08:56:52Z" duration="0.171227" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] siege_indonesia: smart wins 25/25 minGate 92 % avg 78s | idle wins 0/25
+]]></output>
+              </test-case>
+              <test-case id="1005" name="SiegeIsWinnableWithUltimatesAndHardWithout(&quot;siege_malaysia&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.SiegeIsWinnableWithUltimatesAndHardWithout(&quot;siege_malaysia&quot;)" methodname="SiegeIsWinnableWithUltimatesAndHardWithout" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1577363438" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.147918" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] siege_malaysia: smart wins 25/25 minGate 68 % avg 79s | idle wins 0/25
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1022" name="SimulationIsDeterministic" fullname="CrownOfDynasties.Tests.BattleSimulationTests.SimulationIsDeterministic" methodname="SimulationIsDeterministic" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="2091976369" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.008969" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1003" name="StarterHeroesHaveDistinctAimedUltimates" fullname="CrownOfDynasties.Tests.BattleSimulationTests.StarterHeroesHaveDistinctAimedUltimates" methodname="StarterHeroesHaveDistinctAimedUltimates" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1014889646" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.000868" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1009" name="TowersAndGuardsDecideTheStars" fullname="CrownOfDynasties.Tests.BattleSimulationTests.TowersAndGuardsDecideTheStars" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.498579" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1007" name="TowersAndGuardsDecideTheStars(&quot;siege_indonesia&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.TowersAndGuardsDecideTheStars(&quot;siege_indonesia&quot;)" methodname="TowersAndGuardsDecideTheStars" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="672505653" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.256729" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] siege_indonesia: smart 3-star 4 | builder wins 25 3-star 25 guard 25
+]]></output>
+              </test-case>
+              <test-case id="1008" name="TowersAndGuardsDecideTheStars(&quot;siege_malaysia&quot;)" fullname="CrownOfDynasties.Tests.BattleSimulationTests.TowersAndGuardsDecideTheStars(&quot;siege_malaysia&quot;)" methodname="TowersAndGuardsDecideTheStars" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="1602173312" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.240782" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[balance] siege_malaysia: smart 3-star 0 | builder wins 25 3-star 25 guard 25
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1017" name="TowersCostGoldAndUpgrade" fullname="CrownOfDynasties.Tests.BattleSimulationTests.TowersCostGoldAndUpgrade" methodname="TowersCostGoldAndUpgrade" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="2144958116" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.002309" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1027" name="UltimateIsAimedAndHasACooldown" fullname="CrownOfDynasties.Tests.BattleSimulationTests.UltimateIsAimedAndHasACooldown" methodname="UltimateIsAimedAndHasACooldown" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="151093309" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.001377" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1025" name="VictoryReportMatchesServerRules" fullname="CrownOfDynasties.Tests.BattleSimulationTests.VictoryReportMatchesServerRules" methodname="VictoryReportMatchesServerRules" classname="CrownOfDynasties.Tests.BattleSimulationTests" runstate="Runnable" seed="973396382" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.012624" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1029" name="CounterPracticeTests" fullname="CrownOfDynasties.Tests.CounterPracticeTests" classname="CrownOfDynasties.Tests.CounterPracticeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.010471" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1031" name="EveryRoundHasACounter" fullname="CrownOfDynasties.Tests.CounterPracticeTests.EveryRoundHasACounter" methodname="EveryRoundHasACounter" classname="CrownOfDynasties.Tests.CounterPracticeTests" runstate="Runnable" seed="568298123" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.000641" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1030" name="TriangleOfCounters" fullname="CrownOfDynasties.Tests.CounterPracticeTests.TriangleOfCounters" methodname="TriangleOfCounters" classname="CrownOfDynasties.Tests.CounterPracticeTests" runstate="Runnable" seed="2047763033" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.000355" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1032" name="KingdomMapMathTests" fullname="CrownOfDynasties.Tests.KingdomMapMathTests" classname="CrownOfDynasties.Tests.KingdomMapMathTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.014222" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1036" name="CameraConvertsBothWaysAndZoomsAroundTheFinger" fullname="CrownOfDynasties.Tests.KingdomMapMathTests.CameraConvertsBothWaysAndZoomsAroundTheFinger" methodname="CameraConvertsBothWaysAndZoomsAroundTheFinger" classname="CrownOfDynasties.Tests.KingdomMapMathTests" runstate="Runnable" seed="1564316110" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.002942" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1037" name="CoordinateLinksParse" fullname="CrownOfDynasties.Tests.KingdomMapMathTests.CoordinateLinksParse" methodname="CoordinateLinksParse" classname="CrownOfDynasties.Tests.KingdomMapMathTests" runstate="Runnable" seed="995988508" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.001827" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1034" name="MarchMovesAlongItsRouteAndBack" fullname="CrownOfDynasties.Tests.KingdomMapMathTests.MarchMovesAlongItsRouteAndBack" methodname="MarchMovesAlongItsRouteAndBack" classname="CrownOfDynasties.Tests.KingdomMapMathTests" runstate="Runnable" seed="1137185378" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.001167" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1035" name="RecalledOutboundMarchReturnsFromWhereItWas" fullname="CrownOfDynasties.Tests.KingdomMapMathTests.RecalledOutboundMarchReturnsFromWhereItWas" methodname="RecalledOutboundMarchReturnsFromWhereItWas" classname="CrownOfDynasties.Tests.KingdomMapMathTests" runstate="Runnable" seed="80984407" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.000353" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1033" name="RingsMatchTheServer" fullname="CrownOfDynasties.Tests.KingdomMapMathTests.RingsMatchTheServer" methodname="RingsMatchTheServer" classname="CrownOfDynasties.Tests.KingdomMapMathTests" runstate="Runnable" seed="1302957864" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.000539" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1038" name="UiKitThemeTests" fullname="CrownOfDynasties.Tests.UiKitThemeTests" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:53Z" duration="0.314693" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1039" name="CoreTokensMatchTheSpec" fullname="CrownOfDynasties.Tests.UiKitThemeTests.CoreTokensMatchTheSpec" methodname="CoreTokensMatchTheSpec" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" seed="1805835444" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.002778" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1044" name="Indonesian_TranslatesPagesBoldLabelsAndCounts" fullname="CrownOfDynasties.Tests.UiKitThemeTests.Indonesian_TranslatesPagesBoldLabelsAndCounts" methodname="Indonesian_TranslatesPagesBoldLabelsAndCounts" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" seed="710938426" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.050871" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1045" name="Indonesian_TranslatesSentencesWithNumbersAndServerMessages" fullname="CrownOfDynasties.Tests.UiKitThemeTests.Indonesian_TranslatesSentencesWithNumbersAndServerMessages" methodname="Indonesian_TranslatesSentencesWithNumbersAndServerMessages" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" seed="1788547658" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.001797" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1040" name="KitColoursAreThemeAliases" fullname="CrownOfDynasties.Tests.UiKitThemeTests.KitColoursAreThemeAliases" methodname="KitColoursAreThemeAliases" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" seed="943233000" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:52Z" duration="0.001497" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1041" name="NationTokens" fullname="CrownOfDynasties.Tests.UiKitThemeTests.NationTokens" methodname="NationTokens" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" seed="1455097325" result="Passed" start-time="2026-12-13 08:56:52Z" end-time="2026-12-13 08:56:53Z" duration="0.251224" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1042" name="RarityFollowsTheSection5Order" fullname="CrownOfDynasties.Tests.UiKitThemeTests.RarityFollowsTheSection5Order" methodname="RarityFollowsTheSection5Order" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" seed="1269253721" result="Passed" start-time="2026-12-13 08:56:53Z" end-time="2026-12-13 08:56:53Z" duration="0.001040" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1046" name="SeaLocales_CoverCoreKeysAndFallBack" fullname="CrownOfDynasties.Tests.UiKitThemeTests.SeaLocales_CoverCoreKeysAndFallBack" methodname="SeaLocales_CoverCoreKeysAndFallBack" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" seed="1755860440" result="Passed" start-time="2026-12-13 08:56:53Z" end-time="2026-12-13 08:56:53Z" duration="0.001442" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1043" name="TextTokens_MeetAaContrast" fullname="CrownOfDynasties.Tests.UiKitThemeTests.TextTokens_MeetAaContrast" methodname="TextTokens_MeetAaContrast" classname="CrownOfDynasties.Tests.UiKitThemeTests" runstate="Runnable" seed="1455808463" result="Passed" start-time="2026-12-13 08:56:53Z" end-time="2026-12-13 08:56:53Z" duration="0.001272" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: /Users/mac/Library/Application Support/Panca Asia Teknologi/Crown of Dynasties/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

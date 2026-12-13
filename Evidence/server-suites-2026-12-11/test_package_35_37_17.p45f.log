@@ -1,0 +1,17 @@
+=== Crown of Dynasties — packages 35, 37 and 17 ===
+[PASS] [35] 5v5 match against MALAYSIA Citadel (player): win in 20 rounds, rating 1000 → 1016; retry gave the same result; rewards once; troops untouched
+[PASS] [35] seeded simulation: same log on every read; result reason: "Time ran out after 20 rounds: 32% of your health left against 29%."
+[PASS] [35] left match fought automatically on return (win), with a report by mail
+[PASS] [35] matched by rating with a real defense team; the defender sees it; Guildmates are never matched
+[PASS] [35] five tickets a day; leaderboard rank #2 at 109170; record 4-7-0
+[PASS] [37] rate limit: 30 map actions a minute, the 31st refused with the wait time
+[PASS] [37] bot alerts: rate-limit hits, machine-regular timing and round-the-clock play raised; irregular human timing not flagged; GM only
+[PASS] [37] RMT: three wins in a day on an undefended castle raised a feeder alert linking both accounts (real attack defense 950)
+[PASS] [37] top-up fraud: a reused receipt and two refunds in 30 days raised alerts
+[PASS] [37] review: dismissed one, restricted another (map, PvP and Arena refused, mailed), the player appealed once, the GM lifted it; all audited
+[PASS] [37] false positives measured per detector (bot_rate 100%, bot_timing 100% after the lifted appeal); enforcement stays GM review only
+[PASS] [17] castle plan: no intel → scout first; after a Lv.3 scout, exact defense 10780 vs 700 (loss); missing troops flagged
+[PASS] [17] the attack matched the plan (power 8550 vs 10780, defeat); explained; replayed with 5 Cavalry: Still a defeat
+[PASS] [17] after the attack the target shows no protection and 1 attacks left this hour
+[PASS] [17] rally plan for Dark Citadel of the North: 350 vs 6000; member minimum and locked Citadels flagged (guild PI2)
+=== ALL PACKAGE 35/37/17 CHECKS PASSED in 135s ===

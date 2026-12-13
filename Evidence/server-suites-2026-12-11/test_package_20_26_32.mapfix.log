@@ -1,0 +1,11 @@
+=== Crown of Dynasties — packages 20, 26, 32 (nations, caps + VIP, live-ops) ===
+[PASS] [20] China, Japan and Germany: chosen, opening + Chapter 1 cleared with the right starter hero and Heritage Dossier, Chapter 2-1 won and 2-2 opened; other nations' stages refused
+[PASS] [26] storage cap 40,000 at the start: Food over the cap stopped producing (and kept its surplus) while Timber produced; Castle 4 + Vault 2 raise it to 200,000
+[PASS] [26] VIP: 30 points + chest on day 1, once a day, 40 on a 2-day streak, back to 30 after a missed day
+[PASS] [26] VIP 6 gives 3 builders; VIP 15 gives 5% off Gem convenience items (30 → 29), not cosmetics; fair-play report confirms VIP adds no combat power
+[PASS] [32] Battle Pass s1 "The Shattered Crown": daily quests give XP, free tier 1 claimed once, tier 3 locked, premium needs the pass
+[PASS] [32] weekly chapter "Fires on the Frontier": 3 challenges from real stats (+900 XP), chapter cleared; finale waits for all four chapters
+[PASS] [32] pass bought with a validated receipt: premium track open, premium tier 1 claimed; the pass category closed again after
+[PASS] [32] A/B: player in "value_first" (same in the shop); GM-only config with key and shape checks; a new test went live and the default was restored
+[PASS] [32] economy dashboard: 1999 players, 1311 active, 13 Gem sources / 9 sinks, US$170.44 revenue, ARPDAU 0.13, payer mix adds up, 7 pass owners, A/B exposures counted
+=== All checks passed in 120.9s ===

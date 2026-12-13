@@ -1,0 +1,17 @@
+{$DOMAIN} {
+	# Only the calls the game makes: sign in, link a phone or Steam, and the game's own commands (rpc).
+	# Everything else Nakama offers (groups, friends, storage ...) and its console stay closed.
+	# A new Client.…Async call in the game needs its path here.
+	@game path /healthcheck /v2/rpc/* /v2/account/authenticate/device /v2/account/authenticate/custom /v2/account/authenticate/steam /v2/account/session/refresh /v2/account/link/device /v2/account/link/steam
+	handle @game {
+		request_body {
+			max_size 256KB
+		}
+		reverse_proxy nakama:7350
+	}
+	handle {
+		respond 404
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+}

@@ -1,0 +1,10 @@
+=== Crown of Dynasties — Milestone C package 12 (Guilds) ===
+[PASS] [12] created [FIIW] Majapahit mxjnzucq for 500 Gold; duplicate name and tag refused
+[PASS] [12] directory search, application accepted by the Leader, open joins; one Guild at a time
+[PASS] [12] members cannot kick, pin, promote or mail; an Officer can pin but not promote or remove the Leader
+[PASS] [12] chat links, one message per requestId, word filter, mute/unmute, Officer hide, one report each, hidden at three reports
+[PASS] [12] Guild Help: 3 members x 1 Help each (15s off training), simultaneous Helps counted once, request closed
+[PASS] [12] donation once per requestId; contribution records: helps, donated, points and log
+[PASS] [12] Officer Guild mail delivered to all 4 members
+[PASS] [12] kick, leave, reconnect, leadership handover, last member disbands and frees the name
+=== ALL PACKAGE 12 CHECKS PASSED in 62s ===

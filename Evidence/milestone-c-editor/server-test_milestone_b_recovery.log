@@ -1,0 +1,12 @@
+=== Crown of Dynasties — Milestone B package 15 (Recovery and reports) ===
+[PASS] [15] troop status: 15 home + 15 marching = 30; beginner protection 72h
+[PASS] [15] recall sent 3x at once: one recall, two replays; troops home
+[PASS] [15] Hospital holds 10; 26 then 18 overflow troops came home in order; total stays 120
+[PASS] [15] heal sent 2x at once: one charge; all 120 troops home
+[PASS] [15] combat report: owner sees troops/wounds/overflow; guest sees outcome only, and only once shared
+[PASS] [15] scout report: Your 120 troops at home would win (power 3800 vs 600).
+[PASS] [15] welcome mail once; claim sent 3x at once pays once; re-claim refused; Guild mail waits for Guilds
+[PASS] [15] report mail: 4 reports in the mailbox
+[PASS] [15] after beginner protection: 8 troops over capacity lost; a defeat grants 2h post-defeat protection + mail
+[PASS] [15] reconnect: troop status, mail and shared report unchanged
+=== ALL PACKAGE 15 CHECKS PASSED in 45s ===

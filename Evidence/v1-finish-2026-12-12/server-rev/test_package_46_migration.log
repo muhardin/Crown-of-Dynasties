@@ -1,0 +1,9 @@
+=== Crown of Dynasties — package 46 (migration, merge, rollback) ===
+[PASS] [46] fresh Kingdom 59 with three lords; new players go to Kingdom 49 again
+[PASS] [46] Border Charter: needs a charter, respects Might and cooldown limits, moves the castle once per request
+[PASS] [46] Guild members cannot move; the Fortress War is per Kingdom
+[PASS] [46] merge: Kingdom 59's castles and Guild joined Kingdom 49
+[PASS] [46] rollback: castles back on their old spots, Guild back, Kingdom reopened
+[PASS] [46] account_links lists the phone sign-in; Steam is not linked
+[PASS] [46] registry restored (open Kingdom 49, default migration limits)
+=== ALL PACKAGE 46 MIGRATION CHECKS PASSED in 173s ===

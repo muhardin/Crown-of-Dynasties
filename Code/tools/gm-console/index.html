@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crown of Dynasties — GM Console</title>
+<style>
+  :root { --bg:#14161c; --panel:#1d2029; --line:#2e3240; --text:#e9e4d8; --muted:#a9b3a6; --gold:#e3b84f; --red:#e8907a; --green:#8fd18f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; gap:12px; align-items:center; padding:12px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0 12px 0 0; color:var(--gold); }
+  input, select, textarea, button { font:inherit; color:var(--text); background:#0f1116; border:1px solid var(--line); border-radius:6px; padding:7px 9px; }
+  textarea { width:100%; min-height:140px; font-family:ui-monospace, Menlo, monospace; font-size:13px; }
+  button { background:#2a3550; cursor:pointer; min-height:36px; }
+  button.primary { background:#7a2d2d; border-color:#a04545; }
+  button:disabled { opacity:.5; cursor:default; }
+  nav { display:flex; gap:4px; padding:8px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  nav button { background:transparent; border-color:transparent; }
+  nav button.on { background:var(--panel); border-color:var(--line); color:var(--gold); }
+  main { padding:18px; max-width:1200px; }
+  section { display:none; } section.on { display:block; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; }
+  .stat { background:#0f1116; border:1px solid var(--line); border-radius:6px; padding:10px; }
+  .stat b { display:block; font-size:22px; color:var(--gold); font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--muted); font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  pre { background:#0f1116; border:1px solid var(--line); border-radius:6px; padding:10px; overflow:auto; max-height:420px; font-size:12.5px; }
+  .muted { color:var(--muted); } .err { color:var(--red); } .ok { color:var(--green); }
+  #status { margin-left:auto; font-size:13px; }
+  label { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GM Console</h1>
+  <label>Server <input id="host" value="http://127.0.0.1:7350" size="24"></label>
+  <label>Server key <input id="skey" value="defaultkey" size="10"></label>
+  <label>GM device id <input id="device" placeholder="device id of a moderator account" size="26"></label>
+  <button id="signin" class="primary">Sign in</button>
+  <span id="status" class="muted">Not signed in</span>
+</header>
+<nav id="tabs"></nav>
+<main>
+  <p class="muted">Every action runs a server RPC that checks the moderator flag and writes the audit log. Actions that change things ask for a reason (at least 5 characters). The session lives only in this tab.</p>
+
+  <section id="dashboard">
+    <div class="card"><div class="row"><button data-run="dash">Refresh dashboard</button><span class="muted" id="dashNote"></span></div>
+      <div class="grid" id="dashStats"></div></div>
+    <div class="card"><h3>Gem sources and sinks (sample)</h3><table id="dashGems"></table></div>
+    <div class="card"><h3>A/B tests</h3><table id="dashAb"></table></div>
+  </section>
+
+  <section id="config">
+    <div class="card">
+      <div class="row"><button data-run="cfgGet">Load config</button><span class="muted" id="cfgSeason"></span></div>
+      <div class="row"><label>Key <select id="cfgKey"></select></label>
+        <label>Reason <input id="cfgReason" size="40"></label>
+        <button data-run="cfgSet" class="primary">Save value</button>
+        <button data-run="cfgClear">Delete (back to default)</button></div>
+      <textarea id="cfgValue" spellcheck="false" placeholder="JSON value"></textarea>
+      <pre id="cfgOut"></pre>
+    </div>
+  </section>
+
+  <section id="player">
+    <div class="card">
+      <div class="row"><label>User id <input id="plId" size="38"></label> <span class="muted">or</span>
+        <label>Castle name <input id="plName" size="20"></label>
+        <button data-run="lookup">Look up</button><button data-run="econLog">Economy log</button></div>
+      <pre id="plOut"></pre>
+    </div>
+    <div class="card"><h3>Compensation grant (sent by mail, claim once)</h3>
+      <div class="row"><label>Resources JSON <input id="grRes" value='{"gold":5000}' size="30"></label>
+        <label>Items JSON <input id="grItems" value='{}' size="20"></label></div>
+      <div class="row"><label>Mail title <input id="grTitle" size="34" value="A gift from the Crown of Dynasties team"></label>
+        <label>Reason <input id="grReason" size="34"></label><button data-run="grant" class="primary">Send grant</button></div>
+      <pre id="grOut"></pre>
+    </div>
+  </section>
+
+  <section id="economy">
+    <div class="card"><h3>Offer category review</h3>
+      <div class="row"><label>Category <select id="evCat">
+        <option>convenience</option><option>pass</option><option>vip</option><option>hero_pack</option><option>starter</option><option>monthly</option><option>banner</option></select></label>
+        <label>Reason <input id="evReason" size="40"></label>
+        <button data-run="approve" class="primary">Approve (open)</button><button data-run="close">Close</button></div>
+      <pre id="evOut"></pre>
+    </div>
+  </section>
+
+  <section id="events">
+    <div class="card"><h3>Live events</h3>
+      <p class="muted">Paste the full list of events (JSON array). Publishing replaces the list; rollback restores the previous one.</p>
+      <textarea id="leJson" spellcheck="false">[]</textarea>
+      <div class="row"><label>Reason <input id="leReason" size="40"></label>
+        <button data-run="lePublish" class="primary">Publish</button><button data-run="leRollback">Roll back</button></div>
+      <pre id="leOut"></pre>
+    </div>
+  </section>
+
+  <section id="tickets">
+    <div class="card"><div class="row"><label>Status <select id="tkStatus"><option>open</option><option>answered</option><option>closed</option><option>all</option></select></label>
+      <button data-run="tickets">Load tickets</button></div>
+      <table id="tkTable"></table>
+      <div class="row"><label>Ticket id <input id="tkId" size="30"></label><label><input type="checkbox" id="tkClose"> close</label></div>
+      <textarea id="tkText" placeholder="Reply (also goes to the player's mailbox)" style="min-height:80px"></textarea>
+      <div class="row"><button data-run="reply" class="primary">Send reply</button></div>
+      <pre id="tkOut"></pre>
+    </div>
+  </section>
+
+  <section id="telemetry">
+    <div class="card"><div class="row"><label>Days <input id="tmDays" type="number" min="1" max="14" value="1" style="width:70px"></label>
+      <button data-run="telemetry">Load crash and error reports</button></div>
+      <table id="tmTable"></table></div>
+  </section>
+
+  <section id="audit">
+    <div class="card"><div class="row"><label>Kind <input id="auKind" placeholder="gm, purchase…" size="14"></label>
+      <label>Actor id <input id="auActor" size="36"></label><button data-run="audit">Load audit log</button></div>
+      <table id="auTable"></table></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const TABS = [["dashboard","Dashboard"],["config","Remote config"],["player","Player"],["economy","Economy review"],["events","Live events"],["tickets","Tickets"],["telemetry","Telemetry"],["audit","Audit log"]];
+let token = sessionStorage.getItem("gm_token") || "";
+let cfgCache = null;
+
+function show(tab) {
+  for (const [id] of TABS) { $(id).classList.toggle("on", id === tab); document.querySelector(`nav [data-tab="${id}"]`).classList.toggle("on", id === tab); }
+}
+for (const [id, label] of TABS) {
+  const b = document.createElement("button"); b.textContent = label; b.dataset.tab = id; b.onclick = () => show(id); $("tabs").appendChild(b);
+}
+show("dashboard");
+
+function status(text, cls) { const s = $("status"); s.textContent = text; s.className = cls || "muted"; }
+if (token) status("Signed in (this tab)", "ok");
+
+async function signIn() {
+  const host = $("host").value.replace(/\/$/, ""), id = $("device").value.trim();
+  if (!id) return status("Enter the GM device id", "err");
+  const r = await fetch(`${host}/v2/account/authenticate/device?create=false`, {
+    method: "POST", headers: { "Authorization": "Basic " + btoa($("skey").value + ":"), "Content-Type": "application/json" },
+    body: JSON.stringify({ id }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.token) return status("Sign-in failed: " + (j.message || r.status), "err");
+  token = j.token; sessionStorage.setItem("gm_token", token); status("Signed in (this tab)", "ok");
+}
+
+async function rpc(id, payload) {
+  if (!token) throw new Error("Sign in first.");
+  const host = $("host").value.replace(/\/$/, "");
+  const r = await fetch(`${host}/v2/rpc/${id}`, { method: "POST",
+    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(JSON.stringify(payload || {})) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { token = ""; sessionStorage.removeItem("gm_token"); status("Session expired: sign in again", "err"); }
+  if (!r.ok) throw new Error(j.message || ("HTTP " + r.status));
+  return j.payload ? JSON.parse(j.payload) : {};
+}
+
+function out(el, v) { $(el).textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2); }
+function json(el) { const t = $(el).value.trim(); return t ? JSON.parse(t) : {}; }
+function who() { const id = $("plId").value.trim(), name = $("plName").value.trim(); return id ? { userId: id } : { castleName: name }; }
+function table(el, head, rows) {
+  const t = $(el); t.replaceChildren();
+  const tr = document.createElement("tr"); for (const h of head) { const th = document.createElement("th"); th.textContent = h; tr.appendChild(th); } t.appendChild(tr);
+  for (const r of rows) { const row = document.createElement("tr");
+    for (const c of r) { const td = document.createElement("td"); td.textContent = c == null ? "" : String(c); if (typeof c === "number") td.className = "n"; row.appendChild(td); }
+    t.appendChild(row); }
+}
+function stat(label, value) { const d = document.createElement("div"); d.className = "stat"; const b = document.createElement("b"); b.textContent = value; const s = document.createElement("span"); s.textContent = label; d.append(b, s); return d; }
+const when = (s) => s ? new Date(s * 1000).toLocaleString() : "";
+const fmt = (n) => typeof n === "number" ? n.toLocaleString() : (n ?? "—");
+
+const actions = {
+  async dash() {
+    const d = await rpc("gm_economy_dashboard");
+    const g = $("dashStats"); g.replaceChildren();
+    const rev = d.revenue || {}, pass = d.pass || {}, mix = d.payerMix || d.mix || {};
+    const pairs = [["Players (sampled)", fmt(d.players)], ["Active 24h", fmt(d.active24h)], ["Revenue (US$)", fmt(rev.totalUsd)],
+      ["Today (US$)", fmt(rev.todayUsd)], ["ARPDAU (US$)", fmt(rev.arpdau)], ["Purchases", fmt(rev.purchases)],
+      [`Pass owners (${pass.name || "season"})`, fmt(pass.premiumOwners)], ["Average pass tier", fmt(pass.averageTier)],
+      ["Average VIP", fmt((d.vip || {}).averageLevel)], ["Gem drift (players)", fmt((d.gems || {}).playersWithDrift)]];
+    for (const [k, v] of Object.entries(mix)) pairs.push(["Payers: " + k, fmt(v)]);
+    if (d.totalCastles !== undefined) pairs.push(["Castles in Kingdom", fmt(d.totalCastles)]);
+    if (d.openKingdom !== undefined) pairs.push(["Open Kingdom (new players)", fmt(d.openKingdom)]);
+    if (d.starterLands) pairs.push(["Starter Lands full (%)", fmt(d.starterLands.fillPercent) + (d.starterLands.nearlyFull ? " — the next Kingdom opens when full (gm_kingdoms)" : "")]);
+    if (typeof d.playersAtCap === "object") for (const [k, v] of Object.entries(d.playersAtCap || {})) pairs.push(["At storage cap: " + k, fmt(v)]);
+    else pairs.push(["At storage cap", fmt(d.playersAtCap)]);
+    for (const [l, v] of pairs) g.appendChild(stat(l, v));
+    $("dashNote").textContent = d.sampled ? "Sampled: the first 2000 kingdoms" : "";
+    const gems = d.gems || {};
+    const rows = [];
+    for (const x of gems.sources || []) rows.push(["source", x.source, x.amount]);
+    for (const x of gems.sinks || []) rows.push(["sink", x.source, x.amount]);
+    table("dashGems", ["", "Reason", "Gems"], rows);
+    table("dashAb", ["Test", "Variant", "Exposed", "Converted", "Rate"], (d.abTests || []).flatMap((t) =>
+      (t.variants || []).map((v) => [t.id + (t.active ? "" : " (off)"), v.variant, v.exposed, v.converted, v.rate + "%"])));
+  },
+  async cfgGet() {
+    cfgCache = await rpc("gm_config_get");
+    const sel = $("cfgKey"); sel.replaceChildren();
+    for (const k of cfgCache.keys || []) { const o = document.createElement("option"); o.textContent = k; sel.appendChild(o); }
+    $("cfgSeason").textContent = cfgCache.season ? `Current season: ${cfgCache.season.name} (${cfgCache.season.id})` : "";
+    sel.onchange = () => { const v = cfgCache.config[sel.value]; $("cfgValue").value = v == null ? JSON.stringify((cfgCache.defaults || {})[sel.value] ?? {}, null, 2) : JSON.stringify(v, null, 2); };
+    sel.onchange(); out("cfgOut", cfgCache.config);
+  },
+  async cfgSet() { out("cfgOut", await rpc("gm_config_set", { key: $("cfgKey").value, value: json("cfgValue"), reason: $("cfgReason").value })); },
+  async cfgClear() { out("cfgOut", await rpc("gm_config_set", { key: $("cfgKey").value, value: null, reason: $("cfgReason").value })); },
+  async lookup() { out("plOut", await rpc("gm_lookup", who())); },
+  async econLog() { out("plOut", await rpc("gm_economy_log", who())); },
+  async grant() { out("grOut", await rpc("gm_grant", Object.assign(who(), { resources: json("grRes"), items: json("grItems"), title: $("grTitle").value, reason: $("grReason").value }))); },
+  async approve() { out("evOut", await rpc("gm_economy_review", { category: $("evCat").value, approve: true, reason: $("evReason").value })); },
+  async close() { out("evOut", await rpc("gm_economy_review", { category: $("evCat").value, approve: false, reason: $("evReason").value })); },
+  async lePublish() { out("leOut", await rpc("gm_events_publish", { events: JSON.parse($("leJson").value), reason: $("leReason").value })); },
+  async leRollback() { out("leOut", await rpc("gm_events_rollback", { reason: $("leReason").value })); },
+  async tickets() {
+    const t = await rpc("gm_tickets", { status: $("tkStatus").value });
+    table("tkTable", ["Id", "When", "Player", "Topic", "Status", "Text"], (t.tickets || []).map((x) => [x.id, when(x.at), x.castleName || x.userId, x.category, x.status, x.text]));
+  },
+  async reply() { out("tkOut", await rpc("gm_ticket_reply", { ticketId: $("tkId").value.trim(), text: $("tkText").value, close: $("tkClose").checked })); },
+  async telemetry() {
+    const t = await rpc("gm_telemetry", { days: Number($("tmDays").value) });
+    const list = t.groups || [];
+    table("tmTable", ["Kind", "Message", "Count", "Players", "Last", "Version", "Device", "Scene", "Avg FPS"],
+      list.map((g) => [g.kind, g.message, g.count, g.players, when(g.last), g.appVersion, g.device, g.scene, g.avgFps]));
+  },
+  async audit() {
+    const a = await rpc("gm_audit", { kind: $("auKind").value.trim(), actorId: $("auActor").value.trim() });
+    table("auTable", ["When", "Kind", "Action", "Actor", "Detail"], (a.audit || []).map((x) => [when(x.at), x.kind, x.action, x.actorId, JSON.stringify(x.details ?? "")]));
+  },
+};
+
+$("signin").onclick = () => signIn().catch((e) => status(e.message, "err"));
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-run]"); if (!b) return;
+  b.disabled = true;
+  try { await actions[b.dataset.run](); status("Done: " + b.textContent, "ok"); }
+  catch (e) { status(e.message, "err"); }
+  finally { b.disabled = false; }
+});
+</script>
+</body>
+</html>

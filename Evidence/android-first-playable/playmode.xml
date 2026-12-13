@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="6" result="Passed" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-10 04:34:25Z" end-time="2026-12-10 04:38:47Z" duration="261.507916">
+  <test-suite type="TestSuite" id="1026" name="Crown of Dynasties Milestone QA" fullname="Crown of Dynasties Milestone QA" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-10 04:34:25Z" end-time="2026-12-10 04:38:47Z" duration="261.507916" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1021" name="CrownOfDynasties.Tests.PlayMode.dll" fullname="/private/tmp/crown-milestone-play.hcDQqu/Library/ScriptAssemblies/CrownOfDynasties.Tests.PlayMode.dll" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-10 04:34:25Z" end-time="2026-12-10 04:38:47Z" duration="261.466064" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="82599" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1022" name="CrownOfDynasties" fullname="CrownOfDynasties" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-10 04:34:25Z" end-time="2026-12-10 04:38:47Z" duration="261.450888" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1023" name="Tests" fullname="CrownOfDynasties.Tests" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-10 04:34:25Z" end-time="2026-12-10 04:38:47Z" duration="261.448908" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="FirstPlayableFlowTests" fullname="CrownOfDynasties.Tests.FirstPlayableFlowTests" classname="CrownOfDynasties.Tests.FirstPlayableFlowTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-10 04:34:25Z" end-time="2026-12-10 04:37:04Z" duration="159.144757" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1004" name="Indonesia_FirstPlayable" fullname="CrownOfDynasties.Tests.FirstPlayableFlowTests.Indonesia_FirstPlayable" methodname="Indonesia_FirstPlayable" classname="CrownOfDynasties.Tests.FirstPlayableFlowTests" runstate="Runnable" seed="1432529719" result="Passed" start-time="2026-12-10 04:34:25Z" end-time="2026-12-10 04:35:48Z" duration="83.294932" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Nakama] Signed in. UserId: 86ee651b-5c69-441d-926b-285da759656a
+[Nakama] Signed in. UserId: 86ee651b-5c69-441d-926b-285da759656a
+[flow:indonesia] siege won at 46s
+[Nakama] Signed in. UserId: 86ee651b-5c69-441d-926b-285da759656a
+[flow:indonesia] troops delivered after reopen at 53s
+[flow:indonesia] first playable complete in 83s (battles at 2x speed)
+]]></output>
+            </test-case>
+            <test-case id="1005" name="Malaysia_FirstPlayable" fullname="CrownOfDynasties.Tests.FirstPlayableFlowTests.Malaysia_FirstPlayable" methodname="Malaysia_FirstPlayable" classname="CrownOfDynasties.Tests.FirstPlayableFlowTests" runstate="Runnable" seed="128002737" result="Passed" start-time="2026-12-10 04:35:48Z" end-time="2026-12-10 04:37:03Z" duration="74.852289" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Nakama] Signed in. UserId: e7117d8f-b483-4e4a-81c0-7e2e9c3624fb
+[Nakama] Signed in. UserId: e7117d8f-b483-4e4a-81c0-7e2e9c3624fb
+[flow:malaysia] siege won at 39s
+[Nakama] Signed in. UserId: e7117d8f-b483-4e4a-81c0-7e2e9c3624fb
+[flow:malaysia] troops delivered after reopen at 46s
+[flow:malaysia] first playable complete in 75s (battles at 2x speed)
+]]></output>
+            </test-case>
+            <test-case id="1002" name="Startup_UsesBrandedLoadingAndStartsWithStory" fullname="CrownOfDynasties.Tests.FirstPlayableFlowTests.Startup_UsesBrandedLoadingAndStartsWithStory" methodname="Startup_UsesBrandedLoadingAndStartsWithStory" classname="CrownOfDynasties.Tests.FirstPlayableFlowTests" runstate="Runnable" seed="1022003528" result="Passed" start-time="2026-12-10 04:37:03Z" end-time="2026-12-10 04:37:03Z" duration="0.221224" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Nakama] Signed in. UserId: 18f81e48-769e-4cb2-84b2-60f2c36c7343
+]]></output>
+            </test-case>
+            <test-case id="1003" name="Welcome_NationPreviewAndConsentControls" fullname="CrownOfDynasties.Tests.FirstPlayableFlowTests.Welcome_NationPreviewAndConsentControls" methodname="Welcome_NationPreviewAndConsentControls" classname="CrownOfDynasties.Tests.FirstPlayableFlowTests" runstate="Runnable" seed="481743999" result="Passed" start-time="2026-12-10 04:37:03Z" end-time="2026-12-10 04:37:04Z" duration="0.716425" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Nakama] Signed in. UserId: c2501389-efcd-41fa-b7a9-4361c2da12c3
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1006" name="KingdomMapFlowTests" fullname="CrownOfDynasties.Tests.KingdomMapFlowTests" classname="CrownOfDynasties.Tests.KingdomMapFlowTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-10 04:37:04Z" end-time="2026-12-10 04:38:47Z" duration="102.296396" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1014" name="Citadel_RallyLaunchAndReturn" fullname="CrownOfDynasties.Tests.KingdomMapFlowTests.Citadel_RallyLaunchAndReturn" methodname="Citadel_RallyLaunchAndReturn" classname="CrownOfDynasties.Tests.KingdomMapFlowTests" runstate="Runnable" seed="1015169696" result="Passed" start-time="2026-12-10 04:37:04Z" end-time="2026-12-10 04:37:54Z" duration="49.477102" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Nakama] Signed in. UserId: 55646b86-bd37-4646-ad48-ed0bd15591d1
+[Nakama] Signed in. UserId: 55646b86-bd37-4646-ad48-ed0bd15591d1
+]]></output>
+            </test-case>
+            <test-case id="1009" name="MonsterHunt_ForgeEquipHeal" fullname="CrownOfDynasties.Tests.KingdomMapFlowTests.MonsterHunt_ForgeEquipHeal" methodname="MonsterHunt_ForgeEquipHeal" classname="CrownOfDynasties.Tests.KingdomMapFlowTests" runstate="Runnable" seed="437031803" result="Passed" start-time="2026-12-10 04:37:54Z" end-time="2026-12-10 04:38:47Z" duration="52.793146" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Nakama] Signed in. UserId: 29330466-4db9-4552-8c00-99a75d3ae395
+[Nakama] Signed in. UserId: 29330466-4db9-4552-8c00-99a75d3ae395
+Saving results to: /Users/mac/Library/Application Support/Panca Asia Teknologi/Crown of Dynasties Milestone QA/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

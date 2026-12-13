@@ -1,0 +1,9 @@
+=== Crown of Dynasties — package 41 Guild and hero social systems ===
+[PASS] [41] only the Leader/Officers lay the foundation; a member's 100,000 resources made Lv.1; every member got +1% timers
+[PASS] [41] Alliance Tech: officers only, paid from the treasury, one at a time; Masonry reached members; the bonus stops on leaving
+[PASS] [41] chat translation (phrasebook): "Attack the citadel now please" → ID "serang benteng sekarang tolong", MS "serang kubu sekarang tolong"; "Tolong bantu di sini" → "please help here"; cached; outsiders cannot read it
+[PASS] [41] auto-join: a saved mix joined a new rally by itself, went home when it was cancelled, and stopped at the daily limit
+[PASS] [41] hero lending: id_pattimura lent to a Guildmate only, one borrower at a time, used in the Arena, returned, then withdrawn
+[PASS] [41] hero bonds: Mat Kilau with Tok Janggut forms "Malayan Resistance" (Attack 330 → 363)
+[PASS] [41] mentorship: mentor needs Castle 10, mentee under 14 days, mentee accepts; milestones 6 and 8 paid once to each side even with views racing
+=== ALL PACKAGE 41 CHECKS PASSED in 49s ===

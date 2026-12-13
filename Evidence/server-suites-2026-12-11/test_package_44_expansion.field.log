@@ -1,0 +1,17 @@
+=== Crown of Dynasties — package 44 (progression and world expansion) ===
+[PASS] [44] every part stays closed until a GM opens it
+[PASS] [44] Castle and buildings go to Lv.30; Tier 5 Infantry opens at Castle 30 and Academy 25
+[PASS] [44] Awakening: a 5-star Lv.60 hero becomes Mythic (cap 70), paid once in shards and Gold
+[FAIL] AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+1001 !== 1000
+
+    at main (file:///Users/mac/MasterProjects/Panca%20Asia%20Teknologi%20-%20PT/Gaming/Crown%20of%20Dynasties/Code/server/test_package_44_expansion.mjs:86:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 1001,
+  expected: 1000,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

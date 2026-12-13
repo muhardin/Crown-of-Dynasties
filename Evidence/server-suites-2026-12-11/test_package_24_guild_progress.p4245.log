@@ -1,0 +1,10 @@
+=== Crown of Dynasties — package 24 (Guild progression) ===
+[PASS] [24] a new Guild is level 1, rallies take 10, the Leader is R5 and members R1, default emblem
+[PASS] [24] ranks: only Leader/Officers set R1–R3, R3 opens Citadel rallies, Officers are R4
+[PASS] [24] donations give XP; level 3 raises rally capacity to 12 and unlocks the Dragon emblem; members see the new emblem
+[PASS] [24] Guild Fest: 310 points this week, tier 1 claimed once (a retried claim paid once), non-contributors refused
+[PASS] [24] United Dynasty: off by default (2 playable nations); with a third unit listed in remote config, on for Indonesia, Malaysia and China in one rally (power 36084 → 39692)
+[PASS] [24] Guild Gifts: 2 gifts opened once (a retried claim paid once); a late joiner cannot open older gifts
+[PASS] [24] Citadel progression: the Lv.4 Shattered Bastion stays locked until a Lv.3 clear, then opens (Lv.5 still locked)
+[PASS] [24] a new Fest week starts empty
+=== package 24 passed in 49.8s ===

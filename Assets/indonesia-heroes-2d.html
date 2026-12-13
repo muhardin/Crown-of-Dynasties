@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indonesia Heroes 2D</title>
+<meta name="claude:search" content="2D vector character sheet for a strategy game showing two Indonesian heroes, Pattimura and Gajah Mada, each drawn without gear and in full gear side by side. Flat illustrated figures in crimson, bronze and gold with ikat and batik patterns, a salawaku shield, a Majapahit crown and a Garuda shield, plus stats and a gear-slot table for each hero.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game studio's character sheet, warm and heroic
+   IDEA: printed concept-art turnaround sheet, without gear | full gear
+   PICTURE: four hand-built SVG figures, two per hero, on dark parchment panels
+   COLOUR and TYPE: charcoal brown, Nusantara crimson, bronze and gold; Cinzel + Source Sans 3
+   LAYOUT: one band per hero, header row, sheet with a divider, stats and gear table below */
+:root{color-scheme:dark;--bg:#14100e;--panel:#1f1713;--line:rgba(214,170,92,.32);--gold:#d9ab5c;--gold2:#f3d79b;
+  --ink:#efe6da;--muted:#b3a08c;--crimson:#b3262d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#2a1c16,var(--bg));color:var(--ink);
+  font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.top{padding:36px max(5vw,16px) 8px;max-width:1240px;margin:auto}
+.top h1{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:clamp(28px,4vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+.top p{color:var(--muted);margin:8px 0 0;max-width:62ch}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:auto}
+.hero-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:14px}
+.hero-head h2{font-family:Cinzel,Georgia,serif;font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0}
+.hero-head .sub{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid var(--line)}
+.chip.leg{background:#ffbf3c;color:#1a1208;border-color:#ffbf3c;font-weight:600}
+.chip.sta{background:#9aa6a8;color:#111;border-color:#9aa6a8;font-weight:600}
+.sheet{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:
+  linear-gradient(180deg,#241a15,#17110e);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sheet::after{content:"";position:absolute;left:50%;top:6%;bottom:6%;width:1px;background:linear-gradient(transparent,var(--gold),transparent)}
+.fig{position:relative;padding:18px 8px 6px;text-align:center}
+.fig h3{font-family:Cinzel,Georgia,serif;font-weight:500;font-size:clamp(14px,1.8vw,20px);letter-spacing:.06em;margin:0;color:var(--gold2)}
+.fig h3::after{content:"◆";display:block;font-size:9px;color:var(--gold);margin-top:2px}
+.fig svg{display:block;width:100%;max-width:400px;height:auto;margin:auto}
+.facts{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.k{font-size:13px;color:var(--gold)}
+.v{font-size:16px;margin-bottom:8px}
+.stat{display:grid;grid-template-columns:70px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.bar{height:7px;border-radius:7px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#a8743d,var(--gold2))}
+.n{text-align:right;color:var(--muted);white-space:nowrap}
+.quote{font-style:italic;color:var(--muted);border-left:2px solid var(--crimson);padding-left:10px;margin:10px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-top:1px solid rgba(255,255,255,.07);vertical-align:top}
+th{color:var(--gold);font-weight:600;border-top:0}
+td:first-child{color:var(--muted);white-space:nowrap}
+td:last-child{color:var(--gold2)}
+.note{color:var(--muted);font-size:13px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px}
+@media(max-width:760px){.facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--gold)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="top">
+  <h1>Indonesia (Nusantara): starter and flagship heroes</h1>
+  <p>Pattimura and Gajah Mada as they first appear and at full gear, in the crimson, bronze and gold Indonesia palette.</p>
+</div>
+
+<!-- shared SVG paint: gradients and textile patterns -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="skinP"><stop offset="0" stop-color="#d0956a"/><stop offset=".55" stop-color="#b07548"/><stop offset="1" stop-color="#7f4f30"/></linearGradient>
+  <linearGradient id="skinG"><stop offset="0" stop-color="#c3875a"/><stop offset=".55" stop-color="#a06b42"/><stop offset="1" stop-color="#6e4227"/></linearGradient>
+  <linearGradient id="hair"><stop offset="0" stop-color="#33241c"/><stop offset="1" stop-color="#0d0806"/></linearGradient>
+  <linearGradient id="shirt"><stop offset="0" stop-color="#f1e6cd"/><stop offset=".6" stop-color="#d9c8a4"/><stop offset="1" stop-color="#a8946f"/></linearGradient>
+  <linearGradient id="pants"><stop offset="0" stop-color="#55392c"/><stop offset="1" stop-color="#25170f"/></linearGradient>
+  <linearGradient id="leather"><stop offset="0" stop-color="#74493a"/><stop offset=".6" stop-color="#553328"/><stop offset="1" stop-color="#32190f"/></linearGradient>
+  <linearGradient id="bronze"><stop offset="0" stop-color="#8a5a2b"/><stop offset=".3" stop-color="#ecc68a"/><stop offset=".55" stop-color="#a8743d"/><stop offset=".8" stop-color="#d9a866"/><stop offset="1" stop-color="#6e4520"/></linearGradient>
+  <linearGradient id="gold"><stop offset="0" stop-color="#8a6416"/><stop offset=".3" stop-color="#ffe391"/><stop offset=".55" stop-color="#cf9f30"/><stop offset=".8" stop-color="#f4d270"/><stop offset="1" stop-color="#76530d"/></linearGradient>
+  <linearGradient id="red"><stop offset="0" stop-color="#c43238"/><stop offset="1" stop-color="#6b1217"/></linearGradient>
+  <linearGradient id="crimson"><stop offset="0" stop-color="#b82a31"/><stop offset=".6" stop-color="#8e1a21"/><stop offset="1" stop-color="#530a0f"/></linearGradient>
+  <linearGradient id="cape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e0d13"/><stop offset="1" stop-color="#8f1a22"/></linearGradient>
+  <linearGradient id="wood"><stop offset="0" stop-color="#8a5a33"/><stop offset="1" stop-color="#43271a"/></linearGradient>
+  <linearGradient id="darkwood"><stop offset="0" stop-color="#4f2c1b"/><stop offset="1" stop-color="#22120a"/></linearGradient>
+  <linearGradient id="steel"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".5" stop-color="#b9bfc6"/><stop offset="1" stop-color="#6f767e"/></linearGradient>
+  <linearGradient id="kerisG"><stop offset="0" stop-color="#fff1c2"/><stop offset=".5" stop-color="#e3b54e"/><stop offset="1" stop-color="#8a6416"/></linearGradient>
+  <radialGradient id="shadow"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <radialGradient id="shieldField" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#c3343b"/><stop offset="1" stop-color="#5a0b10"/></radialGradient>
+  <pattern id="ikat" width="22" height="22" patternUnits="userSpaceOnUse">
+    <rect width="22" height="22" fill="#9a1d25"/>
+    <path d="M11 2 L20 11 L11 20 L2 11 Z" fill="none" stroke="#e8c58b" stroke-width="2"/>
+    <path d="M11 7 L15 11 L11 15 L7 11 Z" fill="#5c0e13"/>
+    <circle cx="0" cy="0" r="2" fill="#e8c58b"/><circle cx="22" cy="0" r="2" fill="#e8c58b"/><circle cx="0" cy="22" r="2" fill="#e8c58b"/><circle cx="22" cy="22" r="2" fill="#e8c58b"/>
+  </pattern>
+  <pattern id="parang" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+    <rect width="26" height="26" fill="#4d3120"/>
+    <rect y="9" width="26" height="8" fill="#e2c999"/>
+    <path d="M0 13 Q6.5 7 13 13 T26 13" fill="none" stroke="#4d3120" stroke-width="2.4"/>
+    <circle cx="6.5" cy="3.5" r="1.6" fill="#c9a46a"/><circle cx="19.5" cy="22.5" r="1.6" fill="#c9a46a"/>
+  </pattern>
+  <pattern id="parangRed" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+    <rect width="26" height="26" fill="#6d1117"/>
+    <rect y="9" width="26" height="8" fill="#e0b24f"/>
+    <path d="M0 13 Q6.5 7 13 13 T26 13" fill="none" stroke="#6d1117" stroke-width="2.4"/>
+    <circle cx="6.5" cy="3.5" r="1.6" fill="#e0b24f"/><circle cx="19.5" cy="22.5" r="1.6" fill="#e0b24f"/>
+  </pattern>
+  <pattern id="batikHead" width="14" height="14" patternUnits="userSpaceOnUse">
+    <rect width="14" height="14" fill="#3d2a52"/><circle cx="7" cy="7" r="3" fill="none" stroke="#d7b77a" stroke-width="1.3"/><circle cx="0" cy="0" r="1.4" fill="#d7b77a"/><circle cx="14" cy="14" r="1.4" fill="#d7b77a"/>
+  </pattern>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+</svg>
+
+<main id="app"></main>
+<p class="note">Figures are flat vector drawings built in SVG; Pattimura carries a narrow salawaku, the shell-inlaid Maluku war shield his Ultimate is named after.</p>
+
+<script>
+{
+const INK = '#1b110c';
+let W = 1;
+const X = dx => +(160 + dx * W).toFixed(1);
+const P = (d, fill, ex='') => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" ${ex}/>`;
+const Pn = (d, fill, ex='') => `<path d="${d}" fill="${fill}" ${ex}/>`;
+const L = (d, col, w=1.5, ex='') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${ex}/>`;
+const E = (cx, cy, rx, ry, fill, ex='') => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${INK}" stroke-width="2" ${ex}/>`;
+const C = (cx, cy, r, fill, ex='') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${ex}/>`;
+const lerp = (a, b, t) => [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t];
+function cap(a, b, w1, w2){
+  const dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx, dy), nx = -dy/l, ny = dx/l, f = v => v.toFixed(1);
+  return `M${f(a[0]+nx*w1)} ${f(a[1]+ny*w1)} L${f(b[0]+nx*w2)} ${f(b[1]+ny*w2)} A${w2} ${w2} 0 0 0 ${f(b[0]-nx*w2)} ${f(b[1]-ny*w2)} L${f(a[0]-nx*w1)} ${f(a[1]-ny*w1)} A${w1} ${w1} 0 0 0 ${f(a[0]+nx*w1)} ${f(a[1]+ny*w1)} Z`;
+}
+const ground = () => `<ellipse cx="160" cy="610" rx="${110*W}" ry="16" fill="url(#shadow)"/>`;
+
+/* ---------- shared body parts ---------- */
+function feet(skin, strap='#4a2c1a'){
+  let s = '';
+  for (const k of [-1,1]){
+    const x = X(k*37);
+    s += E(x + k*3, 596, 17, 8, skin);
+    s += P(`M${x-17+k*3} 601 h34 v6 h-34 Z`, '#2b1810');
+    s += Pn(`M${x-15+k*3} 589 h30 v5 h-30 Z`, strap);
+  }
+  return s;
+}
+function calves(skin, top=505){
+  let s = '';
+  for (const k of [-1,1]) s += P(`M${X(k*47)} ${top} L${X(k*23)} ${top} L${X(k*29)} 590 L${X(k*43)} 590 Z`, skin);
+  return s;
+}
+function greaves(metal, top=500){
+  let s = '';
+  for (const k of [-1,1]){
+    s += P(`M${X(k*50)} ${top} Q${X(k*36)} ${top-8} ${X(k*20)} ${top} L${X(k*27)} 584 Q${X(k*36)} 590 ${X(k*45)} 584 Z`, metal);
+    s += L(`M${X(k*36)} ${top+8} V578`, INK, 1.2, 'opacity=".5"');
+    s += L(`M${X(k*42)} ${top+30} q6 10 0 20 M${X(k*30)} ${top+30} q-6 10 0 20`, INK, 1.2, 'opacity=".45"');
+    for (const y of [top+14, 560]) s += P(`M${X(k*48)} ${y} h${k*-24*W} v6 h${k*24*W} Z`, '#3a2216');
+  }
+  return s;
+}
+function baggyPants(fill, cuff=505){
+  let s = P(`M${X(-50)} 296 L${X(50)} 296 C${X(64)} 380 ${X(68)} 450 ${X(57)} ${cuff} L${X(15)} ${cuff} C${X(10)} 440 ${X(6)} 380 ${X(0)} 350 C${X(-6)} 380 ${X(-10)} 440 ${X(-15)} ${cuff} L${X(-57)} ${cuff} C${X(-68)} 450 ${X(-64)} 380 ${X(-50)} 296 Z`, fill);
+  s += L(`M${X(-40)} 360 q-6 50 -2 110 M${X(40)} 360 q6 50 2 110 M${X(-22)} 400 q2 40 -2 90 M${X(22)} 400 q-2 40 2 90`, '#000', 1.6, 'opacity=".25"');
+  for (const k of [-1,1]) s += P(`M${X(k*54)} ${cuff-8} L${X(k*18)} ${cuff-8} L${X(k*20)} ${cuff+8} L${X(k*50)} ${cuff+8} Z`, fill);
+  return s;
+}
+function arms(skin, opt){
+  // opt: {sleeve, sleeveTo, bracer, band, fist:true}
+  let s = '';
+  for (const k of [-1,1]){
+    const sh = [X(k*57), 165], el = [X(k*77), 256], wr = [X(k*79), 338];
+    s += P(cap(sh, el, 17, 15), opt.sleeve && opt.sleeveTo > 0 ? opt.sleeve : skin);
+    s += P(cap(el, wr, 15, 12.5), skin);
+    if (opt.sleeve && opt.sleeveTo > 1){ s += P(cap(el, lerp(el, wr, opt.sleeveTo - 1), 15.5, 14.5), opt.sleeve); const r = lerp(el, wr, opt.sleeveTo - 1); s += P(cap(lerp(el,wr,opt.sleeveTo-1.06), r, 15.8, 15.2), opt.sleeve); }
+    if (opt.band){ s += P(cap(lerp(sh, el, .45), lerp(sh, el, .6), 18.5, 18), opt.band); s += C(...lerp(sh, el, .52), 3.5, '#b3262d', `stroke="${INK}"`); }
+    if (opt.bracer){ s += P(cap(lerp(el, wr, .3), lerp(el, wr, .96), 16, 14.5), opt.bracer);
+      const m = lerp(el, wr, .63); s += L(`M${m[0]-9} ${m[1]-10} q9 10 0 20 M${m[0]+9} ${m[1]-10} q-9 10 0 20`, INK, 1.2, 'opacity=".55"'); }
+  }
+  return s;
+}
+function fists(skin, glove){
+  let s = '';
+  for (const k of [-1,1]){
+    const x = X(k*79), y = 353;
+    s += P(`M${x-15} ${y-10} Q${x-16} ${y+14} ${x} ${y+16} Q${x+16} ${y+14} ${x+15} ${y-10} Q${x} ${y-18} ${x-15} ${y-10} Z`, glove || skin);
+    s += L(`M${x-10} ${y+2} h20 M${x-9} ${y+8} h18`, INK, 1.1, 'opacity=".45"');
+  }
+  return s;
+}
+function head(o){
+  // o: {skin, hairCol, rx, heavy, beard, earring}
+  const rx = o.rx || 29, cy = 92;
+  let s = '';
+  s += E(160, cy + 4, rx + 5, 40, 'url(#hair)');                         // back hair
+  s += P(`M${160-rx-2} 104 Q${160-rx-8} 140 ${160-rx+6} 150 L${160+rx-6} 150 Q${160+rx+8} 140 ${160+rx+2} 104 Z`, 'url(#hair)');
+  s += P(`M${X(-14)} 112 L${X(14)} 112 L${X(15)} 152 Q${X(0)} 160 ${X(-15)} 152 Z`, o.skin); // neck
+  s += Pn(`M${X(-14)} 128 Q${X(0)} 140 ${X(14)} 128 L${X(14)} 138 Q${X(0)} 148 ${X(-14)} 138 Z`, '#000', 'opacity=".2"');
+  for (const k of [-1,1]) s += E(160 + k*(rx-1), 96, 6, 10, o.skin);
+  s += P(`M${160-rx} 88 C${160-rx} 52 ${160+rx} 52 ${160+rx} 88 C${160+rx} 112 ${160+rx*.62} 128 160 130 C${160-rx*.62} 128 ${160-rx} 112 ${160-rx} 88 Z`, o.skin);
+  s += Pn(`M${160+rx*.35} 64 C${160+rx} 70 ${160+rx} 110 ${160+rx*.5} 124 C${160+rx*.8} 104 ${160+rx*.75} 80 ${160+rx*.35} 64 Z`, '#000', 'opacity=".14"');
+  // brows & eyes
+  for (const k of [-1,1]){
+    s += Pn(`M${160+k*5} 84 Q${160+k*13} ${o.heavy?78:79} ${160+k*22} 82 L${160+k*21} 86 Q${160+k*13} 83 ${160+k*6} 88 Z`, '#140c08');
+    s += P(`M${160+k*6} 93 Q${160+k*13} 88 ${160+k*20} 93 Q${160+k*13} 97 ${160+k*6} 93 Z`, '#f2eadf', 'stroke-width="1.2"');
+    s += C(160+k*13, 93, 2.6, '#1a0f09');
+  }
+  s += L(`M160 94 Q157 104 154 108 Q160 112 166 108`, INK, 1.6, 'opacity=".75"');
+  s += Pn(`M154 108 Q160 113 166 108 Q160 110 154 108 Z`, '#000', 'opacity=".25"');
+  // mustache, mouth, beard
+  s += Pn(o.heavy
+      ? `M146 117 Q153 110 160 113 Q167 110 174 117 Q170 121 160 117 Q150 121 146 117 Z`
+      : `M148 117 Q154 112 160 114 Q166 112 172 117 Q168 119 160 116.5 Q152 119 148 117 Z`, '#140c08');
+  s += L(`M153 121 Q160 123 167 121`, '#5a2a1f', 1.6);
+  if (o.beard==='goatee') s += Pn(`M154 126 Q160 138 166 126 Q160 129 154 126 Z`, '#140c08');
+  if (o.beard==='full') s += Pn(`M${160-rx+4} 108 Q${160-rx+8} 132 160 136 Q${160+rx-8} 132 ${160+rx-4} 108 Q${160+rx-12} 126 160 127 Q${160-rx+12} 126 ${160-rx+4} 108 Z`, '#140c08', 'opacity=".85"');
+  if (o.earring) for (const k of [-1,1]) s += C(160+k*(rx+1), 108, 3.4, 'url(#gold)', `stroke="${INK}"`);
+  return s;
+}
+
+/* ---------- PATTIMURA ---------- */
+function headbandRed(){
+  let s = P(`M${X(-31)} 86 C${X(-35)} 46 ${X(35)} 46 ${X(31)} 86 Q${X(0)} 72 ${X(-31)} 86 Z`, 'url(#red)');
+  s += L(`M${X(-26)} 70 Q${X(0)} 58 ${X(26)} 70 M${X(-20)} 60 Q${X(2)} 52 ${X(22)} 60`, '#000', 1.4, 'opacity=".35"');
+  s += P(`M${X(26)} 62 Q${X(44)} 70 ${X(58)} 104 Q${X(48)} 100 ${X(40)} 92 Q${X(42)} 110 ${X(48)} 124 Q${X(34)} 112 ${X(30)} 80 Z`, 'url(#red)');
+  s += E(X(30), 66, 8, 7, 'url(#red)');
+  return s;
+}
+function pattimura(geared){
+  W = 1; let s = ground();
+  s += calves('url(#skinP)');
+  if (geared) s += greaves('url(#bronze)');
+  s += feet('url(#skinP)');
+  s += baggyPants('url(#pants)');
+  // shirt tunic
+  s += P(`M${X(-58)} 150 C${X(-70)} 165 ${X(-64)} 240 ${X(-54)} 296 L${X(-56)} 345 Q${X(0)} 352 ${X(56)} 345 L${X(54)} 296 C${X(64)} 240 ${X(70)} 165 ${X(58)} 150 Q${X(0)} 140 ${X(-58)} 150 Z`, 'url(#shirt)');
+  s += Pn(`M${X(-8)} 148 L${X(0)} 180 L${X(8)} 148 Z`, 'url(#skinP)');
+  s += L(`M${X(-9)} 148 L${X(0)} 182 L${X(9)} 148 M${X(0)} 182 V205`, '#8a7454', 1.4);
+  s += L(`M${X(-40)} 200 q10 40 6 90 M${X(34)} 210 q-8 40 -4 80`, '#000', 1.4, 'opacity=".18"');
+  if (geared){
+    // tassets
+    for (let i=0;i<4;i++){ const x0 = -50 + i*25; s += P(`M${X(x0)} 312 h${25*W} v${i==1||i==2?58:50} h${-25*W} Z`, 'url(#leather)'); s += L(`M${X(x0+2)} ${i==1||i==2?366:358} h${21*W}`, '#d9a866', 2); }
+    // vest
+    s += P(`M${X(-52)} 154 Q${X(-30)} 176 ${X(-12)} 160 L${X(12)} 160 Q${X(30)} 176 ${X(52)} 154 C${X(62)} 200 ${X(58)} 260 ${X(52)} 312 L${X(-52)} 312 C${X(-58)} 260 ${X(-62)} 200 ${X(-52)} 154 Z`, 'url(#leather)');
+    for (const y of [236, 258, 280, 300]) s += L(`M${X(-52)} ${y} Q${X(0)} ${y+6} ${X(52)} ${y}`, '#1b0e08', 1.6, 'opacity=".7"');
+    for (const y of [236, 258, 280]) for (let i=-2;i<=2;i++) s += C(X(i*20), y+3, 1.8, '#d9a866');
+    s += P(`M${X(-34)} 176 Q${X(0)} 166 ${X(34)} 176 L${X(30)} 228 Q${X(0)} 238 ${X(-30)} 228 Z`, 'url(#leather)');
+    s += L(`M${X(-34)} 176 Q${X(0)} 166 ${X(34)} 176 L${X(30)} 228 Q${X(0)} 238 ${X(-30)} 228 Z`, '#d9a866', 2.2);
+    s += C(X(0), 202, 13, 'url(#bronze)', `stroke="${INK}" stroke-width="2"`);
+    s += L(`M${X(-7)} 202 q7 -10 14 0 q-7 10 -14 0 M${X(0)} 190 v24`, INK, 1.4);
+    // cross strap
+    s += P(`M${X(-46)} 158 L${X(-32)} 154 L${X(52)} 300 L${X(38)} 306 Z`, '#3a2016');
+    s += P(`M${X(-2)} 220 h${16*W} v14 h${-16*W} Z`, 'url(#bronze)');
+  }
+  // ikat sash
+  s += P(`M${X(-55)} 290 Q${X(0)} 302 ${X(55)} 290 L${X(57)} 322 Q${X(0)} 334 ${X(-57)} 322 Z`, 'url(#ikat)');
+  s += P(`M${X(26)} 322 L${X(54)} 320 L${X(60)} 424 L${X(32)} 428 Z`, 'url(#ikat)');
+  s += P(`M${X(6)} 322 L${X(34)} 322 L${X(42)} 452 L${X(12)} 456 Z`, 'url(#ikat)');
+  s += L(`M${X(12)} 456 l0 14 M${X(17)} 455 l0 14 M${X(22)} 455 l0 14 M${X(27)} 454 l0 14 M${X(32)} 454 l0 14 M${X(37)} 453 l0 14 M${X(42)} 452 l0 14 M${X(34)} 428 l0 12 M${X(40)} 427 l0 12 M${X(46)} 426 l0 12 M${X(52)} 425 l0 12 M${X(58)} 424 l0 12`, '#9a1d25', 2.2);
+  s += E(X(20), 318, 14, 11, 'url(#ikat)');
+  s += geared ? C(X(20), 318, 9, 'url(#bronze)', `stroke="${INK}" stroke-width="2"`) : '';
+  // arms
+  if (geared) s += parang();
+  s += arms('url(#skinP)', { sleeve:'url(#shirt)', sleeveTo:1.32, bracer: geared ? 'url(#bronze)' : null });
+  s += fists('url(#skinP)');
+  if (geared){
+    for (const k of [-1,1]) for (let i=2;i>=0;i--){
+      const y = 148 + i*19;
+      s += P(`M${X(k*40)} ${y+4} Q${X(k*70)} ${y-8} ${X(k*88)} ${y+28} L${X(k*82)} ${y+36} Q${X(k*66)} ${y+12} ${X(k*44)} ${y+20} Z`, 'url(#leather)');
+      s += L(`M${X(k*84)} ${y+30} L${X(k*80)} ${y+36}`, '#d9a866', 2);
+      s += C(X(k*68), y+8, 2.2, '#e0b576', `stroke="${INK}" stroke-width=".8"`);
+    }
+    s += salawaku();
+  }
+  s += head({ skin:'url(#skinP)', beard:'goatee' });
+  s += headbandRed();
+  return s;
+}
+function parang(){
+  const x = X(-79);
+  let s = P(`M${x-6} 366 Q${x-30} 440 ${x-26} 528 Q${x-20} 520 ${x-14} 500 Q${x-8} 440 ${x+5} 368 Z`, 'url(#steel)');
+  s += L(`M${x+2} 372 Q${x-10} 440 ${x-18} 506`, '#fff', 1.2, 'opacity=".6"');
+  s += P(`M${x-8} 362 h18 v8 h-18 Z`, 'url(#bronze)');
+  s += P(`M${x-6} 330 Q${x-12} 322 ${x-2} 318 L${x+6} 320 L${x+6} 362 L${x-6} 362 Z`, 'url(#darkwood)');
+  return s;
+}
+function salawaku(){
+  const cx = X(97);
+  let s = P(`M${cx-24} 212 Q${cx} 200 ${cx+24} 212 L${cx+15} 330 Q${cx+12} 356 ${cx+15} 382 L${cx+24} 500 Q${cx} 512 ${cx-24} 500 L${cx-15} 382 Q${cx-12} 356 ${cx-15} 330 Z`, 'url(#darkwood)');
+  s += L(`M${cx-20} 216 Q${cx} 206 ${cx+20} 216 L${cx+11} 330 Q${cx+8} 356 ${cx+11} 382 L${cx+20} 496 Q${cx} 506 ${cx-20} 496 L${cx-11} 382 Q${cx-8} 356 ${cx-11} 330 Z`, '#c9925a', 2);
+  const shell = '#f4efe4';
+  for (const y of [238, 278, 434, 474]) s += Pn(`M${cx} ${y-10} L${cx+7} ${y} L${cx} ${y+10} L${cx-7} ${y} Z`, shell, `stroke="${INK}" stroke-width="1"`);
+  for (const y of [258, 454]) s += L(`M${cx-8} ${y} q8 6 16 0`, shell, 2.2);
+  s += C(cx, 356, 9, shell, `stroke="${INK}" stroke-width="1"`);
+  s += C(cx, 356, 4, '#9a1d25');
+  for (const d of [-22, 22]) s += Pn(`M${cx} ${356+d-5} L${cx+4} ${356+d} L${cx} ${356+d+5} L${cx-4} ${356+d} Z`, shell);
+  return s;
+}
+
+/* ---------- GAJAH MADA ---------- */
+function udengBatik(){
+  let s = P(`M${X(-32)} 86 C${X(-36)} 44 ${X(36)} 44 ${X(32)} 86 Q${X(0)} 74 ${X(-32)} 86 Z`, 'url(#batikHead)');
+  s += P(`M${X(-14)} 54 L${X(-4)} 30 L${X(8)} 52 Z`, 'url(#batikHead)');
+  s += L(`M${X(-30)} 80 Q${X(0)} 68 ${X(30)} 80`, '#d7b77a', 2);
+  s += P(`M${X(-30)} 70 Q${X(-46)} 78 ${X(-50)} 96 Q${X(-40)} 90 ${X(-32)} 84 Z`, 'url(#batikHead)');
+  return s;
+}
+function makuta(){
+  let s = '';
+  for (const k of [-1,1]) s += P(`M${X(k*28)} 92 Q${X(k*56)} 82 ${X(k*62)} 46 Q${X(k*48)} 56 ${X(k*40)} 50 Q${X(k*44)} 66 ${X(k*30)} 74 Z`, 'url(#gold)');
+  s += P(`M${X(-33)} 86 C${X(-36)} 50 ${X(-20)} 34 ${X(0)} 6 C${X(20)} 34 ${X(36)} 50 ${X(33)} 86 Q${X(0)} 72 ${X(-33)} 86 Z`, 'url(#gold)');
+  for (const [y, w] of [[48, 26], [32, 16]]) s += L(`M${X(-w)} ${y+6} Q${X(0)} ${y-4} ${X(w)} ${y+6}`, INK, 1.6, 'opacity=".6"');
+  s += P(`M${X(-34)} 74 Q${X(0)} 62 ${X(34)} 74 L${X(33)} 86 Q${X(0)} 74 ${X(-33)} 86 Z`, 'url(#gold)');
+  for (const dx of [-22, -11, 0, 11, 22]) s += C(X(dx), dx===0 ? 72 : 75, dx===0 ? 4.5 : 2.6, '#b3262d', `stroke="${INK}" stroke-width="1"`);
+  s += Pn(`M${X(0)} 42 L${X(6)} 52 L${X(0)} 62 L${X(-6)} 52 Z`, '#b3262d', `stroke="${INK}" stroke-width="1"`);
+  s += C(X(0), 10, 4, 'url(#gold)', `stroke="${INK}" stroke-width="1.4"`);
+  return s;
+}
+function surya(cx, cy, r, fill='url(#gold)'){
+  let d = '';
+  for (let i=0;i<16;i++){ const a = i/16*Math.PI*2 - Math.PI/2, rr = i%2 ? r*.55 : r; d += (i?'L':'M') + (cx+Math.cos(a)*rr).toFixed(1) + ' ' + (cy+Math.sin(a)*rr).toFixed(1); }
+  return P(d+'Z', fill, 'stroke-width="1.6"') + C(cx, cy, r*.32, '#b3262d', `stroke="${INK}" stroke-width="1.4"`);
+}
+function gajahMada(geared){
+  W = 1.13; let s = '';
+  if (geared){
+    s += P(`M${X(-56)} 150 C${X(-112)} 290 ${X(-122)} 470 ${X(-108)} 588 Q${X(0)} 604 ${X(108)} 588 C${X(122)} 470 ${X(112)} 290 ${X(56)} 150 Z`, 'url(#cape)');
+    s += L(`M${X(-108)} 582 Q${X(0)} 598 ${X(108)} 582`, '#e0b24f', 6);
+    s += L(`M${X(-80)} 300 q-12 140 -6 270 M${X(80)} 300 q12 140 6 270`, '#000', 2, 'opacity=".3"');
+  }
+  s += ground();
+  s += calves('url(#skinG)', 515);
+  if (geared) s += greaves('url(#gold)', 508);
+  s += feet('url(#skinG)', geared ? '#c99a2e' : '#4a2c1a');
+  // trousers under kain
+  for (const k of [-1,1]) s += P(`M${X(k*58)} 440 L${X(k*14)} 440 L${X(k*20)} 520 L${X(k*52)} 520 Z`, 'url(#pants)');
+  // kain
+  const kain = geared ? 'url(#parangRed)' : 'url(#parang)';
+  s += P(`M${X(-56)} 294 L${X(56)} 294 L${X(64)} 474 Q${X(0)} 484 ${X(-64)} 474 Z`, kain);
+  s += Pn(`M${X(20)} 300 L${X(56)} 296 L${X(64)} 474 L${X(34)} 478 Z`, '#000', 'opacity=".22"');
+  s += P(`M${X(-6)} 300 L${X(12)} 300 L${X(16)} 480 L${X(-8)} 480 Z`, kain);
+  s += L(`M${X(-2)} 304 L${X(0)} 478 M${X(4)} 304 L${X(6)} 478 M${X(9)} 304 L${X(12)} 478`, INK, 1, 'opacity=".55"');
+  if (geared) s += P(`M${X(-64)} 462 Q${X(0)} 472 ${X(64)} 462 L${X(64)} 474 Q${X(0)} 484 ${X(-64)} 474 Z`, 'url(#gold)');
+  // bare torso
+  s += P(`M${X(-58)} 150 C${X(-70)} 165 ${X(-66)} 240 ${X(-56)} 296 L${X(56)} 296 C${X(66)} 240 ${X(70)} 165 ${X(58)} 150 Q${X(0)} 140 ${X(-58)} 150 Z`, 'url(#skinG)');
+  s += L(`M${X(-40)} 210 Q${X(-20)} 222 ${X(-2)} 210 M${X(40)} 210 Q${X(20)} 222 ${X(2)} 210 M${X(-30)} 268 Q${X(0)} 290 ${X(30)} 268`, INK, 1.4, 'opacity=".45"');
+  s += C(X(0), 262, 2, INK, 'opacity=".5"');
+  if (!geared){
+    s += P(`M${X(-50)} 154 L${X(-30)} 150 L${X(54)} 292 L${X(34)} 298 Z`, 'url(#red)');
+    s += L(`M${X(-40)} 156 L${X(44)} 294`, '#e0b24f', 1.2, 'opacity=".6"');
+  } else {
+    s += P(`M${X(-54)} 156 Q${X(0)} 146 ${X(54)} 156 C${X(62)} 200 ${X(60)} 260 ${X(54)} 298 L${X(-54)} 298 C${X(-60)} 260 ${X(-62)} 200 ${X(-54)} 156 Z`, 'url(#crimson)');
+    s += L(`M${X(-54)} 156 Q${X(0)} 146 ${X(54)} 156 C${X(62)} 200 ${X(60)} 260 ${X(54)} 298 L${X(-54)} 298 C${X(-60)} 260 ${X(-62)} 200 ${X(-54)} 156 Z`, '#e0b24f', 2.6);
+    for (const y of [252, 272]) s += L(`M${X(-52)} ${y} Q${X(0)} ${y+8} ${X(52)} ${y}`, '#e0b24f', 2.4);
+    s += surya(X(0), 214, 26);
+    s += P(`M${X(-42)} 150 Q${X(0)} 200 ${X(42)} 150 Q${X(0)} 178 ${X(-42)} 150 Z`, 'url(#gold)');
+    for (const dx of [-24, 0, 24]) s += C(X(dx), dx ? 172 : 180, 3.2, '#b3262d', `stroke="${INK}" stroke-width="1"`);
+  }
+  // waist sabuk
+  s += P(`M${X(-57)} 286 Q${X(0)} 296 ${X(57)} 286 L${X(58)} 306 Q${X(0)} 316 ${X(-58)} 306 Z`, geared ? 'url(#gold)' : 'url(#red)');
+  if (geared){
+    s += surya(X(0), 302, 15);
+    s += P(`M${X(-8)} 318 L${X(8)} 318 L${X(10)} 500 L${X(0)} 516 L${X(-10)} 500 Z`, 'url(#crimson)');
+    s += L(`M${X(-8)} 320 L${X(-10)} 500 L${X(0)} 516 L${X(10)} 500 L${X(8)} 320`, '#e0b24f', 2);
+  }
+  // weapon behind fist
+  if (!geared) s += tombak(); else s += keris();
+  s += arms('url(#skinG)', { band: geared ? 'url(#gold)' : null, bracer: geared ? 'url(#gold)' : null });
+  s += fists('url(#skinG)');
+  if (geared){
+    for (const k of [-1,1]) for (let i=1;i>=0;i--){
+      const y = 146 + i*18;
+      s += P(`M${X(k*36)} ${y+4} Q${X(k*68)} ${y-10} ${X(k*84)} ${y+26} L${X(k*76)} ${y+34} Q${X(k*62)} ${y+12} ${X(k*40)} ${y+18} Z`, 'url(#gold)');
+      s += C(X(k*64), y+8, 2.6, '#b3262d', `stroke="${INK}" stroke-width=".8"`);
+    }
+    s += garudaShield();
+  }
+  s += head({ skin:'url(#skinG)', rx:33, heavy:true, beard:'full', earring:true });
+  s += geared ? makuta() : udengBatik();
+  return s;
+}
+function tombak(){
+  const x = X(-79);
+  let s = P(`M${x-4} 64 h8 V608 h-8 Z`, 'url(#wood)');
+  s += P(`M${x} 18 Q${x+10} 44 ${x+5} 66 L${x-5} 66 Q${x-10} 44 ${x} 18 Z`, 'url(#steel)');
+  s += P(`M${x-6} 64 h12 v8 h-12 Z`, '#4a2c1a');
+  return s;
+}
+function keris(){
+  const x = X(-80);
+  let d = `M${x-4} 368`;
+  for (let i=0;i<=12;i++){ const y = 368 + i*12, w = 7 - i*.38, off = Math.sin(i*1.3)*3.2; d += ` L${(x-w+off).toFixed(1)} ${y}`; }
+  d += ` L${x+1} 528`;
+  for (let i=12;i>=0;i--){ const y = 368 + i*12, w = 7 - i*.38, off = Math.sin(i*1.3)*3.2; d += ` L${(x+w+off).toFixed(1)} ${y}`; }
+  let s = `<g filter="url(#glow)">${P(d+'Z', 'url(#kerisG)')}</g>`;
+  s += P(`M${x-12} 362 Q${x} 356 ${x+16} 362 L${x+12} 370 L${x-10} 370 Z`, 'url(#gold)');
+  s += P(`M${x-6} 334 Q${x-14} 324 ${x-2} 318 Q${x+8} 322 ${x+6} 334 L${x+6} 362 L${x-6} 362 Z`, 'url(#gold)');
+  return s;
+}
+function garudaShield(){
+  const cx = X(80), cy = 356, r = 66;
+  let s = C(cx, cy, r, 'url(#gold)', `stroke="${INK}" stroke-width="2"`);
+  s += C(cx, cy, r-10, 'url(#shieldField)', `stroke="${INK}" stroke-width="2"`);
+  for (let i=0;i<16;i++){ const a = i/16*Math.PI*2; s += C((cx+Math.cos(a)*(r-5)).toFixed(1), (cy+Math.sin(a)*(r-5)).toFixed(1), 2.2, '#7a560f'); }
+  s += C(cx, cy, r-22, 'none', `stroke="#e0b24f" stroke-width="1.6" opacity=".7"`);
+  for (const k of [-1,1]){
+    let d = `M${cx+k*6} ${cy-6}`;
+    for (let i=0;i<5;i++) d += ` Q${cx+k*(18+i*8)} ${cy-30+i*6} ${cx+k*(26+i*8)} ${cy-22+i*12}`;
+    d += ` L${cx+k*8} ${cy+8} Z`;
+    s += P(d, 'url(#gold)', 'stroke-width="1.4"');
+  }
+  s += P(`M${cx-8} ${cy-12} Q${cx} ${cy-30} ${cx+8} ${cy-12} L${cx+10} ${cy+22} L${cx} ${cy+40} L${cx-10} ${cy+22} Z`, 'url(#gold)', 'stroke-width="1.4"');
+  s += P(`M${cx-6} ${cy-24} Q${cx} ${cy-40} ${cx+6} ${cy-26} L${cx+12} ${cy-22} L${cx+4} ${cy-18} Z`, 'url(#gold)', 'stroke-width="1.2"');
+  s += C(cx+1, cy-28, 1.6, INK);
+  for (const k of [-1,0,1]) s += P(`M${cx+k*8} ${cy+30} L${cx+k*16} ${cy+52} L${cx+k*4} ${cy+36} Z`, 'url(#gold)', 'stroke-width="1.2"');
+  s += surya(cx, cy+6, 9);
+  return s;
+}
+
+/* ---------- DATA + PAGE ---------- */
+const HEROES = [
+ { name:'Pattimura', title:'Defender of Maluku', rarity:'Starter', role:'Infantry / Duelist', acq:'Free (Starter)',
+   ult:'Parang Salawaku', buff:'+10% Infantry Attack',
+   quote:'Though old men fall, young warriors will rise to guard these shores.',
+   stats:{hp:2800, atk:260, def:240, crit:10, spd:1.1}, draw:pattimura,
+   slots:[['Head','Red cloth udeng','Red udeng, battle-knotted (kept)'],
+          ['Chest','Cream linen shirt','Leather lamellar vest, bronze chest plate'],
+          ['Shoulders','Rolled shirt sleeves','Layered leather pauldrons, bronze rivets'],
+          ['Hands & legs','Bare forearms, baggy trousers, sandals','Engraved bronze bracers and greaves'],
+          ['Waist','Red ikat sash','Ikat sash, bronze knot clasp, cross-belt'],
+          ['Weapon','Bare fists','Parang and shell-inlaid salawaku shield']] },
+ { name:'Gajah Mada', title:'Mahapatih of Majapahit', rarity:'Legendary', role:'Infantry / Tank', acq:'Premium (Flagship)',
+   ult:'Sumpah Palapa', buff:'+25% Infantry HP',
+   quote:'I will not taste palapa until the Nusantara is united.',
+   stats:{hp:4500, atk:320, def:410, crit:8, spd:1.0}, draw:gajahMada,
+   slots:[['Head','Indigo batik udeng','Majapahit gold makuta with winged sumping'],
+          ['Chest','Bare chest, red selempang','Crimson cuirass with Surya Majapahit sun'],
+          ['Shoulders','Bare','Gold pauldrons and kelat bahu armbands'],
+          ['Hands & legs','Bare arms, sandals','Gold bracers and greaves'],
+          ['Waist','Brown batik parang kain','Crimson and gold batik kain, sun buckle'],
+          ['Cape','None','Crimson Mahapatih cape, gold hem'],
+          ['Weapon','Plain tombak spear','Glowing wavy keris and Garuda shield']] },
+];
+const MAX = { hp:4800, atk:450, def:450, crit:20, spd:1.4 };
+const svg = (h, g) => `<svg viewBox="0 0 320 640" role="img" aria-label="${h.name} ${g ? 'in full gear' : 'without gear'}">${h.draw(g)}</svg>`;
+const stat = (k, label, v, txt=v) => `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, v/MAX[k]*100)}%"></i></div><span class="n">${txt}</span></div>`;
+
+document.getElementById('app').innerHTML = HEROES.map(h => `
+<section class="band">
+  <div class="hero-head">
+    <div><h2>${h.name}</h2><div class="sub">${h.title}</div></div>
+    <div class="chips"><span class="chip ${h.rarity==='Legendary'?'leg':'sta'}">${h.rarity}</span><span class="chip">${h.role}</span><span class="chip">${h.acq}</span></div>
+  </div>
+  <div class="sheet">
+    <div class="fig"><h3>Without gear</h3>${svg(h, false)}</div>
+    <div class="fig"><h3>Full gear</h3>${svg(h, true)}</div>
+  </div>
+  <div class="facts">
+    <div class="card">
+      <div class="k">Ultimate</div><div class="v">${h.ult}</div>
+      <div class="k">Army buff</div><div class="v">${h.buff}</div>
+      ${stat('hp','HP',h.stats.hp)}${stat('atk','Attack',h.stats.atk)}${stat('def','Defense',h.stats.def)}
+      ${stat('crit','Crit',h.stats.crit,h.stats.crit+'%')}${stat('spd','Atk speed',h.stats.spd,h.stats.spd.toFixed(2))}
+      <p class="quote">“${h.quote}”</p>
+    </div>
+    <div class="card">
+      <table class="stack"><thead><tr><th>Slot</th><th>Without gear</th><th>Full gear</th></tr></thead>
+      <tbody>${h.slots.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
+    </div>
+  </div>
+</section>`).join('');
+}
+</script>
+</body>
+</html>

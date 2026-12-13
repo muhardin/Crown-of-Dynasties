@@ -1,0 +1,150 @@
+{
+  "battleId": "c1_my_defense_of_melaka",
+  "kind": "campaign",
+  "title": "Chapter 1 — Defense of Melaka",
+  "location": "Melaka harbor entrance",
+  "winCondition": "final_wave_gate_standing",
+  "winText": "Stop the final wave while the harbor gate still stands.",
+  "loseText": "You lose if the harbor gate falls.",
+  "bonusText": "Keep the allied guard alive to earn a Heritage Dossier.",
+  "gateMaxHp": 800,
+  "laneLength": 18,
+  "timeLimitSec": 180,
+  "minDurationSec": 15,
+  "defensePoints": [
+    {
+      "id": "harbor_tower",
+      "label": "Harbor Tower",
+      "x": 1.6,
+      "y": 2.2
+    },
+    {
+      "id": "pier_bastion",
+      "label": "Pier Bastion",
+      "x": 1.6,
+      "y": -2.2
+    }
+  ],
+  "heroes": [
+    {
+      "heroId": "my_parameswara",
+      "name": "Parameswara",
+      "title": "Founder of Melaka",
+      "trial": false,
+      "attack": 240,
+      "attackSpeed": 1,
+      "range": 8,
+      "ultimate": {
+        "name": "Royal Harbor Decree",
+        "description": "The harbor guard strikes the aimed area for 160% damage, and heroes gain +15% Attack for 8s.",
+        "shape": "circle",
+        "damageMultiplier": 6.4,
+        "radius": 2.6,
+        "length": 0,
+        "castRange": 11,
+        "cooldownSec": 10,
+        "initialChargeSec": 4,
+        "stunSec": 0,
+        "attackBuffPercent": 15,
+        "buffSec": 8
+      }
+    }
+  ],
+  "allies": [
+    {
+      "id": "guard",
+      "name": "Harbor Guard",
+      "hp": 700,
+      "x": 4,
+      "y": -1,
+      "required": false
+    }
+  ],
+  "waves": [
+    {
+      "index": 1,
+      "startAtSec": 2,
+      "spawnIntervalSec": 1.4,
+      "spawns": [
+        {
+          "enemyId": "pirate",
+          "name": "Harbor Pirate",
+          "count": 5,
+          "hp": 760,
+          "speed": 1.5,
+          "damage": 18,
+          "targetsAllies": false,
+          "isBoss": false
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "startAtSec": 14,
+      "spawnIntervalSec": 1.2,
+      "spawns": [
+        {
+          "enemyId": "pirate",
+          "name": "Harbor Pirate",
+          "count": 3,
+          "hp": 760,
+          "speed": 1.5,
+          "damage": 18,
+          "targetsAllies": false,
+          "isBoss": false
+        },
+        {
+          "enemyId": "boarder",
+          "name": "Boarding Raider",
+          "count": 3,
+          "hp": 600,
+          "speed": 2.2,
+          "damage": 27,
+          "targetsAllies": true,
+          "isBoss": false
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "startAtSec": 26,
+      "spawnIntervalSec": 1.2,
+      "spawns": [
+        {
+          "enemyId": "boarder",
+          "name": "Boarding Raider",
+          "count": 3,
+          "hp": 600,
+          "speed": 2.2,
+          "damage": 27,
+          "targetsAllies": true,
+          "isBoss": false
+        },
+        {
+          "enemyId": "pirate_captain",
+          "name": "Pirate Captain",
+          "count": 1,
+          "hp": 4500,
+          "speed": 0.8,
+          "damage": 53,
+          "targetsAllies": false,
+          "isBoss": true
+        }
+      ]
+    }
+  ],
+  "dialogue": [
+    {
+      "speaker": "Parameswara",
+      "line": "Pirate ships are forcing the harbor entrance."
+    },
+    {
+      "speaker": "Harbor Guard",
+      "line": "We will hold the pier, my lord. Keep the gate standing."
+    },
+    {
+      "speaker": "Parameswara",
+      "line": "Stop the last wave and Melaka stays free."
+    }
+  ]
+}

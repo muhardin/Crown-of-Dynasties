@@ -1,0 +1,17 @@
+=== Crown of Dynasties — package 46 (migration, merge, rollback) ===
+[PASS] [46] fresh Kingdom 26 with three lords; new players go to Kingdom 1 again
+[PASS] [46] Border Charter: needs a charter, respects Might and cooldown limits, moves the castle once per request
+[PASS] [46] Guild members cannot move; the Fortress War is per Kingdom
+[FAIL] AssertionError [ERR_ASSERTION]: dry run counts what would move
+
+6 !== 2
+
+    at main (file:///Users/mac/MasterProjects/Panca%20Asia%20Teknologi%20-%20PT/Gaming/Crown%20of%20Dynasties/Code/server/test_package_46_migration.mjs:78:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 6,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

@@ -1,0 +1,8 @@
+=== Crown of Dynasties — package 42 (map tactics) ===
+[PASS] [42] weather: 36 regions (17 not clear now), the Weather Horn set monsoon over your region until 1797012485
+[PASS] [42] monsoon march: 13s in fog, 17s in monsoon rain (25% slower)
+[PASS] [42] outposts: [OS7O] holds North-East Pass; another Guild is refused until it expires; Guildmates see it as theirs
+[PASS] [42] world boss Lv.1: 30,000 damage, shared HP, ranking, retries count once
+[PASS] [42] Monster Lure: a Lv.5 monster only the lurer and their Guild see and hunt
+[PASS] [42] trade caravans: Guildmates only, permit needed, 50,000 cap, travel time, received once
+=== ALL PACKAGE 42 CHECKS PASSED in 49s ===

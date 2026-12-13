@@ -1,0 +1,6 @@
+=== Crown of Dynasties — packages 27 + 38 (Mobile experience, server side) ===
+[PASS] [27] a recovery code (shown once, e.g. BEXQ-...) signs in on a new phone; the phone is linked and signs in by itself afterwards; wrong codes fail
+[PASS] [27] a new code retires the old one; removing the code stops it working
+[PASS] [27] settings saved and checked; training muted; the Castle finishing at 21:15 local is sent on time
+[PASS] [27] a notice due at 02:00 local is held 4h30 to 06:30; one at 12:00 goes on time; turning notifications off silences all
+All package 27 + 38 server checks passed in 74.8s.

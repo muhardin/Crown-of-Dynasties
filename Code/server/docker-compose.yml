@@ -1,0 +1,49 @@
+services:
+  postgres:
+    container_name: cod_postgres
+    image: postgres:16.8-alpine
+    environment:
+      - POSTGRES_DB=nakama
+      - POSTGRES_PASSWORD=localdb
+    volumes:
+      - cod_pg_data:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "nakama"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  nakama:
+    container_name: cod_nakama
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.37.0
+    entrypoint:
+      - "/bin/sh"
+      - "-ecx"
+      - >
+        /nakama/nakama migrate up --database.address postgres:localdb@postgres:5432/nakama &&
+        exec /nakama/nakama --name nakama1 --database.address postgres:localdb@postgres:5432/nakama --runtime.js_entrypoint "index.js" --runtime.env "COD_DEV_TOOLS=true" --database.max_open_conns 80 --database.max_idle_conns 40 --logger.level DEBUG
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data:/nakama/data
+    expose:
+      - "7349"
+      - "7350"
+      - "7351"
+    ports:
+      - "7349:7349"
+      - "7350:7350"
+      - "7351:7351"
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  cod_pg_data:

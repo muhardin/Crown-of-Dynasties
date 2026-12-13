@@ -1,0 +1,9 @@
+=== Crown of Dynasties — package 22 (Research and combat progression) ===
+[PASS] [22] four branches, 15 nodes; the first node of each branch is open, the rest wait for the Academy
+[PASS] [22] research is charged once, runs one at a time, completes on its own; Drill Yard Lv.1 lifts 10 Infantry from 330 to 337
+[PASS] [22] Infantry Tiers open T2-T4 behind Academy Lv.1/5/10 and Drill Yard; T4 fights at 2.5x and trains at 2x time
+[PASS] [22] Lord Talents: 6 points from Castle and research, prerequisites enforced, Warlord adds attack, reset returns every point
+[PASS] [22] Siege Engineers (+5%, doubled by research) for castle attacks; Tacticians speed construction and add troop power
+[PASS] [22] Scholarship shows in the research timer; Beast Slayer adds power against monsters
+[PASS] [22] ring gear needs the Forge; four of a grade make the next (Uncommon 5%, Rare), Epic waits for Forge Lv.6; Builder/War presets swap in one tap
+All package 22 checks passed in 45.6s.

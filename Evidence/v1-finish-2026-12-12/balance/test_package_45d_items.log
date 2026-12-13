@@ -1,0 +1,7 @@
+=== Crown of Dynasties — package 45d (Revival Scroll, Soul Link Stone, Mercenary Contract, Heritage Dossier) ===
+[PASS] [45d] catalog: 32/40 items enabled
+[PASS] [45d] KvK Revival Scroll: one clash revived 20/20, the next 17/20 (85%)
+[PASS] [45d] Soul Link Stone: the same 100 Infantry hit the world boss for 3,300 before and 5,874 with the stone
+[PASS] [45d] Mercenary Contract: garrison power 30,950 with mercenaries vs 1,045 without
+[PASS] [45d] Heritage Dossier: refused before the stage is cleared and when already held; opens the dossier otherwise
+=== package 45d passed in 94s ===

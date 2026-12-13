@@ -1,0 +1,18 @@
+=== Crown of Dynasties — Milestone B server acceptance suite (08 map, 09 marches) ===
+[PASS] [08] Kingdom map stays locked until Campaign Chapter 1 is cleared
+[PASS] [08] three rings + 8 passes; castle at X:404 Y:135 (Starter Lands), 12 tiles in view
+[PASS] [08] coordinate jump to Imperial Ring and Central Wonder; map is identical across requests
+[PASS] [08] radar finds nearest free tiles (Teak Forest Lv.2 at 7u); Lv.5+ only in the Imperial Ring
+[PASS] [08] bookmarks: save, rename, 20 limit, delete, bad coordinates rejected, persisted
+[PASS] [09] preview: 7u, travel 15s, gather 53s, load 95/95
+[PASS] [09] invalid dispatches rejected (too many, zero, negative troops, unknown tile)
+[PASS] [09] route to the Imperial Ring goes through 2 passes (240u)
+[PASS] [09] simultaneous dispatch to one tile: A wins, the other is told who holds it and keeps troops
+[PASS] [09] troops reserved once; same requestId replays; third march blocked by 2 slots
+[PASS] [09] other player sees the outbound march line (2 points) and the tile holder
+[PASS] [09] recall while outbound: returns with no load, tile freed with its full amount
+[PASS] [09] gathered 95 timber credited once; troops home; objective → hunt
+[PASS] [09] recall while gathering: kept 95, refunded 95 to the tile
+[PASS] [09] depletion: Spice Garden drained (1500), refuses marches, regrows after 30 min
+[PASS] [09] march survives reload; parallel reloads after return credit it exactly once
+=== ALL MILESTONE B CHECKS PASSED in 45s ===

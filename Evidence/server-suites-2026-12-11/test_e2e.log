@@ -1,0 +1,17 @@
+=== Crown of Dynasties Full E2E Test Suite (24 RPCs) ===
+[PASS] 1. Nakama /healthcheck -> 200 OK
+[PASS] 2. Authenticated Indonesia & Malaysia test players
+[PASS] 3. choose_nation -> ID (Pattimura) & MY (Parameswara)
+       Completing the guided opening for both players (~30s)...
+[PASS] 3b. Guided opening completed + dev_grant funding
+[PASS] 4. get_world_map (3536 tiles) & march_to_tile (Garuda Hunt)
+[PASS] 5. play_dynasty_siege + forge_gear + equip_gear (Keris Majapahit)
+[PASS] 6. level_up_hero (Lv.2) & upgrade_talent (war_attack Lv.1)
+[PASS] 7. Items (Shield, Anti-Scout, Seal, Speedup) + Guild Help -> Farm Lv.2
+[PASS] 8. trigger_hunting_trap & rally_hunting_trap -> 2930 dmg dealt
+       Waiting 6s for Research, Gem Bank & Training timers...
+[PASS] 9. Research Lv.1, Gem Bank Payout=260, Infantry=160
+[PASS] 10. Throne War (attack_wonder) -> Captured=false | King=Majapahit E2E | Buff=Maritime Nusantara (+10% March, +15% Gather)
+[PASS] 11. KvK Prep, Battle Clash, 85% Revival (17 troops) & Mail Inbox (1 msg)
+[PASS] 12. Daily Quest (+100 Gems), Colosseum (Rank 450), Cargo Ship (+30 Gems)
+=== ALL 12 E2E SCENARIOS (32 RPCs) PASSED ===

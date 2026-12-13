@@ -1,0 +1,148 @@
+{
+  "battleId": "c1_id_palapa_oath",
+  "kind": "campaign",
+  "title": "Chapter 1 — The Palapa Oath",
+  "location": "Majapahit outpost",
+  "winCondition": "commander_defeated_ally_alive",
+  "winText": "Defeat the enemy commander and keep the courier alive.",
+  "loseText": "You lose if the courier falls.",
+  "bonusText": "Keep the allied guard alive to earn a Heritage Dossier.",
+  "gateMaxHp": 0,
+  "laneLength": 18,
+  "timeLimitSec": 180,
+  "minDurationSec": 15,
+  "defensePoints": [
+    {
+      "id": "outpost_wall",
+      "label": "Outpost Wall",
+      "x": 2.2,
+      "y": 1.8
+    },
+    {
+      "id": "watch_post",
+      "label": "Watch Post",
+      "x": 2.2,
+      "y": -1.8
+    }
+  ],
+  "heroes": [
+    {
+      "heroId": "id_pattimura",
+      "name": "Pattimura",
+      "title": "Defender of Maluku",
+      "trial": false,
+      "attack": 260,
+      "attackSpeed": 1.1,
+      "range": 8,
+      "ultimate": {
+        "name": "Parang Salawaku",
+        "description": "Charge along the aimed line, striking every enemy in it for 210% damage and stunning them for 1s.",
+        "shape": "line",
+        "damageMultiplier": 8.4,
+        "radius": 1.1,
+        "length": 9,
+        "castRange": 9,
+        "cooldownSec": 9,
+        "initialChargeSec": 4,
+        "stunSec": 1,
+        "attackBuffPercent": 0,
+        "buffSec": 0
+      }
+    }
+  ],
+  "allies": [
+    {
+      "id": "courier",
+      "name": "Royal Courier",
+      "hp": 1400,
+      "x": 1,
+      "y": 0,
+      "required": true
+    },
+    {
+      "id": "guard",
+      "name": "Bhayangkara Guard",
+      "hp": 700,
+      "x": 4.5,
+      "y": 1.2,
+      "required": false
+    }
+  ],
+  "waves": [
+    {
+      "index": 1,
+      "startAtSec": 2,
+      "spawnIntervalSec": 1.5,
+      "spawns": [
+        {
+          "enemyId": "raider",
+          "name": "Outpost Raider",
+          "count": 5,
+          "hp": 760,
+          "speed": 1.6,
+          "damage": 32,
+          "targetsAllies": true,
+          "isBoss": false
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "startAtSec": 14,
+      "spawnIntervalSec": 1.3,
+      "spawns": [
+        {
+          "enemyId": "raider",
+          "name": "Outpost Raider",
+          "count": 6,
+          "hp": 760,
+          "speed": 1.6,
+          "damage": 32,
+          "targetsAllies": true,
+          "isBoss": false
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "startAtSec": 26,
+      "spawnIntervalSec": 1.5,
+      "spawns": [
+        {
+          "enemyId": "raider",
+          "name": "Outpost Raider",
+          "count": 2,
+          "hp": 760,
+          "speed": 1.6,
+          "damage": 32,
+          "targetsAllies": true,
+          "isBoss": false
+        },
+        {
+          "enemyId": "commander",
+          "name": "Rival Commander",
+          "count": 1,
+          "hp": 5400,
+          "speed": 0.8,
+          "damage": 60,
+          "targetsAllies": true,
+          "isBoss": true
+        }
+      ]
+    }
+  ],
+  "dialogue": [
+    {
+      "speaker": "Pattimura",
+      "line": "A royal courier carries the oath to the outpost. Rival raiders are closing in."
+    },
+    {
+      "speaker": "Courier",
+      "line": "If I fall, the message is lost. Hold them back!"
+    },
+    {
+      "speaker": "Pattimura",
+      "line": "Stay behind me. Their commander will not reach you."
+    }
+  ]
+}

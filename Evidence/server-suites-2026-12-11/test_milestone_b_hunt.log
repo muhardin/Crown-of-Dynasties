@@ -1,0 +1,15 @@
+=== Crown of Dynasties — Milestone B package 10 (Monster Hunt and Forge) ===
+[PASS] [10] objective after the first gather: Hunt a monster (step 10/15)
+[PASS] [10] radar finds Jungle Boar Lv.1 (power 600) 9u away
+[PASS] [10] preview: 30 troops power 980 vs 600 → victory, 6 wounded; 5 infantry → defeat
+[PASS] [10] two players hunting the same monster: one accepted, the other told who is hunting it
+[PASS] [10] hunt returned: 1 Forge Token, 5 Bronze Scraps, 6 wounded; reloads credit it once; objective → forge
+[PASS] [10] slain monster is gone for everyone until it respawns
+[PASS] [10] Bronze Bracer forged once (same request sent twice); token and scraps spent; objective → equip
+[PASS] [10] Parameswara wears the Bronze Bracer; march power 120 → 126; objective → first_guild
+[PASS] [10] after reconnect: Bracer still equipped, wounded still waiting in the Hospital
+[PASS] [10] Hospital healed 6 troops for 24 Food
+[PASS] [10] defeat vs Jungle Boar: 1 wounded, no loot, monster still there
+[PASS] [10] recalled hunt: no fight, no wounds, monster free for others immediately
+[PASS] [FTUE] Guild creation, cancelled rally retry, troop reservation, reconnect, settlement, and report reading completed the guide
+=== ALL PACKAGE 10 CHECKS PASSED in 49s ===

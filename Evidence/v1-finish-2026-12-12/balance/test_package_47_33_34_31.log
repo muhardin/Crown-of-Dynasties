@@ -1,0 +1,9 @@
+=== Crown of Dynasties — packages 47, 33, 34 and 31 ===
+[PASS] [47] credits: donation 5 (once on retry), Help 5 (once), capped at 200 a day (55 over the cap not paid)
+[PASS] [47] shop: redemption charged once on retry; weekly limit; balance 60; history 23 entries; the featured shard waits for the banner
+[PASS] [33] banner of Gajah Mada: odds published (legendary 1.6%, epic 13%, rare 85.4%); 10 draws saved; draw 80 guaranteed a Legendary and reset pity; retry not redrawn; recruited from shards; Guild Shop sells the featured shard
+[PASS] [34] ladder: first-purchase pack once and only before any purchase; monthly card 300 + 60 a day (claimed once), renew window, refund ends it and restore does not bring it back; ledger reconciles; fair play holds
+[PASS] [31] share card "Gajah Mada joins INDONESIA Citadel!" with WhatsApp link, TikTok share sheet and Discord copy; consent needed first
+[PASS] [31] referral 2ULGDJB: unknown, own and too-old codes refused; one code per account; rewards only after Castle 5, paid once to each side
+[PASS] [31] six accounts on one code in a day raised a referral-farm alert for GM review
+=== ALL PACKAGE 47/33/34/31 CHECKS PASSED in 91s ===

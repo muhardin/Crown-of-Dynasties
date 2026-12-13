@@ -1,0 +1,5 @@
+=== Crown of Dynasties — Milestone C moderation ===
+[PASS] [mod] reports are grouped per message (2 reports, 2 reasons) and only moderators can read them
+[PASS] [mod] hide + 1h mute: hidden for all, author muted and mailed, reports resolved
+[PASS] [mod] restore: a message hidden by three reports is shown again, reports cleared, author not muted
+=== ALL MODERATION CHECKS PASSED in 88s ===

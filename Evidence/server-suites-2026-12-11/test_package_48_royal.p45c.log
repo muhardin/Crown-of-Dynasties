@@ -1,0 +1,6 @@
+=== Crown of Dynasties — package 48 Royal appointments ===
+[PASS] [48] applications from UTC+7 and UTC-5 for the same hour (2026-12-12 06:00 (UTC+7) / 2026-12-11 18:00 (UTC-5)); bad hours and a second post in one hour refused
+[PASS] [48] subjects cannot decide; the King named a Steward who approved; the overlapping booking was rejected and cannot be re-booked
+[PASS] [48] the Grand Marshal bonus appeared when the slot started and was gone when the hour ended
+[PASS] [48] a new reign cleared the unstarted appointment (holder mailed) and the old Steward lost the power to decide
+=== ALL PACKAGE 48 CHECKS PASSED in 44s ===

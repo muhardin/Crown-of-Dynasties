@@ -1,0 +1,23 @@
+=== Crown of Dynasties — package 46 (migration, merge, rollback) ===
+[PASS] [46] fresh Kingdom 21 with three lords; new players go to Kingdom 1 again
+[PASS] [46] Border Charter: needs a charter, respects Might and cooldown limits, moves the castle once per request
+[PASS] [46] Guild members cannot move; the Fortress War is per Kingdom
+[FAIL] [TypeError: fetch failed] {
+  [cause]: SocketError: other side closed
+      at Socket.onHttpSocketEnd (node:internal/deps/undici/undici:7805:26)
+      at Socket.emit (node:events:526:24)
+      at endReadableNT (node:internal/streams/readable:1772:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    code: 'UND_ERR_SOCKET',
+    socket: {
+      localAddress: '127.0.0.1',
+      localPort: 64417,
+      remoteAddress: '127.0.0.1',
+      remotePort: 7350,
+      remoteFamily: 'IPv4',
+      timeout: undefined,
+      bytesWritten: 30593,
+      bytesRead: 66412
+    }
+  }
+}

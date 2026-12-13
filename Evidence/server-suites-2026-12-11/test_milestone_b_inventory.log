@@ -1,0 +1,11 @@
+=== Crown of Dynasties — Milestone B package 11 (Inventory) ===
+[PASS] [11] Bag starter kit granted once across 3 simultaneous opens (7 item kinds)
+[PASS] [11] items show name, effect, source and a reason when they cannot be used
+[PASS] [11] 2 Food Packs used: +2000 Food.
+[PASS] [11] 8 invalid uses rejected with a reason; stock unchanged
+[PASS] [11] same use sent 3x at once consumes 1; two uses racing for the last pack: one wins, one is refused
+[PASS] [11] Peace Shield active (Peace Shield up for 4h 0m.); a second shield is refused and kept
+[PASS] [11] March Recall brought the march home instantly and freed the tile
+[PASS] [11] Speedup finished Hospital healing; Forge materials refuse Bag use
+[PASS] [11] replaying a finished use returns the same answer and consumes nothing
+=== ALL PACKAGE 11 CHECKS PASSED in 47s ===

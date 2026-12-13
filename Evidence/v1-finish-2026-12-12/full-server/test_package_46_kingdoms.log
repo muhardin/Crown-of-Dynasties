@@ -1,0 +1,7 @@
+=== Crown of Dynasties — package 46 (Kingdom overflow) ===
+[PASS] [46] cap 2865 reached in Kingdom 1: the third sign-up opened Kingdom 38
+[PASS] [46] 8 simultaneous sign-ups all in Kingdom 38, at least 5 apart
+[PASS] [46] map_view and get_world_map show only the caller's Kingdom
+[PASS] [46] no PvP, Guild joining or leaderboard rows across Kingdoms; same-Kingdom Guilds still work
+[PASS] [46] registry restored (open Kingdom 1, no cap)
+=== ALL PACKAGE 46 CHECKS PASSED in 255s ===

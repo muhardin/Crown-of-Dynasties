@@ -1,0 +1,467 @@
+PASS test_e2e.mjs 38s
+FAIL test_milestone_a.mjs 13s
+FAIL test_milestone_b.mjs 55s
+PASS test_milestone_b_hunt.mjs 49s
+PASS test_milestone_b_inventory.mjs 47s
+PASS test_milestone_b_planner.mjs 51s
+PASS test_milestone_b_recovery.mjs 51s
+PASS test_milestone_b_timers.mjs 51s
+PASS test_milestone_c_board.mjs 50s
+PASS test_milestone_c_citadel.mjs 49s
+PASS test_milestone_c_guilds.mjs 55s
+PASS test_milestone_c_moderation.mjs 93s
+PASS test_milestone_c_pvp.mjs 47s
+PASS test_milestone_c_settler.mjs 60s
+PASS test_milestone_c_throne.mjs 53s
+FAIL test_package_20_26_32.mjs 128s
+PASS test_package_20_heroes.mjs 65s
+PASS test_package_21_city.mjs 68s
+PASS test_package_22_progression.mjs 45s
+PASS test_package_23_daily.mjs 114s
+PASS test_package_24_guild_progress.mjs 51s
+PASS test_package_25_chronicle.mjs 48s
+PASS test_package_26_economy.mjs 49s
+PASS test_package_27_mobile.mjs 75s
+PASS test_package_28_ops.mjs 49s
+PASS test_package_29_siege_modes.mjs 166s
+PASS test_package_35_37_17.mjs 144s
+FAIL test_package_39_front.mjs 47s
+PASS test_package_40_war_modes.mjs 50s
+PASS test_package_41_social.mjs 50s
+PASS test_package_47_33_34_31.mjs 98s
+PASS test_package_48_royal.mjs 50s
+FAIL test_milestone_a (rerun)
+PASS test_milestone_b (rerun)
+PASS test_package_20_26_32 (rerun)
+PASS test_package_39_front (rerun)
+PASS test_milestone_a (after castle cell index) 104s
+PASS test_e2e (after castle cell index) 37s
+PASS test_milestone_b (after castle cell index) 49s
+PASS test_milestone_c_settler (after castle cell index) 55s
+PASS test_package_27_mobile (after castle cell index) 76s
+--- full run after map query fix ---
+PASS test_e2e (map query fix) 37s
+PASS test_milestone_a (map query fix) 104s
+PASS test_milestone_b (map query fix) 47s
+PASS test_milestone_b_hunt (map query fix) 46s
+PASS test_milestone_b_inventory (map query fix) 46s
+PASS test_milestone_b_planner (map query fix) 51s
+PASS test_milestone_b_recovery (map query fix) 46s
+PASS test_milestone_b_timers (map query fix) 45s
+PASS test_milestone_c_board (map query fix) 46s
+PASS test_milestone_c_citadel (map query fix) 47s
+PASS test_milestone_c_guilds (map query fix) 50s
+PASS test_milestone_c_moderation (map query fix) 90s
+PASS test_milestone_c_pvp (map query fix) 47s
+PASS test_milestone_c_settler (map query fix) 55s
+PASS test_milestone_c_throne (map query fix) 45s
+PASS test_package_20_26_32 (map query fix) 121s
+PASS test_package_20_heroes (map query fix) 66s
+PASS test_package_21_city (map query fix) 66s
+PASS test_package_22_progression (map query fix) 46s
+PASS test_package_23_daily (map query fix) 108s
+PASS test_package_24_guild_progress (map query fix) 47s
+PASS test_package_25_chronicle (map query fix) 45s
+PASS test_package_26_economy (map query fix) 46s
+PASS test_package_27_mobile (map query fix) 75s
+PASS test_package_28_ops (map query fix) 45s
+PASS test_package_29_siege_modes (map query fix) 156s
+PASS test_package_35_37_17 (map query fix) 135s
+FAIL test_package_39_front (map query fix) 90s
+PASS test_package_40_war_modes (map query fix) 45s
+PASS test_package_41_social (map query fix) 47s
+PASS test_package_47_33_34_31 (map query fix) 91s
+PASS test_package_48_royal (map query fix) 45s
+PASS test_package_39_front (rerun, wide realm range) 91s
+--- full run after Kingdom split (package 46 overflow) ---
+PASS test_e2e (Kingdom split) 36s
+PASS test_milestone_a (Kingdom split) 100s
+PASS test_milestone_b (Kingdom split) 46s
+PASS test_milestone_b_hunt (Kingdom split) 45s
+PASS test_milestone_b_inventory (Kingdom split) 45s
+PASS test_milestone_b_planner (Kingdom split) 45s
+PASS test_milestone_b_recovery (Kingdom split) 45s
+PASS test_milestone_b_timers (Kingdom split) 45s
+PASS test_milestone_c_board (Kingdom split) 45s
+PASS test_milestone_c_citadel (Kingdom split) 46s
+PASS test_milestone_c_guilds (Kingdom split) 50s
+PASS test_milestone_c_moderation (Kingdom split) 88s
+PASS test_milestone_c_pvp (Kingdom split) 47s
+PASS test_milestone_c_settler (Kingdom split) 54s
+PASS test_milestone_c_throne (Kingdom split) 46s
+PASS test_package_20_26_32 (Kingdom split) 120s
+PASS test_package_20_heroes (Kingdom split) 66s
+PASS test_package_21_city (Kingdom split) 67s
+PASS test_package_22_progression (Kingdom split) 45s
+PASS test_package_23_daily (Kingdom split) 109s
+PASS test_package_24_guild_progress (Kingdom split) 48s
+PASS test_package_25_chronicle (Kingdom split) 45s
+PASS test_package_26_economy (Kingdom split) 46s
+PASS test_package_27_mobile (Kingdom split) 76s
+PASS test_package_28_ops (Kingdom split) 45s
+PASS test_package_29_siege_modes (Kingdom split) 154s
+PASS test_package_35_37_17 (Kingdom split) 136s
+PASS test_package_39_front (Kingdom split) 90s
+PASS test_package_40_war_modes (Kingdom split) 47s
+PASS test_package_41_social (Kingdom split) 45s
+FAIL test_package_46_kingdoms (Kingdom split) 230s
+PASS test_package_47_33_34_31 (Kingdom split) 91s
+PASS test_package_48_royal (Kingdom split) 45s
+FAIL test_package_46_kingdoms (neighbour recheck) 231s
+PASS test_milestone_a (neighbour recheck) 100s
+PASS test_e2e (neighbour recheck) 34s
+PASS test_milestone_c_settler (neighbour recheck) 55s
+PASS test_package_46_kingdoms (rerun, own row check) 233s
+--- full run after package 46 rest (migration, merge, Fortress per Kingdom, account links) ---
+PASS test_e2e (p46) 35s
+PASS test_milestone_a (p46) 99s
+PASS test_milestone_b (p46) 46s
+PASS test_milestone_b_hunt (p46) 45s
+PASS test_milestone_b_inventory (p46) 44s
+PASS test_milestone_b_planner (p46) 45s
+PASS test_milestone_b_recovery (p46) 44s
+PASS test_milestone_b_timers (p46) 44s
+PASS test_milestone_c_board (p46) 44s
+PASS test_milestone_c_citadel (p46) 45s
+PASS test_milestone_c_guilds (p46) 58s
+PASS test_milestone_c_moderation (p46) 88s
+PASS test_milestone_c_pvp (p46) 45s
+PASS test_milestone_c_settler (p46) 54s
+PASS test_milestone_c_throne (p46) 45s
+PASS test_package_20_26_32 (p46) 119s
+PASS test_package_20_heroes (p46) 65s
+PASS test_package_21_city (p46) 66s
+PASS test_package_22_progression (p46) 44s
+PASS test_package_23_daily (p46) 108s
+PASS test_package_24_guild_progress (p46) 52s
+PASS test_package_25_chronicle (p46) 44s
+PASS test_package_26_economy (p46) 44s
+PASS test_package_27_mobile (p46) 75s
+PASS test_package_28_ops (p46) 44s
+PASS test_package_29_siege_modes (p46) 154s
+PASS test_package_35_37_17 (p46) 132s
+PASS test_package_39_front (p46) 89s
+PASS test_package_40_war_modes (p46) 45s
+PASS test_package_41_social (p46) 44s
+FAIL test_package_46_kingdoms (p46) 182s
+PASS test_package_46_migration (p46) 106s
+PASS test_package_47_33_34_31 (p46) 90s
+PASS test_package_48_royal (p46) 45s
+PASS test_package_46_kingdoms (p46 rerun: expects the Kingdom after the highest opened) 234s
+--- full run after packages 42-45 ---
+PASS test_e2e (p42-45) 34s
+PASS test_milestone_a (p42-45) 99s
+FAIL test_milestone_b (p42-45) 44s
+PASS test_milestone_b_hunt (p42-45) 44s
+PASS test_milestone_b_inventory (p42-45) 44s
+PASS test_milestone_b_planner (p42-45) 44s
+PASS test_milestone_b_recovery (p42-45) 44s
+PASS test_milestone_b_timers (p42-45) 45s
+PASS test_milestone_c_board (p42-45) 44s
+PASS test_milestone_c_citadel (p42-45) 45s
+PASS test_milestone_c_guilds (p42-45) 61s
+PASS test_milestone_c_moderation (p42-45) 88s
+PASS test_milestone_c_pvp (p42-45) 45s
+PASS test_milestone_c_settler (p42-45) 54s
+PASS test_milestone_c_throne (p42-45) 45s
+PASS test_package_20_26_32 (p42-45) 118s
+PASS test_package_20_heroes (p42-45) 66s
+FAIL test_package_21_city (p42-45) 65s
+PASS test_package_22_progression (p42-45) 44s
+PASS test_package_23_daily (p42-45) 108s
+PASS test_package_24_guild_progress (p42-45) 50s
+PASS test_package_25_chronicle (p42-45) 44s
+PASS test_package_26_economy (p42-45) 45s
+PASS test_package_27_mobile (p42-45) 75s
+PASS test_package_28_ops (p42-45) 44s
+PASS test_package_29_siege_modes (p42-45) 153s
+PASS test_package_35_37_17 (p42-45) 133s
+PASS test_package_39_front (p42-45) 88s
+PASS test_package_40_war_modes (p42-45) 45s
+PASS test_package_41_social (p42-45) 45s
+PASS test_package_42_tactics (p42-45) 49s
+PASS test_package_43_pve (p42-45) 49s
+PASS test_package_44_expansion (p42-45) 49s
+PASS test_package_45_items (p42-45) 50s
+PASS test_package_46_kingdoms (p42-45) 231s
+PASS test_package_46_migration (p42-45) 103s
+PASS test_package_47_33_34_31 (p42-45) 88s
+PASS test_package_48_royal (p42-45) 44s
+PASS test_milestone_b (p42-45 after fixes) 45s
+PASS test_package_21_city (p42-45 after fixes) 65s
+PASS test_package_42_tactics (p42-45 after fixes) 49s
+PASS test_package_44_expansion (p42-45 after fixes) 49s
+--- full run after the Field panel and items 19/22/37/40 ---
+PASS test_e2e (field+items) 34s
+PASS test_milestone_a (field+items) 99s
+PASS test_milestone_b (field+items) 45s
+PASS test_milestone_b_hunt (field+items) 44s
+PASS test_milestone_b_inventory (field+items) 44s
+PASS test_milestone_b_planner (field+items) 44s
+PASS test_milestone_b_recovery (field+items) 44s
+PASS test_milestone_b_timers (field+items) 44s
+PASS test_milestone_c_board (field+items) 45s
+PASS test_milestone_c_citadel (field+items) 44s
+PASS test_milestone_c_guilds (field+items) 58s
+PASS test_milestone_c_moderation (field+items) 88s
+PASS test_milestone_c_pvp (field+items) 45s
+PASS test_milestone_c_settler (field+items) 54s
+PASS test_milestone_c_throne (field+items) 44s
+PASS test_package_20_26_32 (field+items) 119s
+PASS test_package_20_heroes (field+items) 66s
+PASS test_package_21_city (field+items) 65s
+PASS test_package_22_progression (field+items) 44s
+PASS test_package_23_daily (field+items) 108s
+PASS test_package_24_guild_progress (field+items) 50s
+PASS test_package_25_chronicle (field+items) 44s
+PASS test_package_26_economy (field+items) 45s
+PASS test_package_27_mobile (field+items) 75s
+PASS test_package_28_ops (field+items) 44s
+PASS test_package_29_siege_modes (field+items) 153s
+PASS test_package_35_37_17 (field+items) 133s
+PASS test_package_39_front (field+items) 88s
+PASS test_package_40_war_modes (field+items) 45s
+PASS test_package_41_social (field+items) 44s
+PASS test_package_42_tactics (field+items) 49s
+PASS test_package_43_pve (field+items) 49s
+FAIL test_package_44_expansion (field+items) 50s
+PASS test_package_45_items (field+items) 49s
+PASS test_package_45b_items (field+items) 49s
+PASS test_package_46_kingdoms (field+items) 232s
+PASS test_package_46_migration (field+items) 103s
+PASS test_package_47_33_34_31 (field+items) 89s
+PASS test_package_48_royal (field+items) 44s
+PASS test_package_44_expansion (field+items rerun: ransom check allows passive Gold income) 
+--- full run after map tactics overlay and items 12/32 ---
+PASS test_e2e (overlay+pact+drop) 35s
+PASS test_milestone_a (overlay+pact+drop) 98s
+PASS test_milestone_b (overlay+pact+drop) 45s
+PASS test_milestone_b_hunt (overlay+pact+drop) 44s
+PASS test_milestone_b_inventory (overlay+pact+drop) 43s
+PASS test_milestone_b_planner (overlay+pact+drop) 45s
+PASS test_milestone_b_recovery (overlay+pact+drop) 44s
+PASS test_milestone_b_timers (overlay+pact+drop) 44s
+PASS test_milestone_c_board (overlay+pact+drop) 44s
+PASS test_milestone_c_citadel (overlay+pact+drop) 45s
+PASS test_milestone_c_guilds (overlay+pact+drop) 57s
+PASS test_milestone_c_moderation (overlay+pact+drop) 88s
+PASS test_milestone_c_pvp (overlay+pact+drop) 45s
+PASS test_milestone_c_settler (overlay+pact+drop) 55s
+PASS test_milestone_c_throne (overlay+pact+drop) 44s
+PASS test_package_20_26_32 (overlay+pact+drop) 119s
+PASS test_package_20_heroes (overlay+pact+drop) 65s
+PASS test_package_21_city (overlay+pact+drop) 69s
+PASS test_package_22_progression (overlay+pact+drop) 44s
+PASS test_package_23_daily (overlay+pact+drop) 108s
+PASS test_package_24_guild_progress (overlay+pact+drop) 51s
+PASS test_package_25_chronicle (overlay+pact+drop) 44s
+PASS test_package_26_economy (overlay+pact+drop) 45s
+PASS test_package_27_mobile (overlay+pact+drop) 75s
+PASS test_package_28_ops (overlay+pact+drop) 44s
+PASS test_package_29_siege_modes (overlay+pact+drop) 153s
+PASS test_package_35_37_17 (overlay+pact+drop) 133s
+PASS test_package_39_front (overlay+pact+drop) 91s
+PASS test_package_40_war_modes (overlay+pact+drop) 45s
+PASS test_package_41_social (overlay+pact+drop) 45s
+PASS test_package_42_tactics (overlay+pact+drop) 50s
+PASS test_package_43_pve (overlay+pact+drop) 49s
+PASS test_package_44_expansion (overlay+pact+drop) 49s
+PASS test_package_45_items (overlay+pact+drop) 50s
+PASS test_package_45b_items (overlay+pact+drop) 49s
+PASS test_package_45c_items (overlay+pact+drop) 50s
+PASS test_package_46_kingdoms (overlay+pact+drop) 237s
+PASS test_package_46_migration (overlay+pact+drop) 115s
+PASS test_package_47_33_34_31 (overlay+pact+drop) 89s
+PASS test_package_48_royal (overlay+pact+drop) 44s
+--- full run after highways, shrines, neutral tribes ---
+PASS test_e2e (highways+shrines+tribes) 34s
+PASS test_milestone_a (highways+shrines+tribes) 99s
+PASS test_milestone_b (highways+shrines+tribes) 45s
+PASS test_milestone_b_hunt (highways+shrines+tribes) 44s
+PASS test_milestone_b_inventory (highways+shrines+tribes) 44s
+PASS test_milestone_b_planner (highways+shrines+tribes) 45s
+PASS test_milestone_b_recovery (highways+shrines+tribes) 44s
+PASS test_milestone_b_timers (highways+shrines+tribes) 44s
+PASS test_milestone_c_board (highways+shrines+tribes) 44s
+PASS test_milestone_c_citadel (highways+shrines+tribes) 45s
+PASS test_milestone_c_guilds (highways+shrines+tribes) 63s
+PASS test_milestone_c_moderation (highways+shrines+tribes) 88s
+PASS test_milestone_c_pvp (highways+shrines+tribes) 46s
+PASS test_milestone_c_settler (highways+shrines+tribes) 54s
+PASS test_milestone_c_throne (highways+shrines+tribes) 45s
+PASS test_package_20_26_32 (highways+shrines+tribes) 128s
+PASS test_package_20_heroes (highways+shrines+tribes) 68s
+PASS test_package_21_city (highways+shrines+tribes) 67s
+PASS test_package_22_progression (highways+shrines+tribes) 47s
+PASS test_package_23_daily (highways+shrines+tribes) 109s
+PASS test_package_24_guild_progress (highways+shrines+tribes) 61s
+PASS test_package_25_chronicle (highways+shrines+tribes) 45s
+PASS test_package_26_economy (highways+shrines+tribes) 45s
+PASS test_package_27_mobile (highways+shrines+tribes) 75s
+PASS test_package_28_ops (highways+shrines+tribes) 45s
+PASS test_package_29_siege_modes (highways+shrines+tribes) 155s
+PASS test_package_35_37_17 (highways+shrines+tribes) 137s
+PASS test_package_39_front (highways+shrines+tribes) 91s
+PASS test_package_40_war_modes (highways+shrines+tribes) 47s
+PASS test_package_41_social (highways+shrines+tribes) 46s
+FAIL test_package_42_tactics (highways+shrines+tribes) 50s
+PASS test_package_42b_world (highways+shrines+tribes) 52s
+PASS test_package_43_pve (highways+shrines+tribes) 56s
+PASS test_package_44_expansion (highways+shrines+tribes) 52s
+PASS test_package_45_items (highways+shrines+tribes) 54s
+PASS test_package_45b_items (highways+shrines+tribes) 53s
+PASS test_package_45c_items (highways+shrines+tribes) 51s
+PASS test_package_46_kingdoms (highways+shrines+tribes) 235s
+PASS test_package_46_migration (highways+shrines+tribes) 113s
+PASS test_package_47_33_34_31 (highways+shrines+tribes) 90s
+PASS test_package_48_royal (highways+shrines+tribes) 44s
+PASS test_package_42_tactics (highways+shrines+tribes rerun: caravan check allows passive Food income)
+--- full run after items 5/10/31/39 ---
+PASS test_e2e (items 5+10+31+39) 35s
+PASS test_milestone_a (items 5+10+31+39) 100s
+PASS test_milestone_b (items 5+10+31+39) 47s
+PASS test_milestone_b_hunt (items 5+10+31+39) 46s
+PASS test_milestone_b_inventory (items 5+10+31+39) 45s
+PASS test_milestone_b_planner (items 5+10+31+39) 45s
+PASS test_milestone_b_recovery (items 5+10+31+39) 44s
+PASS test_milestone_b_timers (items 5+10+31+39) 45s
+PASS test_milestone_c_board (items 5+10+31+39) 45s
+PASS test_milestone_c_citadel (items 5+10+31+39) 45s
+PASS test_milestone_c_guilds (items 5+10+31+39) 61s
+PASS test_milestone_c_moderation (items 5+10+31+39) 88s
+PASS test_milestone_c_pvp (items 5+10+31+39) 45s
+PASS test_milestone_c_settler (items 5+10+31+39) 54s
+PASS test_milestone_c_throne (items 5+10+31+39) 45s
+PASS test_package_20_26_32 (items 5+10+31+39) 119s
+PASS test_package_20_heroes (items 5+10+31+39) 65s
+PASS test_package_21_city (items 5+10+31+39) 66s
+PASS test_package_22_progression (items 5+10+31+39) 44s
+PASS test_package_23_daily (items 5+10+31+39) 108s
+PASS test_package_24_guild_progress (items 5+10+31+39) 55s
+PASS test_package_25_chronicle (items 5+10+31+39) 44s
+PASS test_package_26_economy (items 5+10+31+39) 44s
+PASS test_package_27_mobile (items 5+10+31+39) 75s
+PASS test_package_28_ops (items 5+10+31+39) 45s
+PASS test_package_29_siege_modes (items 5+10+31+39) 153s
+PASS test_package_35_37_17 (items 5+10+31+39) 133s
+PASS test_package_39_front (items 5+10+31+39) 89s
+FAIL test_package_40_war_modes (items 5+10+31+39) 45s
+PASS test_package_41_social (items 5+10+31+39) 44s
+PASS test_package_42_tactics (items 5+10+31+39) 50s
+PASS test_package_42b_world (items 5+10+31+39) 49s
+PASS test_package_43_pve (items 5+10+31+39) 49s
+PASS test_package_44_expansion (items 5+10+31+39) 49s
+PASS test_package_45_items (items 5+10+31+39) 50s
+PASS test_package_45b_items (items 5+10+31+39) 50s
+PASS test_package_45c_items (items 5+10+31+39) 51s
+FAIL test_package_45d_items (items 5+10+31+39) 50s
+PASS test_package_46_kingdoms (items 5+10+31+39) 237s
+PASS test_package_46_migration (items 5+10+31+39) 110s
+PASS test_package_47_33_34_31 (items 5+10+31+39) 89s
+PASS test_package_48_royal (items 5+10+31+39) 45s
+PASS test_package_40_war_modes (items 5+10+31+39 rerun: guild tags retried when taken)
+PASS test_milestone_c_pvp (march id fix) 45s
+PASS test_milestone_c_citadel (march id fix) 45s
+PASS test_package_44_expansion (march id fix) 50s
+PASS test_package_40_war_modes (march id fix) 45s
+PASS test_package_45c_items (march id fix) 49s
+PASS test_package_45d_items (march id fix) 94s
+--- full run after items 18/20/36 ---
+PASS test_e2e (items 18+20+36) 35s
+PASS test_milestone_a (items 18+20+36) 99s
+FAIL test_milestone_b (items 18+20+36) 44s
+PASS test_milestone_b_hunt (items 18+20+36) 45s
+PASS test_milestone_b_inventory (items 18+20+36) 44s
+PASS test_milestone_b_planner (items 18+20+36) 44s
+PASS test_milestone_b_recovery (items 18+20+36) 44s
+PASS test_milestone_b_timers (items 18+20+36) 44s
+PASS test_milestone_c_board (items 18+20+36) 45s
+PASS test_milestone_c_citadel (items 18+20+36) 45s
+PASS test_milestone_c_guilds (items 18+20+36) 62s
+PASS test_milestone_c_moderation (items 18+20+36) 88s
+PASS test_milestone_c_pvp (items 18+20+36) 45s
+PASS test_milestone_c_settler (items 18+20+36) 54s
+PASS test_milestone_c_throne (items 18+20+36) 44s
+PASS test_package_20_26_32 (items 18+20+36) 119s
+PASS test_package_20_heroes (items 18+20+36) 66s
+PASS test_package_21_city (items 18+20+36) 65s
+PASS test_package_22_progression (items 18+20+36) 45s
+PASS test_package_23_daily (items 18+20+36) 107s
+PASS test_package_24_guild_progress (items 18+20+36) 52s
+PASS test_package_25_chronicle (items 18+20+36) 44s
+PASS test_package_26_economy (items 18+20+36) 46s
+PASS test_package_27_mobile (items 18+20+36) 75s
+PASS test_package_28_ops (items 18+20+36) 45s
+PASS test_package_29_siege_modes (items 18+20+36) 154s
+PASS test_package_35_37_17 (items 18+20+36) 142s
+PASS test_package_39_front (items 18+20+36) 91s
+PASS test_package_40_war_modes (items 18+20+36) 47s
+PASS test_package_41_social (items 18+20+36) 45s
+PASS test_package_42_tactics (items 18+20+36) 51s
+PASS test_package_42b_world (items 18+20+36) 50s
+PASS test_package_43_pve (items 18+20+36) 50s
+PASS test_package_44_expansion (items 18+20+36) 49s
+PASS test_package_45_items (items 18+20+36) 51s
+PASS test_package_45b_items (items 18+20+36) 50s
+PASS test_package_45c_items (items 18+20+36) 52s
+PASS test_package_45d_items (items 18+20+36) 95s
+PASS test_package_45e_items (items 18+20+36) 61s
+PASS test_package_46_kingdoms (items 18+20+36) 248s
+FAIL test_package_46_migration (items 18+20+36) 135s
+PASS test_package_47_33_34_31 (items 18+20+36) 93s
+PASS test_package_48_royal (items 18+20+36) 45s
+PASS test_milestone_b (items 18+20+36 rerun x3: march-line check passed each time)
+PASS test_package_46_migration (items 18+20+36 rerun: first run lost its connection mid-test)
+--- full run after item 6 ---
+PASS test_e2e (item 6 mentor) 35s
+PASS test_milestone_a (item 6 mentor) 104s
+PASS test_milestone_b (item 6 mentor) 46s
+PASS test_milestone_b_hunt (item 6 mentor) 45s
+PASS test_milestone_b_inventory (item 6 mentor) 45s
+PASS test_milestone_b_planner (item 6 mentor) 45s
+PASS test_milestone_b_recovery (item 6 mentor) 45s
+PASS test_milestone_b_timers (item 6 mentor) 45s
+PASS test_milestone_c_board (item 6 mentor) 45s
+PASS test_milestone_c_citadel (item 6 mentor) 47s
+PASS test_milestone_c_guilds (item 6 mentor) 67s
+PASS test_milestone_c_moderation (item 6 mentor) 88s
+PASS test_milestone_c_pvp (item 6 mentor) 47s
+PASS test_milestone_c_settler (item 6 mentor) 55s
+PASS test_milestone_c_throne (item 6 mentor) 44s
+PASS test_package_20_26_32 (item 6 mentor) 121s
+PASS test_package_20_heroes (item 6 mentor) 67s
+PASS test_package_21_city (item 6 mentor) 66s
+PASS test_package_22_progression (item 6 mentor) 45s
+PASS test_package_23_daily (item 6 mentor) 109s
+PASS test_package_24_guild_progress (item 6 mentor) 56s
+PASS test_package_25_chronicle (item 6 mentor) 44s
+PASS test_package_26_economy (item 6 mentor) 46s
+PASS test_package_27_mobile (item 6 mentor) 75s
+PASS test_package_28_ops (item 6 mentor) 45s
+PASS test_package_29_siege_modes (item 6 mentor) 154s
+PASS test_package_35_37_17 (item 6 mentor) 135s
+PASS test_package_39_front (item 6 mentor) 90s
+PASS test_package_40_war_modes (item 6 mentor) 47s
+PASS test_package_41_social (item 6 mentor) 45s
+PASS test_package_42_tactics (item 6 mentor) 50s
+PASS test_package_42b_world (item 6 mentor) 50s
+PASS test_package_43_pve (item 6 mentor) 50s
+PASS test_package_44_expansion (item 6 mentor) 51s
+PASS test_package_45_items (item 6 mentor) 51s
+PASS test_package_45b_items (item 6 mentor) 49s
+PASS test_package_45c_items (item 6 mentor) 50s
+PASS test_package_45d_items (item 6 mentor) 94s
+PASS test_package_45e_items (item 6 mentor) 60s
+PASS test_package_45f_items (item 6 mentor) 60s
+FAIL test_package_46_kingdoms (item 6 mentor) 188s
+FAIL test_package_46_migration (item 6 mentor) 111s
+PASS test_package_47_33_34_31 (item 6 mentor) 90s
+PASS test_package_48_royal (item 6 mentor) 45s
+PASS test_package_46_migration (item 6 mentor rerun)
+PASS test_package_46_kingdoms (item 6 mentor rerun: passed on the second rerun; the first rerun failed at the castle-cap step)
+PASS test_package_46_kingdoms (suite lock, three started together, round 1)
+PASS test_package_29_siege_modes (suite lock, three started together, round 1)
+PASS test_package_46_migration (suite lock, three started together, round 1)
+PASS test_package_46_kingdoms (suite lock, three started together, round 2)
+PASS test_package_46_migration (suite lock, three started together, round 2)
+PASS test_package_29_siege_modes (suite lock, three started together, round 2)

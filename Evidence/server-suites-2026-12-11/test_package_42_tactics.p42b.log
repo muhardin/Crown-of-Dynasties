@@ -1,0 +1,19 @@
+=== Crown of Dynasties — package 42 (map tactics) ===
+[PASS] [42] weather: 36 regions (14 not clear now), the Weather Horn set monsoon over your region until 1797037545
+[PASS] [42] monsoon march: 30s in fog, 38s in monsoon rain (25% slower)
+[PASS] [42] outposts: [OWS3] holds North-East Pass; another Guild is refused until it expires; Guildmates see it as theirs
+[PASS] [42] world boss Lv.1: 30,000 damage, shared HP, ranking, retries count once
+[PASS] [42] Monster Lure: a Lv.5 monster only the lurer and their Guild see and hunt
+[FAIL] AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+10005 !== 10000
+
+    at main (file:///Users/mac/MasterProjects/Panca%20Asia%20Teknologi%20-%20PT/Gaming/Crown%20of%20Dynasties/Code/server/test_package_42_tactics.mjs:113:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 10005,
+  expected: 10000,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

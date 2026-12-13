@@ -1,0 +1,10 @@
+=== Crown of Dynasties — Milestone B package 17 (Battle Planner) ===
+[PASS] [17] presets: 4 kept, fifth refused, renamed in place, deleted
+[PASS] [17] preset "Balanced" planned power 980 vs 600: predicted 6 wounded, the fight gave 6
+[PASS] [17] stale intel flagged: "The monster was slain since this scout." / "Scouted 11 minutes ago."
+[PASS] [17] private intel: an unshared report gives nothing; a shared one gives the monster but not the owner's odds
+[PASS] [17] unavailable: Heavy Cavalry wants 40, 0 at home (48 marching, 2 wounded)
+[PASS] [17] explained: Progression: hero passive Infantry +10%.
+[PASS] [17] replay: same mix 980 power (recorded hero), 80 Cavalry 2800 -> "This mix would have won"
+[PASS] [17] reconnect: presets unchanged
+=== ALL PACKAGE 17 CHECKS PASSED in 44s ===

@@ -1,0 +1,11 @@
+=== load test: 300 players, 3 read rounds ===
+sign-up of 300 players: 3.5 s; Kingdoms: {"1":300}
+3 read rounds (3600 calls): 7.0 s, 513 calls/s
+call            n     p50 ms  p95 ms  max ms  errors
+auth              300      400     427     440       0
+choose_nation     300     1638    2830    2970       0
+get_kingdom       900      276     500     678       0
+get_world_map     900      608     870     986       0
+kingdom_info      900      660     809     888       0
+leaderboards      900      510     609     665       0
+=== load test finished without errors ===

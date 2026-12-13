@@ -1,0 +1,12 @@
+# ninja log v5
+3	340	1796802777072712690	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	31bdbb962e9ecf84
+341	573	1796802777283682812	/Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/Debug/102q3hx2/obj/arm64-v8a/libswappywrapper.so	8e0d9498aa0c4e39
+2	1968	1796802778683573347	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	fd4751bc37d34f44
+1	1980	1796802778686362939	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	e77d8a67ea829f08
+2	2011	1796802778728498230	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	b62b91b201b3bc4d
+0	2014	1796802778728501989	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	426c21d83e5af767
+1	2049	1796802778768215054	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	bc98331a2be18575
+3	2120	1796802778847397102	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	af2f4ff919026acc
+2	2189	1796802778914505723	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	dd93e29ec6657584
+0	2247	1796802778973203164	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	545667f64ef52a1b
+2247	2384	1796802779115759122	/Users/mac/MasterProjects/Panca Asia Teknologi - PT/Gaming/Crown of Dynasties/Code/client/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/Debug/102q3hx2/obj/arm64-v8a/libgame.so	6281ed7237478ad0

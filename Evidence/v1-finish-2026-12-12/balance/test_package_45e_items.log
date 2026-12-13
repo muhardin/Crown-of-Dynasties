@@ -1,0 +1,6 @@
+=== Crown of Dynasties — package 45e (Tactical Retrain, Wall Trap, Siege Practice) ===
+[PASS] [45e] catalog: 32/40 items enabled
+[PASS] [45e] Tactical Retrain: 151 Infantry fight as Cavalry, a second scroll waits, and they change back when it ends
+[PASS] [45e] Wall Trap: the attack on the trapped castle fell from 6720 to 5712 power; the trap is used up; an untrapped castle takes the full attack
+[PASS] [45e] Siege Practice: "Siege Practice — Last Gate" with the hero at Lv.30 (attack 649 vs 265), won with no reward; the writ is used up
+=== package 45e passed in 61s ===

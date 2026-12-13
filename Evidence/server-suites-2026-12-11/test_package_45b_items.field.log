@@ -1,0 +1,7 @@
+=== Crown of Dynasties — package 45b (signature items, second set) ===
+[PASS] [45b] catalog: 22/40 items enabled, including the four new ones
+[PASS] [45b] Timekeeper's Hourglass: paused Anti-Scout and Battle Elixir, then resumed them with their time left
+[PASS] [45b] Signal Flare: Guildmates see 3 flares (the 4th replaced the oldest), others see none
+[PASS] [45b] Guild Muster Notice: the member who had not answered got a mail; members cannot send it
+[PASS] [45b] Wonder Chronicle Seal: "JAPAN Citadel sealed their deeds: Castle Lv.1, Might 2110."
+=== package 45b passed in 49s ===

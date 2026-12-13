@@ -1,0 +1,97 @@
+# The online server of Crown of Dynasties. See README.md in this folder.
+# Only Caddy (HTTPS) is reachable from the internet; the database and the admin console are not.
+name: ${COD_PROJECT:-crown}
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run setup.sh first}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "nakama"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: &logs { driver: json-file, options: { max-size: "20m", max-file: "5" } }
+
+  nakama:
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.37.0
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DB: postgres:${DB_PASSWORD}@postgres:5432/nakama
+      SERVER_KEY: ${SERVER_KEY:?}
+      HTTP_KEY: ${HTTP_KEY:?}
+      SESSION_KEY: ${SESSION_KEY:?}
+      REFRESH_KEY: ${REFRESH_KEY:?}
+      CONSOLE_USER: ${CONSOLE_USER:?}
+      CONSOLE_PASSWORD: ${CONSOLE_PASSWORD:?}
+      CONSOLE_KEY: ${CONSOLE_KEY:?}
+      MFA_KEY: ${MFA_KEY:?}
+      WEB_TOPUP_SECRET: ${WEB_TOPUP_SECRET:?}
+      MODERATORS: ${MODERATORS:-}
+    # COD_DEV_TOOLS is never set here: it gives free items and GM rights to anybody.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        /nakama/nakama migrate up --database.address "$$DB"
+        exec /nakama/nakama --name crown1 --database.address "$$DB" \
+          --database.max_open_conns 80 --database.max_idle_conns 40 \
+          --runtime.js_entrypoint index.js --runtime.http_key "$$HTTP_KEY" \
+          --runtime.env "COD_MODERATORS=$$MODERATORS" --runtime.env "COD_WEB_TOPUP_SECRET=$$WEB_TOPUP_SECRET" \
+          --socket.server_key "$$SERVER_KEY" \
+          --session.encryption_key "$$SESSION_KEY" --session.refresh_encryption_key "$$REFRESH_KEY" \
+          --console.username "$$CONSOLE_USER" --console.password "$$CONSOLE_PASSWORD" --console.signing_key "$$CONSOLE_KEY" \
+          --mfa.storage_encryption_key "$$MFA_KEY" \
+          --logger.level INFO
+    volumes: ["./modules:/nakama/data/modules:ro"]
+    # The admin console answers only on the server itself (open it through an SSH tunnel).
+    ports: ["127.0.0.1:${CONSOLE_PORT:-7351}:7351"]
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    stop_grace_period: 30s
+    logging: *logs
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [nakama]
+    environment: { DOMAIN: "${DOMAIN:?}" }
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    logging: *logs
+
+  # A database copy at every start and then every BACKUP_HOURS, in ./backups. Nothing is removed
+  # automatically: README.md says how to watch the space.
+  backup:
+    image: postgres:16.8-alpine
+    restart: unless-stopped
+    depends_on: { nakama: { condition: service_healthy } } # so the first copy already has the tables
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+      HOURS: ${BACKUP_HOURS:-6}
+    volumes: ["./backups:/backups"]
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        umask 077
+        while true; do
+          f=/backups/crown-$$(date -u +%Y%m%d-%H%M%S).dump
+          if pg_dump -h postgres -U postgres -Fc nakama > /backups/unfinished.part && mv /backups/unfinished.part $$f; then
+            echo "backup ok: $$f ($$(stat -c %s $$f) bytes)"
+          else echo "BACKUP FAILED"; fi
+          sleep $$((HOURS * 3600))
+        done
+    logging: *logs
+
+volumes:
+  db:
+  caddy:

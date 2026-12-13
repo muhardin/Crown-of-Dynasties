@@ -1,0 +1,11 @@
+=== Crown of Dynasties — packages 29 + 30 (Dynasty Siege modes, Quick Play) ===
+[PASS] [29] modes unlock after the opening siege; Quick Play follows the story until the rebuild is done
+[PASS] [29] today's Daily Siege is "Hero Alone" for every player, with rules, reward and tomorrow's variant
+[PASS] [29] Quick Play offers the Daily Siege while it is unplayed
+[PASS] [29] Daily rounds are free, built from the variant (3-5 waves, one boss, last wave by 45s); early wins refused; a loss pays nothing
+[PASS] [29] the first clear pays once per day, retries replay the same result, later wins are free practice
+[PASS] [29] after the Daily, Quick Play offers "Claim 3 rewards" (claim)
+[PASS] [29] the next day the Daily reward is open again; lifetime clears are kept
+[PASS] [29] Endless: 25 growing waves, score checked against time, personal best kept, leaderboard ranks by waves
+[PASS] [29] remote config: invalid lists refused, published variants go live with their rewards, stats tracked, rollback restores the previous list
+All package 29 + 30 checks passed in 153.1s.

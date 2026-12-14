@@ -41,8 +41,9 @@ async function main() {
   assert.equal(mentor.heroId, lead);
   assert.equal(mentor.trial, true);
   assert.ok(!st.kingdom.inventory || !st.kingdom.inventory.item_mentor_summon_token, 'the token is used');
+  const rec = (await call(B, 'dev_battle_autoplay', {})).report; // a real battle record with the mentor (the server replays it)
   await sleep(st.config.minDurationSec * 1000 + 800);
-  const fin = await call(B, 'daily_siege_finish', { requestId: rid(), sessionId: st.session.sessionId, outcome: 'victory', gateHp: Math.floor(st.config.gateMaxHp * 0.8), wavesCleared: st.config.waves.length, bossDefeated: true, guardAlive: true });
+  const fin = await call(B, 'daily_siege_finish', { ...rec, requestId: rid(), sessionId: st.session.sessionId });
   assert.equal(fin.victory, true);
   const again = await call(B, 'daily_siege_start', {});
   assert.equal(again.config.heroes.length, 1, 'one run only');

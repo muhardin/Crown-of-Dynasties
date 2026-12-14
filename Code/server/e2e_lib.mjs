@@ -73,19 +73,19 @@ export async function expectRpcError(token, rpcId, payloadObj, pattern) {
   assert.fail(`Expected ${rpcId} to fail${pattern ? ` with ${pattern}` : ''}`);
 }
 
+// The report a client would send for the active Dynasty Siege, with its battle record: the server
+// replays the record (battle_sim.ts), so tests play real battles with a dev-tools bot.
+// opts: { bot: 'builder' | 'smart' | 'idle', stopAtStep, untilWaves }
+export async function autoReport(token, opts = {}) {
+  return (await callRpc(token, 'dev_battle_autoplay', opts)).report;
+}
+
 // Plays the opening Dynasty Siege as a client would: start, wait for the battle, report victory.
 export async function winSiege(token, requestId = rid()) {
   const start = await callRpc(token, 'siege_start', {});
+  const report = await autoReport(token);
   await sleep(start.config.minDurationSec * 1000 + 1200);
-  return callRpc(token, 'siege_finish', {
-    requestId,
-    sessionId: start.session.sessionId,
-    outcome: 'victory',
-    gateHp: 640,
-    wavesCleared: start.config.waves.length,
-    bossDefeated: true,
-    ultimatesUsed: 4,
-  });
+  return callRpc(token, 'siege_finish', { ...report, requestId, sessionId: start.session.sessionId });
 }
 
 // Runs the guided opening up to the first troops arriving in the garrison.

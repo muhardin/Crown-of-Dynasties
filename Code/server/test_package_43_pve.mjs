@@ -28,14 +28,16 @@ async function main() {
   assert.ok(b.mine.level >= 2, JSON.stringify(b.mine));
   const t = await call(A, 'timer_breakdown', {});
   const q = t.timers.queues.find((x) => x.id === 'research');
-  assert.ok(q.preview.reductions.some((r) => r.source === 'beast' && r.percent === 2 * b.mine.level), JSON.stringify(q.preview.reductions));
-  pass(`Guardian Beast: Sanctuary at Castle 15, one beast of your Nation, fed to Lv.${b.mine.level} = +${2 * b.mine.level}% research speed`);
+  assert.equal(b.mine.percentPerLevel, 1, 'research beasts give +1% a level (balance pass 2026-12-14)');
+  assert.ok(q.preview.reductions.some((r) => r.source === 'beast' && r.percent === b.mine.level), JSON.stringify(q.preview.reductions));
+  pass(`Guardian Beast: Sanctuary at Castle 15, one beast of your Nation, fed to Lv.${b.mine.level} = +${b.mine.level}% research speed`);
 
   // --- Trial of Ages.
   let tr = (await call(A, 'trial_of_ages', {})).trial;
   assert.equal(tr.floors, 100);
   assert.equal(tr.next, 1);
   assert.equal(tr.enemyPower, 3000, 'floor 1');
+  assert.equal(tr.nextReward.gold, 500);
   await call(A, 'dev_hero', { heroId: 'cn_li_jing', level: 1 }).catch(() => {});
   const r1 = await call(A, 'trial_of_ages', { challenge: true, requestId: rid() });
   assert.equal(r1.result.floor, 1);

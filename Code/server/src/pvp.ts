@@ -172,9 +172,10 @@ function defensePower(defender: KingdomState, embassy: EmbassyEntry[]): { garris
   const home = homeTroopsOf(defender);
   // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
   const hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
-  const garrison = Math.round(powerWith(huntConditions(defender), hired) * guard * (1 + wallNow / 100));
+  const ground = terrainAt(defender.coords); // terrain.ts: the garrison and reinforcements fight on it too
+  const garrison = Math.round(powerWith(withTerrain(huntConditions(defender), ground), hired) * guard * (1 + wallNow / 100));
   let reinforcement = 0;
-  for (let i = 0; i < embassy.length; i++) reinforcement += embassy[i].power;
+  for (let i = 0; i < embassy.length; i++) reinforcement += Math.round(embassy[i].power * terrainFactorFor(embassy[i].troops, ground, ''));
   return { garrison: garrison, wallPercent: wallNow, reinforcement: reinforcement, total: garrison + reinforcement };
 }
 
@@ -352,11 +353,12 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   damageWall(defender, win ? 30 : 10, at);
   const bountyLine = win ? bountyAfterVictory(nk, c, sender, defender, at) : ''; // Bounty Warrant (45)
   const captureLine = win ? captureAfterVictory(sender, defender, at) : ''; // package 44
-  const factors = { targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win };
+  const ground = terrainAt(defender.coords);
+  const factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win };
   const replayId = saveReplay(nk, sender, defender, m.id, factors, at); // package 44
   updateMarch(sender, m.id, { status: 'returning', outcome: win ? 'victory' : 'defeat', wounded: atkWounded, loot: loot });
   if (win) acRecordLoot(nk, sender.userId, defender.userId, loot, def.total, at, m.id); // package 37: feeder castles
-  const summary = `${trapped ? `Oil Gate and Iron Spikes cut the attack from ${e.power} to ${power}. ` : ''}Attack ${power} vs defense ${def.total} (garrison ${def.garrison}${def.wallPercent > 0 ? ` incl. Wall +${def.wallPercent}%` : ''}, reinforcements ${def.reinforcement}): ratio ${(Math.round(ratio * 100) / 100).toFixed(2)}.`;
+  const summary = `${trapped ? `Oil Gate and Iron Spikes cut the attack from ${e.power} to ${power}. ` : ''}Attack ${power} vs defense ${def.total} (garrison ${def.garrison}${def.wallPercent > 0 ? ` incl. Wall +${def.wallPercent}%` : ''}, reinforcements ${def.reinforcement}): ratio ${(Math.round(ratio * 100) / 100).toFixed(2)}. Fought on ${terrainNote(ground, '')}.`;
   addPvpReport(sender, {
     kind: 'attack', title: `${win ? 'Victory' : 'Defeat'} at ${dName}`,
     lines: [summary, `Your wounded: ${totalTroops(atkWounded)} (they come home with the march).`, `Defenders wounded: ${totalTroops(garrisonWounded)} garrison${reinLines.length ? ', ' + reinLines.join(', ') : ''}.`, win ? `Loot: ${loot.food} Food, ${loot.timber} Timber, ${loot.gold} Gold.` : 'No loot.'].concat(captureLine ? [captureLine] : [], bountyLine ? [bountyLine] : []),
@@ -621,12 +623,14 @@ const rpcPvpDispatch: nkruntime.RpcFunction = function (ctx, _logger, nk, payloa
   const travel = Math.max(MIN_TRAVEL_SEC, tacticalTravel(nk, state, path, Math.ceil(dist / (kind === 'scout' ? SCOUT_SPEED : marchSpeed(troops))), now).travelSec); // package 42
   const seq = ib.doc.seq + 1;
   const id = `pm_${state.userId.slice(0, 8)}_${targetId.slice(0, 8)}_${now}_${seq}`; // the target in the id: the seq counts per target, so two castles attacked in one second gave one id
+  const ground = terrainAt(t.coords); // the battle is fought at the target castle (terrain.ts)
+  const attackCond = withTerrain(huntConditions(state), ground);
   const power = kind === 'scout' ? 0
-    : kind === 'attack' ? Math.round(huntPower(state, troops) * (1 + siegeAttackPercent(state) / 100) * (itemEffectActive(state, 'battle_elixir', now) ? 1.15 : 1)) // Siege Engineers (package 22), Battle Elixir (45)
+    : kind === 'attack' ? Math.round(powerWith(attackCond, troops) * (1 + siegeAttackPercent(state) / 100) * (itemEffectActive(state, 'battle_elixir', now) ? 1.15 : 1)) // Siege Engineers (package 22), Battle Elixir (45)
     : huntPower(state, troops);
   const march: PvpMarch = { id: id, kind: kind, targetId: targetId, targetName: tName, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: t.coords.x, targetY: t.coords.y };
   if (req.sea) march.path = path;
-  if (kind === 'attack') { march.cond = huntConditions(state); march.siegePercent = siegeAttackPercent(state); }
+  if (kind === 'attack') { march.cond = attackCond; march.siegePercent = siegeAttackPercent(state); }
   setHomeTroops(state, subTroops(homeTroopsOf(state), troops));
   const ms = (state.pvpMarches || []).slice();
   ms.push(march);

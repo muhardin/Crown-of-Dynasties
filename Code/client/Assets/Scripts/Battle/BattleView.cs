@@ -50,6 +50,7 @@ namespace CrownOfDynasties.Battle
         private readonly Dictionary<int, BattleActors.Actor> enemyModels = new();
         private Button startButton;
         private Button ultimateButton;
+        private Button heroSwitchButton;
         private Image ultimateFill;
         private UltimateEffect aimCircle;
         private UltimateEffect aimLine;
@@ -350,6 +351,14 @@ namespace CrownOfDynasties.Battle
             UIKit.Anchor(ultimateFill.rectTransform, Vector2.zero, Vector2.one, new Vector2(10, 10), new Vector2(-10, -10));
             ultimateFill.transform.SetAsFirstSibling();
             ultimateButton.gameObject.SetActive(false);
+            if (Sim.Heroes.Count > 1)
+            {
+                // Two heroes (the starter and the trial Legendary): this button picks whose position and Ultimate you control.
+                heroSwitchButton = UIKit.Button(root, HeroSwitchLabel(), NextHero, Color.white, 22);
+                heroSwitchButton.gameObject.name = "Switch hero";
+                HudArt.Dress(heroSwitchButton.GetComponent<Image>(), HudArt.ButtonNavy);
+                UIKit.Anchor(heroSwitchButton.GetComponent<RectTransform>(), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-410, 138), new Vector2(-34, 196));
+            }
             if (actors != null && Portraits.TryGet(heroDef.name, out var portraitTexture, out var portraitUv))
             {
                 var portrait = UIKit.Rect(root, "Battle commander").gameObject.AddComponent<RawImage>();
@@ -387,6 +396,27 @@ namespace CrownOfDynasties.Battle
             choseDefensePoint = true;
             var hero = Sim.Heroes[selectedHero].Def.name;
             SetHint(Sim.Started ? $"{hero} defends {point.label}." : $"{hero} will defend {point.label}. Tap Start battle.");
+        }
+
+        private string HeroSwitchLabel()
+        {
+            var def = Sim.Heroes[selectedHero].Def;
+            return $"Hero: {def.name}{(def.trial ? " (Trial)" : "")} · switch";
+        }
+
+        // Cycles the hero you control. Public so automated tests can pick the trial Legendary.
+        public void NextHero() => SelectHero((selectedHero + 1) % Sim.Heroes.Count);
+
+        public void SelectHero(int index)
+        {
+            if (index < 0 || index >= Sim.Heroes.Count) return;
+            selectedHero = index;
+            aiming = false;
+            aimVisible = false;
+            ultimateWasReady = Sim.Heroes[selectedHero].UltimateReady;
+            if (heroSwitchButton != null) UIKit.SetButtonLabel(heroSwitchButton, HeroSwitchLabel());
+            var hero = Sim.Heroes[selectedHero];
+            SetHint(Sim.Started ? hero.Def.ultimate.description : $"{hero.Def.name}: tap a position to move this hero, then Start battle.");
         }
 
         public void StartBattle()

@@ -111,17 +111,20 @@ async function main() {
   await callRpc(GM.token, 'gm_war_mode_start', { mode: 'naval_armada', realms: [ra, rb], registerSec: 60, battleSec: 1800 });
   await callRpc(A.token, 'front_register', { kind: 'naval_armada' });
   await shift('naval_armada', 61);
+  const before = fort(await view(A, 'naval_armada'), 'harbour_isle');
+  assert.ok(before.travelSec >= 120 && before.travelSec <= 600 && before.route, `each harbour shows its own sailing time from the real coast: ${JSON.stringify(before)}`);
   const sail = await send(A, 'naval_armada', 'harbour_isle', 3000);
-  assert.ok(sail.sent.arriveAt - Math.floor(Date.now() / 1000) > 250, 'ships take five minutes');
+  const sailSec = sail.sent.arriveAt - Math.floor(Date.now() / 1000);
+  assert.ok(Math.abs(sail.sent.travelSec - before.travelSec) <= 1 && sailSec >= before.travelSec - 3, `the fleet sails for the time the view showed (${sailSec}s vs ${before.travelSec}s)`);
   Object.assign(A, await signIn(ids[0])); // reconnect
   f = await view(A, 'naval_armada');
   assert.equal(f.marching.length, 1, 'after reconnecting the fleet is still at sea');
-  await shift('naval_armada', 301);
+  await shift('naval_armada', sail.sent.travelSec + 1);
   f = await view(A, 'naval_armada');
   assert.equal(fort(f, 'harbour_isle').mine, true);
   assert.equal(f.marching.length, 0);
   await finish('naval_armada');
-  pass('Naval Armada: harbours, five-minute sailing; a reconnect kept the fleet at sea and it landed on time');
+  pass('Naval Armada: sailing time from the real harbours and sea lanes; a reconnect kept the fleet at sea and it landed on time');
 
   // ---------------------------------------------------------------- Equalized Championship
   await gm('equalized');

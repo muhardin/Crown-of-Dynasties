@@ -184,6 +184,14 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - City uses a continuous navy header and leaves its building markers clear of World shortcuts. World uses compact navy shortcuts and a circular minimap. Before Chapter 1 is cleared, the City opens directly and the World button offers a Campaign link.
 - [Unity Play Mode](Evidence/world-city-skin/playmode.xml) passed the Chapter 1 gate, City HUD badges, construction entry, Shop availability, and return to the World map. World and Malaysia City were reviewed in 16:9 and 20:9 editor renders. The painted terrain, map props, and some icons still differ from the design boards.
 
+## Gameplay improvements (2026-12-14, server tested; Unity not yet run)
+
+- Terrain changes Infantry, Ranged and Cavalry power in fights; the hunt preview and the Field panel's Tactics tab show it.
+- Naval Armada forts show their own sailing time and route from the harbours.
+- The trial Legendary fights in the opening siege, with a hero switch button on the battle screen.
+- The server replays every Dynasty Siege record before it pays a reward.
+- Balance pass on beasts, Trial of Ages, world boss, shrines, tribes and Blitz items: see [balance_proposal.md](balance_proposal.md) Part 3.
+
 ## Release gates still open
 
 - Complete a first-time player run on a physical Android or iOS device and capture timing, readability and performance evidence.

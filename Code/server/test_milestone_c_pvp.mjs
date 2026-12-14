@@ -112,7 +112,10 @@ async function main() {
   assert.ok((await pvp(E)).reports.some((r) => /Your reinforcement fought/.test(r.title)));
   await comeHome(A);
   const aAfter = await status(A);
-  assert.equal(owned(aAfter), owned(aBefore), 'attacker wounded come home to the Hospital');
+  // Terrain at D's castle (package 49) changes how many are wounded; any beyond the free beds are lost.
+  const aFree = Math.max(0, aBefore.hospital.capacity - aBefore.hospital.used);
+  const aLost = Math.max(0, sum(atk.wounded) - aFree); // a starter castle queues them instead (still owned)
+  assert.ok([owned(aBefore), owned(aBefore) - aLost].includes(owned(aAfter)), 'attacker wounded come home to the Hospital (only those beyond its free beds are lost)');
   assert.ok((await callRpc(A.token, 'troop_status', {})).kingdom.resources.food > 0);
   pass('[14]', `castle battle won by A: D's garrison and E's reinforcements wounded to their own Hospitals; D under post-defeat protection; loot ${JSON.stringify(atk.loot)}`);
 

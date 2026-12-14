@@ -5,12 +5,19 @@
 //     stand between the walls. A Guild takes one by striking it with more power than its guard (the
 //     shrine's spirits at first, then the holder's winning strike) and holds it for 8 hours.
 //   Neutral Tribes: six villages per Kingdom, hidden until a player's scouts find them. Each village
-//     gives its finder once: Tech (research notes, 4 Speedups), Troops (300 Infantry) or Lore (Gold).
+//     gives its finder once: Tech (research notes, Speedups), Troops (Infantry) or Lore (Gold); see TRIBE_GIFT.
 // Repairable bridges, harbours and sea routes are in map_water.ts.
 
 const HIGHWAY_SPEED = 1.3;
 const SHRINE_SEC = 8 * 3600;
-const SHRINE_SPIRITS = 20000;
+// Balance pass (2026-12-14): 20,000 was about 670 Tier 1 troops, so any Guild took a shrine in its first
+// days. A Guild-wide buff between the walls should need a strong member: 150,000, one and a half times
+// the strongest monster (100,000).
+const SHRINE_SPIRITS = 150000;
+// Neutral Tribe gifts (balance pass, 2026-12-14). Finding a village takes several 1,000-Food searches and
+// happens once per village, but the gifts were worth about 15 minutes of play (300 Infantry is 15
+// minutes of training since training became 3 s a troop). Each is now worth about an hour.
+const TRIBE_GIFT = { speedups15m: 4, speedups60m: 1, infantry: 1200, gold: 10000 };
 const TRIBE_FIND_RADIUS = 20;
 const TRIBE_SCOUT_FOOD = 1000;
 const TRIBE_SCOUTS_PER_DAY = 10;
@@ -175,9 +182,9 @@ const rpcTribeScout: nkruntime.RpcFunction = function (ctx, _logger, nk, payload
     found[near.id] = now;
     (state as any).tribesFound = found;
     let gift = '';
-    if (near.kind === 'tech') { addItems(state, { item_speedup_15m: 4 }); gift = '4 Speedups (15m) from their research notes'; }
-    else if (near.kind === 'troops') { state.troops.infantry += 300; gift = '300 Infantry joined your castle'; }
-    else { state.resources.gold += 3000; gift = '3,000 Gold for the stories you brought back'; }
+    if (near.kind === 'tech') { addItems(state, { item_speedup_15m: TRIBE_GIFT.speedups15m, item_speedup_60m: TRIBE_GIFT.speedups60m }); gift = `${TRIBE_GIFT.speedups15m} Speedups (15m) and ${TRIBE_GIFT.speedups60m} Speedup (60m) from their research notes`; }
+    else if (near.kind === 'troops') { state.troops.infantry += TRIBE_GIFT.infantry; gift = `${TRIBE_GIFT.infantry.toLocaleString()} Infantry joined your castle`; }
+    else { state.resources.gold += TRIBE_GIFT.gold; gift = `${TRIBE_GIFT.gold.toLocaleString()} Gold for the stories you brought back`; }
     result = { found: { id: near.id, name: near.name, kind: near.kind, x: near.x, y: near.y, lore: near.lore }, gift: gift };
   }
   logRequest(state, req.requestId, 'tribe_scout', { result: result });

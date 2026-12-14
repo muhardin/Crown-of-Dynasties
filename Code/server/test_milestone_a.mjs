@@ -3,7 +3,7 @@
 // counter practice, Campaign Chapter 1, one-time rewards, retries, simultaneous requests and reconnect.
 // Run against a local Nakama: node test_milestone_a.mjs
 import assert from 'node:assert/strict';
-import { authDevice, callRpc, expectRpcError, rid, sleep, winSiege } from './e2e_lib.mjs';
+import { authDevice, autoReport, callRpc, expectRpcError, rid, sleep, winSiege } from './e2e_lib.mjs';
 
 let passed = 0;
 const pass = (who, msg) => {
@@ -62,9 +62,22 @@ async function runNation(nation, castleName, starterHeroId, stageId, otherStageI
   assert.ok(s1.config.waves.length >= 3 && s1.config.waves[s1.config.waves.length - 1].spawns.some((e) => e.isBoss));
   assert.equal(s1.config.gateMaxHp, 1000);
   assert.ok(s1.config.defensePoints.length >= 2, 'selectable hero positions');
+  assert.equal(s1.config.heroes.length, 2, 'the trial Legendary fights beside the starter');
+  assert.equal(s1.config.heroes[1].heroId, nation === 'malaysia' ? 'my_hang_tuah' : 'id_gajah_mada');
+  assert.equal(s1.config.heroes[1].trial, true);
+  assert.equal(s1.config.heroes[0].trial, false);
+  const early = await autoReport(token);
+  assert.equal(early.outcome, 'victory', 'the test bot wins the opening siege');
+  await expectRpcError(token, 'siege_finish', { ...early, requestId: rid(), sessionId: s1.session.sessionId }, /too early/);
+  // A forged victory (no battle record, or a record that loses) is refused.
   await expectRpcError(token, 'siege_finish', {
     requestId: rid(), sessionId: s1.session.sessionId, outcome: 'victory', gateHp: 900, wavesCleared: 3, bossDefeated: true,
-  }, /too early/);
+  }, /no battle record/);
+  const partial = await autoReport(token, { stopAtStep: 200 }); // the first 10 seconds of the battle only
+  assert.notEqual(partial.outcome, 'victory');
+  await expectRpcError(token, 'siege_finish', {
+    ...partial, requestId: rid(), sessionId: s1.session.sessionId, outcome: 'victory', gateHp: 900, wavesCleared: 3, bossDefeated: true,
+  }, /does not match a victory/);
   const defeat = await callRpc(token, 'siege_finish', {
     requestId: rid(), sessionId: s1.session.sessionId, outcome: 'defeat', gateHp: 0, wavesCleared: 2, bossDefeated: false,
   });
@@ -75,7 +88,7 @@ async function runNation(nation, castleName, starterHeroId, stageId, otherStageI
   await expectRpcError(token, 'siege_finish', {
     requestId: rid(), sessionId: s1.session.sessionId, outcome: 'victory', gateHp: 500, wavesCleared: 3, bossDefeated: true,
   }, /session not found/);
-  pass(who, 'siege: defeat grants nothing, early victory and reused session rejected, retry offered');
+  pass(who, 'siege: trial Legendary in the lineup; forged victories refused by the server replay; defeat grants nothing, early victory and reused session rejected, retry offered');
 
   const winReq = rid();
   const win = await winSiege(token, winReq);

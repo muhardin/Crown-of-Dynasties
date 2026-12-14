@@ -75,8 +75,11 @@ async function main() {
   assert.ok(!st.kingdom.inventory || !st.kingdom.inventory.item_siege_practice_writ, 'the writ is used');
   if (modes.daily && modes.daily.tomorrow) assert.match(st.config.title, new RegExp(modes.daily.tomorrow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   const res0 = (await kingdom(A)).resources;
+  assert.equal(st.config.heroes.length, 2, 'the practice lineup has the trial Legendary too');
+  assert.equal(st.config.heroes[1].trial, true);
+  const rec = (await call(A, 'dev_battle_autoplay', {})).report; // a real battle record (the server replays it)
   await sleep(st.config.minDurationSec * 1000 + 800);
-  const fin = await call(A, 'siege_practice_finish', { requestId: rid(), sessionId: st.session.sessionId, outcome: 'victory', gateHp: Math.floor(st.config.gateMaxHp * 0.8), wavesCleared: st.config.waves.length, bossDefeated: true, guardAlive: true });
+  const fin = await call(A, 'siege_practice_finish', { ...rec, requestId: rid(), sessionId: st.session.sessionId });
   assert.equal(fin.victory, true);
   assert.equal(fin.reward, null);
   assert.equal(fin.kingdom.resources.gold - res0.gold <= 50, true, 'no reward (passive income only)');

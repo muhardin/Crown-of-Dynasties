@@ -33,6 +33,50 @@ const WAR_MODES: { [id: string]: { name: string; sideType: string; forts: FortDe
   imperial_invasion: { name: 'Imperial Invasion', sideType: 'all', forts: FRONT_FORTS, travelSec: 120, npc: true, minSides: 0 }
 };
 
+// Naval Armada sails from the real coast (map_water.ts). Each fort is one of the map's harbours.
+// A fleet leaves from whichever harbour gets it there soonest: a march over land from the sender's
+// castle to that harbour, then the sea lane at sea speed. A harbour the sender's Guild holds and
+// monsoon winds make the sea part faster, exactly as for marches by sea on the World Map.
+// NAVAL_REF_COST is the trip the mode's travelSec is made for, so a typical castle keeps the old
+// 5 minutes; near the right harbour it can drop to 40%, far away it can reach twice as long.
+const NAVAL_HARBOUR: { [fortId: string]: number } = { harbour_strait: 0, harbour_isle: 1, harbour_cape: 2 };
+const NAVAL_REF_COST = 300;
+const NAVAL_MIN_FACTOR = 0.4;
+const NAVAL_MAX_FACTOR = 2;
+
+function navalSail(doc: TacticsDoc, realm: number, state: KingdomState, fortId: string, baseSec: number, now: number): { sec: number; from: string; notes: string[] } | null {
+  const b = NAVAL_HARBOUR[fortId];
+  if (b === undefined) return null;
+  const list = harbourList();
+  let best: { cost: number; a: number; notes: string[] } | null = null;
+  for (let a = 0; a < list.length; a++) {
+    const land = pathLength(routeBetween(state.coords, list[a]));
+    let cost = land, notes: string[] = [];
+    if (a !== b) {
+      const s = seaSpeedOf(doc, realm, state, a, b, now);
+      cost += pathLength(seaLane(a, b)) / s.speed;
+      notes = s.notes;
+    }
+    if (!best || cost < best.cost) best = { cost: cost, a: a, notes: notes };
+  }
+  if (!best) return null;
+  const factor = Math.min(NAVAL_MAX_FACTOR, Math.max(NAVAL_MIN_FACTOR, best.cost / NAVAL_REF_COST));
+  const from = best.a === b ? `Marching straight to the ${list[b].name}` : `Sailing from the ${list[best.a].name}`;
+  return { sec: Math.max(1, Math.round(baseSec * factor)), from: from, notes: best.notes };
+}
+
+// Travel time for one sender to one fort. Every mode but Naval Armada uses the event's fixed time.
+function frontTravelSec(nk: nkruntime.Nakama | null, ev: FrontEvent, state: KingdomState, fortId: string, now: number, cache?: { doc?: TacticsDoc }): { sec: number; from: string; notes: string[] } {
+  if (ev.mode === 'naval_armada' && nk && ev.travelSec > 0) {
+    const realm = realmOfState(state);
+    const c = cache || {};
+    if (!c.doc) c.doc = readTactics(nk, realm).doc; // one read for all the forts of a view
+    const sail = navalSail(c.doc, realm, state, fortId, ev.travelSec, now);
+    if (sail) return sail;
+  }
+  return { sec: ev.travelSec, from: '', notes: [] };
+}
+
 const NATION_NAMES: { [n: string]: string } = { indonesia: 'Indonesia', malaysia: 'Malaysia', china: 'China', japan: 'Japan', germany: 'Germany', thailand: 'Thailand', vietnam: 'Vietnam', turkey: 'Turkey', britain: 'Britain' };
 
 // The NPC empire: from the start, then every `every` seconds, it retakes each player-held fort whose

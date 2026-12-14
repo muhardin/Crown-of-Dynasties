@@ -16,6 +16,7 @@ const FOG_SIGHT = 25;
 const OUTPOST_SEC = 24 * 3600;
 const LURE_SEC = 3600;
 const BOSS_ATTACKS_PER_DAY = 5;
+const BOSS_BASE_HP = 1000000;
 const CARAVAN_MAX_LOAD = 50000;
 const CARAVAN_COLLECTION = 'caravan_inbox';
 
@@ -213,7 +214,11 @@ const rpcOutpostClaim: nkruntime.RpcFunction = function (ctx, _logger, nk, paylo
 
 function bossFor(realm: number, now: number, prevLevel: number): NonNullable<TacticsDoc['boss']> {
   const level = Math.min(10, prevLevel + 1);
-  const hp = 200000 * level;
+  // Balance pass (2026-12-14): 200,000 x level fell to one strike from a mid-game player (10,000 Tier 2
+  // troops strike for about 420,000), so the boss reached Lv.10 on its first day. A shared Kingdom boss
+  // should take many players' attacks: Lv.1 has 1,000,000 HP and Lv.10 about 31.6 million, about three
+  // days of a Kingdom's attacks to climb all ten levels. Gold per damage is unchanged.
+  const hp = Math.round(BOSS_BASE_HP * Math.pow(level, 1.5));
   return { id: `boss_k${realm}_${now}`, level: level, hp: hp, maxHp: hp, spawnedAt: now, killedAt: 0, damage: {} };
 }
 
@@ -382,6 +387,7 @@ const rpcFieldView: nkruntime.RpcFunction = function (ctx, _logger, nk, _payload
       weather: weatherAt(doc, realm, state.coords, now),
       weatherChangesAt: ov.weatherChangesAt,
       highGround: !!ov.highGround,
+      terrain: terrainView(terrainAt(state.coords), huntConditions(state).heroId), // terrain.ts: how your garrison fights at home
       passes: passes,
       lures: ov.lures,
       flares: ov.flares,
@@ -428,6 +434,12 @@ const rpcDevTactics: nkruntime.RpcFunction = function (ctx, _logger, nk, payload
     (state as any).retrain.until = now - 1;
     saveKingdom(nk, state.userId, state);
     return JSON.stringify({ ok: true });
+  }
+  if (req.terrainAt || req.terrainScan) {
+    // Terrain of points, and of the monsters near the castle (terrain.ts), for tests.
+    const at = (req.terrainAt || []).map((p: any) => terrainAt({ x: Number(p.x), y: Number(p.y) }));
+    const monsters = req.terrainScan ? tilesInRadius(state.coords, Number(req.terrainScan.radius) || 60).filter((t) => t.kind === 'monster').map((t) => ({ tileId: t.id, x: t.x, y: t.y, level: t.level, terrain: terrainAt(t) })) : [];
+    return JSON.stringify({ ok: true, terrain: at, castle: terrainAt(state.coords), monsters: monsters });
   }
   if (req.revealTribes) {
     return JSON.stringify({ ok: true, tribes: tribesOf(realmOfState(state)) });

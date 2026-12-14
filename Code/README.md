@@ -18,6 +18,8 @@ Code/
 │   │   ├── kingdom.ts               # Milestone B: three-ring map, tiles, marches, gathering,
 │   │   │                            #   radar search, bookmarks
 │   │   ├── hunt.ts                  # Milestone B: monsters, hunt results, wounds, Hospital, Forge, gear
+│   │   ├── terrain.ts               # terrain of a map point and its Infantry/Ranged/Cavalry modifiers in fights
+│   │   ├── battle_sim.ts            # server copy of BattleSimulation.cs: replays Dynasty Siege records
 │   │   ├── inventory.ts             # Milestone B: item catalog, Bag starter kit, item use with replay
 │   │   ├── recovery.ts              # Milestone B: troop status, Hospital beds, overflow queue, protection, mail, reports
 │   │   ├── timers.ts                # Milestone B: one time calculation for every queue, saved breakdowns, shortcuts
@@ -41,6 +43,7 @@ Code/
 │   ├── test_package_23_daily.mjs    # Package 23 suite (daily quests, chests, achievements, Treasury, events, Chapter 2)
 │   ├── test_package_21_city.mjs     # Package 21 suite (18 buildings, Castle gates, builders, costs, Vault, Lv.25 cap)
 │   ├── test_package_29_siege_modes.mjs # Packages 29+30 suite (Daily/Endless Siege, remote variants, rollback, Quick Play)
+│   ├── test_package_49_gameplay.mjs   # Terrain in combat, trial Legendary siege, siege replay on the server, balance pass
 │   ├── test_package_42b_world.mjs     # Package 42 second set (Royal Highways, Buff Shrines, Neutral Tribes)
 │   ├── test_package_42_tactics.mjs    # Package 42 suite (weather, Weather Horn, outposts, world boss, Monster Lure, caravans)
 │   ├── test_package_43_pve.mjs        # Package 43 suite (Guardian Beasts, Trial of Ages, relics, Royal Decrees, festivals)
@@ -62,7 +65,8 @@ Code/
 │   ├── test_package_22_progression.mjs # Package 22 suite (research branches, tiers T1-T4, specialists, Lord Talents, gear rarity, presets)
 │   ├── config/siege_variants.json   # the built-in Daily Siege variants, ready to edit and publish
 │   ├── test_e2e.mjs                 # prototype systems suite (32 RPCs)
-│   └── export_battle_fixtures.mjs   # saves server battle configs as Unity test fixtures
+│   ├── export_battle_fixtures.mjs   # saves server battle configs as Unity test fixtures
+│   └── export_replay_fixtures.mjs   # golden siege replays (server sim) for the Unity cross-check test
 └── client/                          # Unity 6000.6.12f1 project
     ├── Packages/manifest.json       # pinned: Nakama Unity SDK v3.23.0, uGUI 2.0.0, Test Framework 1.8.0
     ├── ProjectSettings/             # landscape only, com.pancaasia.crownofdynasties
@@ -184,7 +188,8 @@ Unity (close the editor first; Nakama running for PlayMode):
 ```
 
 If you change battle numbers in `server/src/ftue.ts`, rebuild, restart Nakama and run
-`node export_battle_fixtures.mjs` so the EditMode balance tests use the new configs.
+`node export_battle_fixtures.mjs` so the EditMode balance tests use the new configs, then
+`node export_replay_fixtures.mjs` for the replay cross-check.
 
 ## 3. Play in the editor or on a phone
 
@@ -232,7 +237,7 @@ What the first playable contains:
 | Feature (plan.md) | Server | Client |
 |---|---|---|
 | 01 Opening | Objective path; Chapter 1 ends at "gathering" (next milestone) | Skippable 4-slide intro with pan/zoom and subtitles, nation choice (ID/MY), victory/defeat/retry screens |
-| 02 Starter heroes | Pattimura line Ultimate, Parameswara area Ultimate + Attack buff; trial Legendary built but off (`TRIAL_LEGENDARY_ENABLED`) | Aim preview follows the finger; release to cast |
+| 02 Starter heroes | Pattimura line Ultimate, Parameswara area Ultimate + Attack buff; trial Legendary of the player's Nation fights beside them (`TRIAL_LEGENDARY_ENABLED`, half Attack, rebels +80% HP) | Aim preview follows the finger; release to cast |
 | 03 Dynasty Siege | Session per attempt, result validation, 150 Timber + 100 Food once | One fortress, 2 defense points, 3 waves + Warlord, gate HP |
 | 04 Castle rebuild | Ordered steps 50/25/25/50 Timber, exactly the reward | City screen with advisor (Raden Wijaya / Tun Perak) |
 | 05 Troop training | First order: 100 Food, 10/10/10, 5 s, delivered on any load after it is due | Barracks countdown; counter practice with loaned squads |
@@ -241,12 +246,13 @@ What the first playable contains:
 
 Not done yet:
 - **Phone evidence**: no Android/iOS build has been made or recorded on a device.
-- **Server re-simulation**: the server checks battle results (session, minimum duration, win
-  rules, HP ranges) but does not replay the fight. The simulation is deterministic, so the next step
-  is to have the client send its inputs and replay them on the server.
+- **Server re-simulation**: done for the Dynasty Siege (opening, Daily, Endless, Practice). The client
+  sends its battle record (inputs and step count); `battle_sim.ts` replays it and the server's result
+  wins. Campaign stages still use the range checks. Run EditMode `BattleReplayCrossCheckTests` on the
+  Mac after any change to `BattleSimulation.cs` or `battle_sim.ts`, and re-export the golden replays
+  with `node export_replay_fixtures.mjs`.
 - **Art and audio**: units are coloured circles, and the intro has no voiceover. The intro uses the
   existing concept images.
-- **Trial Legendary**: implemented behind a flag and off until the starter-only flow is signed off.
 - **Localization**: English only. ID strings are not extracted yet.
 
 ## Milestone B status

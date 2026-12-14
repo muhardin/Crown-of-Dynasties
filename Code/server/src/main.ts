@@ -1293,6 +1293,7 @@ function InitModule(
   initializer.registerRpc('royal_mark', rpcRoyalMark);
   initializer.registerRpc('dev_items_final', rpcDevItemsFinal);
   initializer.registerRpc('dev_tactics', rpcDevTactics);
+  initializer.registerRpc('dev_battle_autoplay', rpcDevBattleAutoplay);
   initializer.registerRpc('dev_vip', rpcDevVip);
   initializer.registerRpc('dev_pass', rpcDevPass);
   // Packages 29 + 30 — Daily and Endless Siege, remote siege variants, Quick Play

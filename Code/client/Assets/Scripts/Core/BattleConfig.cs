@@ -170,5 +170,22 @@ namespace CrownOfDynasties.Core
         public bool requiredAllyAlive;
         public bool guardAlive;
         public int ultimatesUsed;
+        // Dynasty Siege battle record: the server replays it (server/src/battle_sim.ts) to decide the result.
+        public BattleInput[] inputs;
+        public int steps;
+    }
+
+    // One player action in a battle. s = simulation steps already run when it happened.
+    // k: place (h, p) | start | build (p, t) | upgrade (p) | cast (h, x, y in hundredths of a unit).
+    [Serializable]
+    public class BattleInput
+    {
+        public int s;
+        public string k;
+        public int h;
+        public string p;
+        public string t;
+        public int x;
+        public int y;
     }
 }

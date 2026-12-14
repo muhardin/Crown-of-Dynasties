@@ -10,7 +10,10 @@ const REQUEST_LOG_LIMIT = 40;
 const BATTLE_SESSION_TTL_SEC = 30 * 60;
 
 // Release decision: the trial Legendary is added after the starter-only flow passes.
-const TRIAL_LEGENDARY_ENABLED = false;
+// The starter-only flow passed (Milestone A, 2026-12-09), so the Legendary now fights beside the
+// starter in the first Dynasty Siege (design §12: "alongside their Starter Hero + a Trial Legendary
+// Hero ... assisting for 1 battle") and in Siege Practice. It is not added to the player's heroes.
+const TRIAL_LEGENDARY_ENABLED = true;
 
 // §14 Castle Rebuild & First Troop Training — exact tutorial budget.
 const SIEGE_FIRST_VICTORY_REWARD = { timber: 150, food: 100 };
@@ -398,6 +401,12 @@ const SIEGE_PATHS: PathDef[] = [
 
 // Tuned with the client balance bots: Ultimates alone win with 2 stars; towers are needed for 3.
 const SPEAR_W1 = 7, SPEAR_W2 = 7, RAIDER_W2 = 6, RAIDER_W3 = 5, ESCORT_W3 = 5, BOSS_HP = 8500;
+// With the trial Legendary on the field the opening siege would be won with no towers and
+// no Ultimates at all. The trial hero fights at half Attack (it is a borrowed Lv.1 hero) and
+// the rebels get 80% more HP, so the lesson stays the same: aim Ultimates to win, build
+// towers for 3 stars. Checked over 25 seeds per nation with the autoplay bots.
+const TRIAL_ATTACK_SHARE = 0.5;
+const TRIAL_SIEGE_HP_SCALE = 1.8;
 
 const SIEGE_TOWERS: TowerDef[] = [
   {
@@ -570,15 +579,27 @@ function battleHero(heroId: string, level: number, trial: boolean): BattleHeroDe
   };
 }
 
+// One Legendary of the player's own nation. Nations without a Legendary yet borrow Gajah Mada.
+const TRIAL_LEGENDARY_BY_NATION: { [nation: string]: string } = {
+  indonesia: 'id_gajah_mada', malaysia: 'my_hang_tuah', china: 'cn_lu_bu', japan: 'jp_oda_nobunaga', germany: 'de_charlemagne'
+};
+
 function trialHeroIdFor(nation: NationId | null): string {
-  return nation === 'malaysia' ? 'my_hang_tuah' : 'id_gajah_mada';
+  const id = TRIAL_LEGENDARY_BY_NATION[String(nation || '')] || 'id_gajah_mada';
+  return ALL_HEROES.some((h) => h.id === id) ? id : 'id_gajah_mada';
 }
 
 function buildSiegeConfig(state: KingdomState): BattleConfig {
   const starter = starterHeroOf(state);
   if (!starter) throw new Error('No starter hero unlocked.');
   const heroes = [battleHero(starter.heroId, starter.level, false)];
-  if (TRIAL_LEGENDARY_ENABLED) heroes.push(battleHero(trialHeroIdFor(state.nation), 1, true));
+  if (TRIAL_LEGENDARY_ENABLED) {
+    const trial = battleHero(trialHeroIdFor(state.nation), 1, true);
+    trial.attack = Math.floor(trial.attack * TRIAL_ATTACK_SHARE);
+    heroes.push(trial);
+  }
+  const hpScale = TRIAL_LEGENDARY_ENABLED ? TRIAL_SIEGE_HP_SCALE : 1;
+  const hp = (base: number) => Math.round(base * hpScale);
   return {
     battleId: 'ftue_siege',
     kind: 'siege',
@@ -612,15 +633,15 @@ function buildSiegeConfig(state: KingdomState): BattleConfig {
         index: 1,
         startAtSec: 3,
         spawnIntervalSec: 1.4,
-        spawns: [{ enemyId: 'rebel_spear', name: 'Rebel Spearman', count: SPEAR_W1, hp: 760, speed: 1.3, damage: 18, targetsAllies: false, isBoss: false, kind: 'spear', gold: 15 }]
+        spawns: [{ enemyId: 'rebel_spear', name: 'Rebel Spearman', count: SPEAR_W1, hp: hp(760), speed: 1.3, damage: 18, targetsAllies: false, isBoss: false, kind: 'spear', gold: 15 }]
       },
       {
         index: 2,
         startAtSec: 18,
         spawnIntervalSec: 1.0,
         spawns: [
-          { enemyId: 'rebel_spear', name: 'Rebel Spearman', count: SPEAR_W2, hp: 760, speed: 1.3, damage: 18, targetsAllies: false, isBoss: false, kind: 'spear', gold: 15 },
-          { enemyId: 'rebel_raider', name: 'Rebel Raider', count: RAIDER_W2, hp: 470, speed: 2.4, damage: 15, targetsAllies: false, isBoss: false, kind: 'raider', gold: 12 }
+          { enemyId: 'rebel_spear', name: 'Rebel Spearman', count: SPEAR_W2, hp: hp(760), speed: 1.3, damage: 18, targetsAllies: false, isBoss: false, kind: 'spear', gold: 15 },
+          { enemyId: 'rebel_raider', name: 'Rebel Raider', count: RAIDER_W2, hp: hp(470), speed: 2.4, damage: 15, targetsAllies: false, isBoss: false, kind: 'raider', gold: 12 }
         ]
       },
       {
@@ -628,9 +649,9 @@ function buildSiegeConfig(state: KingdomState): BattleConfig {
         startAtSec: 36,
         spawnIntervalSec: 1.3,
         spawns: [
-          { enemyId: 'rebel_raider', name: 'Rebel Raider', count: RAIDER_W3, hp: 470, speed: 2.4, damage: 15, targetsAllies: false, isBoss: false, kind: 'raider', gold: 12 },
-          { enemyId: 'rebel_escort', name: 'Warlord Escort', count: ESCORT_W3, hp: 1100, speed: 1.1, damage: 24, targetsAllies: false, isBoss: false, kind: 'shield', gold: 25 },
-          { enemyId: 'rebel_warlord', name: 'Rebel Warlord', count: 1, hp: BOSS_HP, speed: 0.75, damage: 70, targetsAllies: false, isBoss: true, kind: 'boss', gold: 0 }
+          { enemyId: 'rebel_raider', name: 'Rebel Raider', count: RAIDER_W3, hp: hp(470), speed: 2.4, damage: 15, targetsAllies: false, isBoss: false, kind: 'raider', gold: 12 },
+          { enemyId: 'rebel_escort', name: 'Warlord Escort', count: ESCORT_W3, hp: hp(1100), speed: 1.1, damage: 24, targetsAllies: false, isBoss: false, kind: 'shield', gold: 25 },
+          { enemyId: 'rebel_warlord', name: 'Rebel Warlord', count: 1, hp: hp(BOSS_HP), speed: 0.75, damage: 70, targetsAllies: false, isBoss: true, kind: 'boss', gold: 0 }
         ]
       }
     ],
@@ -841,10 +862,56 @@ interface BattleResultReport {
   requiredAllyAlive?: boolean;
   guardAlive?: boolean;
   ultimatesUsed?: number;
+  // Dynasty Siege record (battle_sim.ts): every player action and the step it happened on, and the
+  // number of simulation steps the client ran.
+  inputs?: BattleInput[];
+  steps?: number;
+}
+
+// How far a phone's battle may drift from the server's replay and still count (float rounding on
+// some phones can differ slightly): at most this share of the enemy HP may still be standing.
+const SIEGE_REPLAY_TOLERANCE = 0.05;
+
+// Dynasty Siege results are decided on the server: the recorded actions are replayed with the
+// session's seed and the replay's gate, waves, boss and guard results replace the client's, so a
+// changed report earns nothing extra. A victory the replay does not reach is refused, unless the
+// replay is within the tolerance of winning (then the replay's gate and waves still count).
+function validateSiegeReplay(config: BattleConfig, seed: number, report: BattleResultReport): void {
+  const claimsVictory = report.outcome === 'victory';
+  const claimedWaves = Math.floor(report.wavesCleared || 0);
+  if (!claimsVictory && claimedWaves <= 0) return; // nothing to check in a defeat with no waves
+  if (!Array.isArray(report.inputs) || report.inputs.length === 0) {
+    if (claimsVictory) throw new Error('This battle result has no battle record. Update the game and play the battle again.');
+    report.wavesCleared = 0; // a defeat without a record counts no waves
+    return;
+  }
+  const sim = replaySiege(config, seed, report.inputs, Number(report.steps) || 0);
+  const r = sim.report();
+  if (claimsVictory) {
+    if (r.outcome !== 'victory') {
+      const near = sim.outcome === 'in_progress' && sim.remainingShare() <= SIEGE_REPLAY_TOLERANCE && (config.gateMaxHp <= 0 || r.gateHp > 0) && r.requiredAllyAlive;
+      if (!near) throw new Error('The battle record does not match a victory. Play the battle again.');
+      r.bossDefeated = true;
+      r.wavesCleared = config.winCondition === 'final_wave_gate_standing' ? config.waves.length : r.wavesCleared;
+    }
+    report.gateHp = config.gateMaxHp > 0 ? Math.max(1, r.gateHp) : 0;
+    report.bossDefeated = r.bossDefeated;
+    report.requiredAllyAlive = r.requiredAllyAlive;
+    report.guardAlive = r.guardAlive;
+    report.wavesCleared = r.wavesCleared;
+  } else {
+    // A defeat keeps the waves the replay cleared; the next wave counts too when it was all but cleared.
+    let waves = r.wavesCleared;
+    if (claimedWaves > waves && waves < config.waves.length && sim.remainingShare(waves) <= SIEGE_REPLAY_TOLERANCE) waves += 1;
+    report.wavesCleared = Math.min(claimedWaves, waves);
+    report.gateHp = Math.min(Math.floor(report.gateHp || 0), r.gateHp);
+  }
+  report.ultimatesUsed = r.ultimatesUsed;
 }
 
 // Validates a client battle report against the server-issued session and battle rules.
-// The client simulates combat; the server rejects impossible or premature results.
+// The client simulates combat; the server rejects impossible or premature results, and replays
+// every Dynasty Siege (story, Daily, Practice, Endless) to decide its results (validateSiegeReplay).
 function validateBattleReport(state: KingdomState, config: BattleConfig, report: BattleResultReport): { victory: boolean; elapsed: number } {
   const f = ftueOf(state);
   const session = f.activeBattle;
@@ -868,6 +935,7 @@ function validateBattleReport(state: KingdomState, config: BattleConfig, report:
   if (waves < 0 || waves > config.waves.length) {
     throw new Error('Invalid waves cleared.');
   }
+  if (config.kind === 'siege') validateSiegeReplay(config, session.seed, report);
   if (report.outcome === 'defeat') {
     return { victory: false, elapsed: elapsed };
   }

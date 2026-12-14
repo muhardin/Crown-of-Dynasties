@@ -65,6 +65,7 @@ async function main() {
     // --- World boss: shared HP, 5 attacks a day, damage ranking, 10% wounded go to the Hospital.
     let boss = (await call(A, 'world_boss', {})).boss;
     assert.equal(boss.level, 1);
+    assert.equal(boss.maxHp, 1000000, 'Lv.1 world boss HP (balance pass 2026-12-14)');
     assert.equal(boss.attacksLeft, 5);
     const s1 = await call(A, 'world_boss', { troops: { infantry: 1000, ranged: 0, cavalry: 0 }, requestId: rid() });
     assert.ok(s1.result.damage > 0 && s1.result.gold > 0);

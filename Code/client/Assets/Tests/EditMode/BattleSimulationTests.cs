@@ -13,6 +13,18 @@ namespace CrownOfDynasties.Tests
         private static readonly string[] Fixtures = { "siege_indonesia", "siege_malaysia", "campaign_indonesia", "campaign_malaysia" };
         private const int SeedCount = 25;
 
+        private static void NoHeroDamage(BattleConfig config)
+        {
+            foreach (var hero in config.heroes) hero.attack = 0f;
+        }
+
+        // The siege fixtures carry two heroes (starter plus trial Legendary); some tests need one.
+        private static BattleConfig StarterOnly(BattleConfig config)
+        {
+            config.heroes = new[] { config.heroes[0] };
+            return config;
+        }
+
         private static BattleConfig Load(string name)
         {
             string path = Path.Combine(Application.dataPath, "Tests/EditMode/Fixtures", name + ".json");
@@ -116,7 +128,14 @@ namespace CrownOfDynasties.Tests
                 Assert.IsNotEmpty(c.battleId, name);
                 Assert.GreaterOrEqual(c.waves.Length, 3, name);
                 Assert.GreaterOrEqual(c.defensePoints.Length, 2, name + " needs selectable positions");
-                Assert.AreEqual(1, c.heroes.Length, name + " starter-only (trial Legendary comes later)");
+                if (c.kind == "siege")
+                {
+                    Assert.AreEqual(2, c.heroes.Length, name + " starter hero plus the nation's trial Legendary");
+                    Assert.IsFalse(c.heroes[0].trial, name);
+                    Assert.IsTrue(c.heroes[1].trial, name + " the second hero is the trial Legendary");
+                    Assert.IsNotEmpty(c.heroes[1].ultimate.shape, name);
+                }
+                else Assert.AreEqual(1, c.heroes.Length, name + " campaign stages use the starter hero only");
                 Assert.IsNotEmpty(c.heroes[0].ultimate.shape, name);
                 Assert.IsTrue(System.Array.Exists(c.waves[c.waves.Length - 1].spawns, e => e.isBoss), name + " ends with a boss");
             }
@@ -191,7 +210,7 @@ namespace CrownOfDynasties.Tests
             var sim = new BattleSimulation(config, 5);
             string hero = sim.Heroes[0].PointId;
             Assert.IsFalse(sim.BuildTower(hero, "archer"), "the hero's point is taken");
-            string free = System.Array.Find(config.defensePoints, p => p.id != hero).id;
+            string free = System.Array.Find(config.defensePoints, p => !sim.Heroes.Exists(h => h.PointId == p.id)).id;
             int gold = sim.Gold;
             Assert.IsTrue(sim.BuildTower(free, "archer"));
             Assert.AreEqual(gold - config.towers[0].cost[0], sim.Gold);
@@ -209,7 +228,7 @@ namespace CrownOfDynasties.Tests
         public void EnemiesFollowTheRoadsAndGuardsBlockThem()
         {
             var config = Load("siege_indonesia");
-            config.heroes[0].attack = 0f;
+            NoHeroDamage(config);
             var sim = new BattleSimulation(config, 9);
             sim.Start();
             bool blocked = false;
@@ -275,7 +294,7 @@ namespace CrownOfDynasties.Tests
         public void GateFallingIsADefeat()
         {
             var config = Load("siege_indonesia");
-            config.heroes[0].attack = 0f;
+            NoHeroDamage(config);
             var sim = Play(config, 1, Bot.Idle);
             Assert.AreEqual(BattleOutcome.Defeat, sim.Outcome);
             Assert.AreEqual(0f, sim.GateHp);
@@ -289,7 +308,7 @@ namespace CrownOfDynasties.Tests
         public void LosingTheCourierIsADefeat()
         {
             var config = Load("campaign_indonesia");
-            config.heroes[0].attack = 0f;
+            NoHeroDamage(config);
             var sim = Play(config, 1, Bot.Idle);
             Assert.AreEqual(BattleOutcome.Defeat, sim.Outcome);
             Assert.IsFalse(sim.RequiredAlliesAlive);
@@ -327,7 +346,7 @@ namespace CrownOfDynasties.Tests
             Assert.IsFalse(sim.PlaceHero(0, "nowhere"));
 
             // One starter hero: free choice before battle, a short settle lock when moving mid-battle.
-            var solo = new BattleSimulation(Load("siege_indonesia"), 1);
+            var solo = new BattleSimulation(StarterOnly(Load("siege_indonesia")), 1);
             Assert.IsTrue(solo.PlaceHero(0, b));
             Assert.AreEqual(0f, solo.Heroes[0].RepositionLock);
             solo.Start();

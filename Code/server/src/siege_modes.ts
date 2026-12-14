@@ -560,7 +560,7 @@ function mentorHeroes(state: KingdomState, variantId: string): BattleHeroDef[] {
 // Siege Practice Writ (package 45): tomorrow's Daily Siege with a trial lineup (hero Lv.30), no rewards.
 function buildPracticeSiegeConfig(state: KingdomState, v: SiegeVariant): BattleConfig & { mode: string; variantId: string; terrain: string } {
   const c = buildDailySiegeConfig(state, v);
-  return shallowWith(c, { battleId: 'practice_' + v.id, mode: 'practice', title: 'Siege Practice — ' + v.name, heroes: siegeHero(state, 30).map((h) => shallowWith(h, { trial: true })) }) // trial lineup: the starter hero at Lv.30 (the trial Legendary stays off) as any;
+  return shallowWith(c, { battleId: 'practice_' + v.id, mode: 'practice', title: 'Siege Practice — ' + v.name, heroes: siegeHero(state, 30).map((h) => shallowWith(h, { trial: true })).concat(TRIAL_LEGENDARY_ENABLED ? [battleHero(trialHeroIdFor(state.nation), 30, true)] : []) }) // trial lineup: the starter hero and the nation's trial Legendary, both at Lv.30 as any;
 }
 
 const rpcSiegePracticeStart: nkruntime.RpcFunction = function (ctx, _logger, nk, _payload) {
@@ -768,4 +768,31 @@ const rpcDevSiegeNewDay: nkruntime.RpcFunction = function (ctx, _logger, nk, _pa
   setSiegeMode(state, { day: sm.day - 1 });
   saveKingdom(nk, ctx.userId as string, state);
   return JSON.stringify({ ok: true });
+};
+
+// The config of the Dynasty Siege the player is in, rebuilt the way its finish RPC rebuilds it.
+function siegeConfigForSession(nk: nkruntime.Nakama, state: KingdomState, battleId: string): BattleConfig | null {
+  if (battleId === 'ftue_siege') return buildSiegeConfig(state);
+  if (battleId === 'endless_siege') return buildEndlessSiegeConfig(state);
+  const live = liveSiegeVariants(nk);
+  const find = (id: string) => live.variants.filter((x) => x.id === id)[0] || DEFAULT_SIEGE_VARIANTS.filter((x) => x.id === id)[0];
+  if (battleId.indexOf('daily_') === 0) { const v = find(battleId.substring(6)); return v ? buildDailySiegeConfig(state, v) : null; }
+  if (battleId.indexOf('practice_') === 0) { const v = find(battleId.substring(9)); return v ? buildPracticeSiegeConfig(state, v) : null; }
+  return null;
+}
+
+// Dev tools (COD_DEV_TOOLS=true): plays the active Dynasty Siege with a test bot and returns the
+// report a client would send (with its battle record), so server tests can finish real battles.
+// { bot: 'builder' (default) | 'smart' | 'idle', stopAtStep?: number, untilWaves?: number }
+const rpcDevBattleAutoplay: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): string {
+  if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true') throw new Error('Dev tools are off.');
+  const state = requireKingdom(ctx, nk);
+  const req = parsePayload(payload);
+  const session = ftueOf(state).activeBattle;
+  if (!session) throw new Error('No battle in progress.');
+  const config = siegeConfigForSession(nk, state, session.battleId);
+  if (!config) throw new Error('Autoplay is for Dynasty Siege battles.');
+  const sim = autoplaySiege(config, session.seed, String(req.bot || 'builder'), Number(req.stopAtStep) || 0, Number(req.untilWaves) || 0);
+  const r = sim.report();
+  return JSON.stringify({ report: shallowWith(r, { sessionId: session.sessionId, inputs: sim.inputs }), stars: sim.outcome === 'victory' ? siegeStars(config, r) : 0, seed: session.seed, config: config });
 };

@@ -284,7 +284,7 @@ namespace CrownOfDynasties.Map
             var it = f.items ?? new FieldItems();
             string weather = f.weather == "fog" ? "Fog (hides far marches)" : f.weather == "monsoon" ? "Monsoon rain (marches 25% slower)" : "Clear";
             var flares = (f.flares ?? new FieldFlare[0]).Select(x => $"({x.x},{x.y}){(string.IsNullOrEmpty(x.label) ? "" : " " + x.label)} by {x.by}").ToArray();
-            Body(panel, $"Weather at your castle: <b>{weather}</b> · changes in {In(f.weatherChangesAt)}" + (f.highGround ? " · high ground: +10% garrison defense" : "") + (flares.Length > 0 ? "\nGuild flares: " + string.Join(" · ", flares) : ""), 176, 70);
+            Body(panel, $"Weather at your castle: <b>{weather}</b> · changes in {In(f.weatherChangesAt)}" + (f.highGround ? " · high ground: +10% garrison defense" : "") + (f.terrain != null && !string.IsNullOrEmpty(f.terrain.name) ? $"\nTerrain at your castle: {f.terrain.Summary()}" : "") + (flares.Length > 0 ? "\nGuild flares: " + string.Join(" · ", flares) : ""), 176, 70);
             Func<Task> reload = async () => BuildTactics(await Net.FieldViewAsync());
             FieldButton(panel, "HornFog", $"Horn: Fog ({it.horn})", async () => { await Net.FieldActionAsync("weather_horn", "kind", "fog"); await reload(); }, 252, 28, 300, false, 60).interactable &= it.horn > 0;
             FieldButton(panel, "HornMonsoon", $"Horn: Monsoon ({it.horn})", async () => { await Net.FieldActionAsync("weather_horn", "kind", "monsoon"); await reload(); }, 252, 340, 300, false, 60).interactable &= it.horn > 0;

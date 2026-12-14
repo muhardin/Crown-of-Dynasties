@@ -1687,6 +1687,10 @@ var SPEAR_W1 = 7, SPEAR_W2 = 7, RAIDER_W2 = 6, RAIDER_W3 = 5, ESCORT_W3 = 5, BOS
 // towers for 3 stars. Checked over 25 seeds per nation with the autoplay bots.
 var TRIAL_ATTACK_SHARE = 0.5;
 var TRIAL_SIEGE_HP_SCALE = 1.8;
+// Some starter and trial pairs clear the opening siege more easily than the rest (Qin Shi Huang with
+// Lu Bu, Hideyoshi with Oda Nobunaga, Osman with Gajah Mada), so the trial hero's share is lower there
+// to keep 3 stars about as rare in every nation (balance_proposal.md, part 3, section 16).
+var TRIAL_ATTACK_SHARE_BY_NATION = { china: 0.35, japan: 0.47, turkey: 0.45 };
 var SIEGE_TOWERS = [
     {
         id: 'archer',
@@ -1870,7 +1874,9 @@ function buildSiegeConfig(state) {
     var heroes = [battleHero(starter.heroId, starter.level, false)];
     if (TRIAL_LEGENDARY_ENABLED) {
         var trial = battleHero(trialHeroIdFor(state.nation), 1, true);
-        trial.attack = Math.floor(trial.attack * TRIAL_ATTACK_SHARE);
+        var override = TRIAL_ATTACK_SHARE_BY_NATION[String(state.nation || '')];
+        var share = override !== undefined ? override : TRIAL_ATTACK_SHARE;
+        trial.attack = Math.floor(trial.attack * share);
         heroes.push(trial);
     }
     var hpScale = TRIAL_LEGENDARY_ENABLED ? TRIAL_SIEGE_HP_SCALE : 1;
@@ -2135,12 +2141,23 @@ var SIEGE_REPLAY_TOLERANCE = 0.05;
 // session's seed and the replay's gate, waves, boss and guard results replace the client's, so a
 // changed report earns nothing extra. A victory the replay does not reach is refused, unless the
 // replay is within the tolerance of winning (then the replay's gate and waves still count).
-function validateSiegeReplay(config, seed, report) {
+// While a new release rolls out, phones on the previous version send siege results with no battle
+// record. A GM can open a short window (remote_config 'siege_legacy_reports': {enabled, until}) in
+// which such a victory falls back to the older range checks in validateBattleReport. Off by default.
+function siegeLegacyReportsAllowed(nk, now) {
+    if (!nk)
+        return false;
+    var cfg = readConfig(nk, 'siege_legacy_reports');
+    return !!(cfg && cfg.enabled === true && Number(cfg.until) > now);
+}
+function validateSiegeReplay(config, seed, report, legacyOk) {
     var claimsVictory = report.outcome === 'victory';
     var claimedWaves = Math.floor(report.wavesCleared || 0);
     if (!claimsVictory && claimedWaves <= 0)
         return; // nothing to check in a defeat with no waves
     if (!Array.isArray(report.inputs) || report.inputs.length === 0) {
+        if (claimsVictory && legacyOk)
+            return; // transition window: the range checks below still apply
         if (claimsVictory)
             throw new Error('This battle result has no battle record. Update the game and play the battle again.');
         report.wavesCleared = 0; // a defeat without a record counts no waves
@@ -2175,7 +2192,7 @@ function validateSiegeReplay(config, seed, report) {
 // Validates a client battle report against the server-issued session and battle rules.
 // The client simulates combat; the server rejects impossible or premature results, and replays
 // every Dynasty Siege (story, Daily, Practice, Endless) to decide its results (validateSiegeReplay).
-function validateBattleReport(state, config, report) {
+function validateBattleReport(state, config, report, nk) {
     var f = ftueOf(state);
     var session = f.activeBattle;
     if (!session || session.sessionId !== report.sessionId || session.battleId !== config.battleId) {
@@ -2199,7 +2216,7 @@ function validateBattleReport(state, config, report) {
         throw new Error('Invalid waves cleared.');
     }
     if (config.kind === 'siege')
-        validateSiegeReplay(config, session.seed, report);
+        validateSiegeReplay(config, session.seed, report, siegeLegacyReportsAllowed(nk, now));
     if (report.outcome === 'defeat') {
         return { victory: false, elapsed: elapsed };
     }
@@ -2256,7 +2273,7 @@ var rpcSiegeFinish = function (ctx, logger, nk, payload) {
     if (logged)
         return replayResponse(state, logged);
     var config = buildSiegeConfig(state);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     var f = ftueOf(state);
     f.activeBattle = null;
     var reward = null;
@@ -2395,7 +2412,7 @@ var rpcCampaignFinish = function (ctx, logger, nk, payload) {
         throw new Error('Battle session not found. Start the battle again.');
     }
     var config = buildCampaignConfig(state, stageId);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     f.activeBattle = null;
     var progress = f.campaign[stageId];
     var rewards = { heroExp: 0, timber: 0, heritageDossier: false };
@@ -15307,7 +15324,7 @@ var rpcDailySiegeFinish = function (ctx, logger, nk, payload) {
     if (!v)
         throw new Error('This Daily Siege is no longer available. Start today\'s battle.');
     var config = buildDailySiegeConfig(state, v);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     f.activeBattle = null;
     delete state.mentorRun; // the Mentor Summon Token lasts one run
     var reward = null;
@@ -15395,7 +15412,7 @@ var rpcSiegePracticeFinish = function (ctx, _logger, nk, payload) {
     if (!v)
         throw new Error('This practice siege is no longer available.');
     var config = buildPracticeSiegeConfig(state, v);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     f.activeBattle = null;
     setSiegeMode(state, { mode: '' });
     var result = { victory: check.victory, variantId: v.id, name: v.name, reward: null, rewardText: '', practice: true, stars: check.victory ? siegeStars(config, req) : 0, elapsedSec: check.elapsed };
@@ -15437,7 +15454,7 @@ var rpcEndlessSiegeFinish = function (ctx, logger, nk, payload) {
     var live = liveSiegeVariants(nk);
     var sm = siegeModeOf(state, nowSeconds(), live.variants);
     var config = buildEndlessSiegeConfig(state);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     var waves = Math.floor(req.wavesCleared || 0);
     // A wave cannot be cleared before it arrives (even on fast-forward).
     if (waves > 0 && check.elapsed < config.waves[waves - 1].startAtSec / FAST_FORWARD) {
@@ -22236,7 +22253,7 @@ var PASS_TIERS = 30;
 var PASS_XP_PER_TIER = 200;
 var PASS_XP_PER_POINT = 2;
 var WEEK_CHALLENGE_XP = 300;
-var LIVEOPS_CONFIG_KEYS = ['liveops_season', 'ab_tests', 'united_dynasty', 'throne_schedule', 'event_calendar'];
+var LIVEOPS_CONFIG_KEYS = ['liveops_season', 'ab_tests', 'united_dynasty', 'throne_schedule', 'event_calendar', 'siege_legacy_reports'];
 var AB_COUNTERS = 'ab_counters';
 var WEEKLY_CHAPTERS = [
     { title: 'The Gathering Storm', story: 'Rebels mass beyond the border. Fill the granaries and drill the levies.', challenges: [
@@ -22560,6 +22577,14 @@ function validateConfig(key, value) {
     }
     if (key === 'throne_schedule')
         return validateThroneSchedule(value);
+    if (key === 'siege_legacy_reports') {
+        if (typeof value.enabled !== 'boolean')
+            return 'siege_legacy_reports needs enabled (true or false).';
+        if (value.enabled && !(Number(value.until) > 0))
+            return 'siege_legacy_reports needs until (unix seconds) when enabled, so the window always closes.';
+        if (value.enabled && Number(value.until) > nowSeconds() + 30 * 86400)
+            return 'until may be at most 30 days ahead.';
+    }
     if (key === 'event_calendar')
         return validateEventCalendar(value);
     if (key === 'ab_tests') {

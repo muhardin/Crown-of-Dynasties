@@ -508,7 +508,7 @@ const rpcDailySiegeFinish: nkruntime.RpcFunction = function (ctx, logger, nk, pa
     || DEFAULT_SIEGE_VARIANTS.filter((x) => x.id === variantId)[0];
   if (!v) throw new Error('This Daily Siege is no longer available. Start today\'s battle.');
   const config = buildDailySiegeConfig(state, v);
-  const check = validateBattleReport(state, config, req);
+  const check = validateBattleReport(state, config, req, nk);
   f.activeBattle = null;
   delete (state as any).mentorRun; // the Mentor Summon Token lasts one run
 
@@ -591,7 +591,7 @@ const rpcSiegePracticeFinish: nkruntime.RpcFunction = function (ctx, _logger, nk
   const v = live.variants.filter((x) => x.id === variantId)[0] || DEFAULT_SIEGE_VARIANTS.filter((x) => x.id === variantId)[0];
   if (!v) throw new Error('This practice siege is no longer available.');
   const config = buildPracticeSiegeConfig(state, v);
-  const check = validateBattleReport(state, config, req);
+  const check = validateBattleReport(state, config, req, nk);
   f.activeBattle = null;
   setSiegeMode(state, { mode: '' });
   const result = { victory: check.victory, variantId: v.id, name: v.name, reward: null, rewardText: '', practice: true, stars: check.victory ? siegeStars(config, req) : 0, elapsedSec: check.elapsed };
@@ -633,7 +633,7 @@ const rpcEndlessSiegeFinish: nkruntime.RpcFunction = function (ctx, logger, nk, 
   const live = liveSiegeVariants(nk);
   const sm = siegeModeOf(state, nowSeconds(), live.variants);
   const config = buildEndlessSiegeConfig(state);
-  const check = validateBattleReport(state, config, req);
+  const check = validateBattleReport(state, config, req, nk);
   const waves = Math.floor(req.wavesCleared || 0);
   // A wave cannot be cleared before it arrives (even on fast-forward).
   if (waves > 0 && check.elapsed < config.waves[waves - 1].startAtSec / FAST_FORWARD) {

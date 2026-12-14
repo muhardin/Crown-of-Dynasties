@@ -407,6 +407,10 @@ const SPEAR_W1 = 7, SPEAR_W2 = 7, RAIDER_W2 = 6, RAIDER_W3 = 5, ESCORT_W3 = 5, B
 // towers for 3 stars. Checked over 25 seeds per nation with the autoplay bots.
 const TRIAL_ATTACK_SHARE = 0.5;
 const TRIAL_SIEGE_HP_SCALE = 1.8;
+// Some starter and trial pairs clear the opening siege more easily than the rest (Qin Shi Huang with
+// Lu Bu, Hideyoshi with Oda Nobunaga, Osman with Gajah Mada), so the trial hero's share is lower there
+// to keep 3 stars about as rare in every nation (balance_proposal.md, part 3, section 16).
+const TRIAL_ATTACK_SHARE_BY_NATION: { [nation: string]: number } = { china: 0.35, japan: 0.47, turkey: 0.45 };
 
 const SIEGE_TOWERS: TowerDef[] = [
   {
@@ -595,7 +599,9 @@ function buildSiegeConfig(state: KingdomState): BattleConfig {
   const heroes = [battleHero(starter.heroId, starter.level, false)];
   if (TRIAL_LEGENDARY_ENABLED) {
     const trial = battleHero(trialHeroIdFor(state.nation), 1, true);
-    trial.attack = Math.floor(trial.attack * TRIAL_ATTACK_SHARE);
+    const override = TRIAL_ATTACK_SHARE_BY_NATION[String(state.nation || '')];
+    const share = override !== undefined ? override : TRIAL_ATTACK_SHARE;
+    trial.attack = Math.floor(trial.attack * share);
     heroes.push(trial);
   }
   const hpScale = TRIAL_LEGENDARY_ENABLED ? TRIAL_SIEGE_HP_SCALE : 1;
@@ -876,11 +882,21 @@ const SIEGE_REPLAY_TOLERANCE = 0.05;
 // session's seed and the replay's gate, waves, boss and guard results replace the client's, so a
 // changed report earns nothing extra. A victory the replay does not reach is refused, unless the
 // replay is within the tolerance of winning (then the replay's gate and waves still count).
-function validateSiegeReplay(config: BattleConfig, seed: number, report: BattleResultReport): void {
+// While a new release rolls out, phones on the previous version send siege results with no battle
+// record. A GM can open a short window (remote_config 'siege_legacy_reports': {enabled, until}) in
+// which such a victory falls back to the older range checks in validateBattleReport. Off by default.
+function siegeLegacyReportsAllowed(nk: nkruntime.Nakama | undefined, now: number): boolean {
+  if (!nk) return false;
+  const cfg = readConfig(nk, 'siege_legacy_reports');
+  return !!(cfg && cfg.enabled === true && Number(cfg.until) > now);
+}
+
+function validateSiegeReplay(config: BattleConfig, seed: number, report: BattleResultReport, legacyOk?: boolean): void {
   const claimsVictory = report.outcome === 'victory';
   const claimedWaves = Math.floor(report.wavesCleared || 0);
   if (!claimsVictory && claimedWaves <= 0) return; // nothing to check in a defeat with no waves
   if (!Array.isArray(report.inputs) || report.inputs.length === 0) {
+    if (claimsVictory && legacyOk) return; // transition window: the range checks below still apply
     if (claimsVictory) throw new Error('This battle result has no battle record. Update the game and play the battle again.');
     report.wavesCleared = 0; // a defeat without a record counts no waves
     return;
@@ -912,7 +928,7 @@ function validateSiegeReplay(config: BattleConfig, seed: number, report: BattleR
 // Validates a client battle report against the server-issued session and battle rules.
 // The client simulates combat; the server rejects impossible or premature results, and replays
 // every Dynasty Siege (story, Daily, Practice, Endless) to decide its results (validateSiegeReplay).
-function validateBattleReport(state: KingdomState, config: BattleConfig, report: BattleResultReport): { victory: boolean; elapsed: number } {
+function validateBattleReport(state: KingdomState, config: BattleConfig, report: BattleResultReport, nk?: nkruntime.Nakama): { victory: boolean; elapsed: number } {
   const f = ftueOf(state);
   const session = f.activeBattle;
   if (!session || session.sessionId !== report.sessionId || session.battleId !== config.battleId) {
@@ -935,7 +951,7 @@ function validateBattleReport(state: KingdomState, config: BattleConfig, report:
   if (waves < 0 || waves > config.waves.length) {
     throw new Error('Invalid waves cleared.');
   }
-  if (config.kind === 'siege') validateSiegeReplay(config, session.seed, report);
+  if (config.kind === 'siege') validateSiegeReplay(config, session.seed, report, siegeLegacyReportsAllowed(nk, now));
   if (report.outcome === 'defeat') {
     return { victory: false, elapsed: elapsed };
   }
@@ -995,7 +1011,7 @@ const rpcSiegeFinish: nkruntime.RpcFunction = function (ctx, logger, nk, payload
   if (logged) return replayResponse(state, logged);
 
   const config = buildSiegeConfig(state);
-  const check = validateBattleReport(state, config, req);
+  const check = validateBattleReport(state, config, req, nk);
   const f = ftueOf(state);
   f.activeBattle = null;
 
@@ -1129,7 +1145,7 @@ const rpcCampaignFinish: nkruntime.RpcFunction = function (ctx, logger, nk, payl
     throw new Error('Battle session not found. Start the battle again.');
   }
   const config = buildCampaignConfig(state, stageId);
-  const check = validateBattleReport(state, config, req);
+  const check = validateBattleReport(state, config, req, nk);
   f.activeBattle = null;
   const progress = f.campaign[stageId];
 

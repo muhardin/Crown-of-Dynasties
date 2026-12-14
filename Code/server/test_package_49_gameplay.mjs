@@ -90,6 +90,36 @@ async function siegeChecks() {
   }
 }
 
+// Phones on the previous release send siege victories with no battle record. They are refused unless a
+// GM opens the short transition window (remote_config siege_legacy_reports), which always closes itself.
+async function legacyChecks() {
+  const gmDevice = await newPlayer('p49gm', 'indonesia');
+  await callRpc((await signIn(gmDevice)).token, 'dev_make_moderator', {});
+  const gm = async () => (await signIn(gmDevice)).token;
+  const setLegacy = async (value) => callRpc(await gm(), 'gm_config_set', { key: 'siege_legacy_reports', value, reason: 'package 49 suite: legacy siege window' });
+  await expectRpcError(await gm(), 'gm_config_set', { key: 'siege_legacy_reports', value: { enabled: true }, reason: 'no end' }, /needs until/);
+  await expectRpcError(await gm(), 'gm_config_set', { key: 'siege_legacy_reports', value: { enabled: true, until: Math.floor(Date.now() / 1000) + 90 * 86400 }, reason: 'too long' }, /30 days/);
+
+  const token = (await authDevice(`p49l-${Date.now()}`)).token;
+  await callRpc(token, 'choose_nation', { nation: 'indonesia' });
+  const start = await callRpc(token, 'siege_start', {});
+  const real = await autoReport(token, { bot: 'builder' });
+  assert.equal(real.outcome, 'victory');
+  const old = { ...real, sessionId: start.session.sessionId };
+  delete old.inputs;
+  delete old.steps;
+  await sleep(start.config.minDurationSec * 1000 + 1200);
+  try {
+    await expectRpcError(token, 'siege_finish', { ...old, requestId: rid() }, /no battle record/);
+    await setLegacy({ enabled: true, until: Math.floor(Date.now() / 1000) + 3600 });
+    const won = await callRpc(token, 'siege_finish', { ...old, requestId: rid() });
+    assert.equal(won.victory, true);
+  } finally {
+    await setLegacy(null);
+  }
+  pass('a victory from an older game version is refused by default and counts only while a GM keeps the window open');
+}
+
 async function balanceChecks() {
   const A = { deviceId: await newPlayer('p49b', 'germany') };
   let tr = (await call(A, 'trial_of_ages', {})).trial;
@@ -112,6 +142,7 @@ async function main() {
   console.log('=== Crown of Dynasties — package 49 (terrain, trial Legendary, siege replay, balance pass) ===');
   await terrainChecks();
   await siegeChecks();
+  await legacyChecks();
   await balanceChecks();
   console.log(`=== package 49 passed in ${Math.round((Date.now() - started) / 1000)}s ===`);
 }

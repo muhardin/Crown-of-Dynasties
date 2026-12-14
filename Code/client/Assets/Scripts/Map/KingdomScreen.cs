@@ -653,7 +653,8 @@ namespace CrownOfDynasties.Map
                     string outcome = h.victory ? $"{UITheme.SuccessTag}<b>Victory</b></color>" : $"{UITheme.ErrorTag}<b>Defeat</b></color>";
                     string loot = h.victory ? $"Loot: {h.loot.gold} Gold, {h.loot.bronze_scrap} Bronze Scraps" + (h.forgeTokenGuaranteed ? ", <b>Forge Token (guaranteed)</b>" : $", Forge Token {h.forgeTokenChance}% chance") : "No loot.";
                     text.text = $"Your power <b>{h.power:N0}</b> vs {h.monsterPower:N0} → {outcome} · {h.woundedTotal} wounded (none die)\n{loot}\n" +
-                                $"March {KingdomMapMath.FormatDuration(p.travelSec)} each way · free march slots: {p.slotsFree}" + RouteLine(p);
+                                $"March {KingdomMapMath.FormatDuration(p.travelSec)} each way · free march slots: {p.slotsFree}" + RouteLine(p) +
+                                (h.terrain != null && !string.IsNullOrEmpty(h.terrain.name) ? $"\nTerrain: {h.terrain.Summary()}" : "");
                     if (send != null) send.interactable = p.slotsFree > 0;
                     return;
                 }
@@ -1925,7 +1926,7 @@ namespace CrownOfDynasties.Map
             RefreshHud();
             BuildBagPanel();
             Toast($"Used {res.used.name}{(res.used.quantity > 1 ? $" ×{res.used.quantity}" : "")}. {res.used.effect}");
-            if (res.used.itemId == "item_march_recall" || res.used.itemId == "item_speedup_15m") await Refresh();
+            if (res.used.itemId == "item_march_recall" || res.used.itemId.StartsWith("item_speedup_")) await Refresh();
             return true;
         }
 

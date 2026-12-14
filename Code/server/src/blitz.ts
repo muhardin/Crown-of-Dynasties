@@ -17,6 +17,9 @@ const BLITZ_DAYS = 7;
 const BLITZ_SESSION_SEC = 6 * 3600;
 const BLITZ_MIN_CASTLE = 5; // the main castle must reach this level first
 const BLITZ_REWARD_MIGHT = 1500; // a little real play is needed for any reward
+// Balance pass (2026-12-14): the Speedup (60m) these rewards give did not exist in the item list, so
+// it never reached the Bag; inventory.ts now defines it. Gems checked against the approved free-Gem
+// budget (about 270 a week): most players get 40 a season, the champion about two weeks' worth.
 const BLITZ_REWARDS: { upTo: number; name: string; gems: number; items: { [id: string]: number } }[] = [
   { upTo: 1, name: 'Champion', gems: 500, items: { item_speedup_60m: 10 } },
   { upTo: 3, name: 'Top 3', gems: 300, items: { item_speedup_60m: 6 } },

@@ -84,6 +84,8 @@ namespace CrownOfDynasties.Core
 
     // Deterministic, frame-rate independent battle simulation shared by Dynasty Siege and Campaign.
     // Coordinates: the gate is at x = 0, enemies spawn at x = laneLength and walk toward it.
+    // The server keeps a copy (server/src/battle_sim.ts) and replays the recorded Inputs to decide
+    // Dynasty Siege results: change both files together.
     public class BattleSimulation
     {
         public const float FixedStep = 0.05f;
@@ -111,6 +113,10 @@ namespace CrownOfDynasties.Core
         public int UltimatesUsed { get; private set; }
         public float AttackBuffTimer { get; private set; }
         public float AttackBuffPercent { get; private set; }
+        public int StepCount { get; private set; }
+
+        // Every successful player action and the step it happened on, sent with the battle report.
+        public readonly List<BattleInput> Inputs = new List<BattleInput>();
 
         private readonly System.Random rng;
         private readonly List<SpawnSlot> spawnQueue = new List<SpawnSlot>();
@@ -122,6 +128,7 @@ namespace CrownOfDynasties.Core
             public float At;
             public int Wave;
             public EnemySpawnDef Def;
+            public int Seq;
         }
 
         public BattleSimulation(BattleConfig config, int seed)
@@ -158,12 +165,13 @@ namespace CrownOfDynasties.Core
                 {
                     for (int n = 0; n < spawn.count; n++)
                     {
-                        spawnQueue.Add(new SpawnSlot { At = t, Wave = w, Def = spawn });
+                        spawnQueue.Add(new SpawnSlot { At = t, Wave = w, Def = spawn, Seq = spawnQueue.Count });
                         t += wave.spawnIntervalSec;
                     }
                 }
             }
-            spawnQueue.Sort((a, b) => a.At.CompareTo(b.At));
+            // Stable on ties (List.Sort is not), so the server's replay spawns in the same order.
+            spawnQueue.Sort((a, b) => a.At != b.At ? a.At.CompareTo(b.At) : a.Seq.CompareTo(b.Seq));
         }
 
         public int TotalWaves => Config.waves.Length;
@@ -253,6 +261,7 @@ namespace CrownOfDynasties.Core
             foreach (var p in Config.defensePoints) if (p.id == pointId) point = p;
             if (point == null || IsPointOccupied(pointId, heroIndex) || TowerAt(pointId) != null) return false;
             var hero = Heroes[heroIndex];
+            Inputs.Add(new BattleInput { s = StepCount, k = "place", h = heroIndex, p = pointId });
             if (hero.PointId == pointId) return true;
             hero.PointId = pointId;
             hero.Position = new Vector2(point.x, point.y);
@@ -262,6 +271,7 @@ namespace CrownOfDynasties.Core
 
         public void Start()
         {
+            if (!Started) Inputs.Add(new BattleInput { s = StepCount, k = "start" });
             Started = true;
         }
 
@@ -294,6 +304,7 @@ namespace CrownOfDynasties.Core
             if (Gold < def.cost[0]) return false;
             Gold -= def.cost[0];
             Towers.Add(new TowerUnit { Def = def, PointId = pointId, Position = new Vector2(point.x, point.y), Cooldown = 0.3f });
+            Inputs.Add(new BattleInput { s = StepCount, k = "build", p = pointId, t = towerId });
             return true;
         }
 
@@ -306,6 +317,7 @@ namespace CrownOfDynasties.Core
             if (cost < 0 || Gold < cost) return false;
             Gold -= cost;
             t.Level++;
+            Inputs.Add(new BattleInput { s = StepCount, k = "upgrade", p = pointId });
             return true;
         }
 
@@ -363,8 +375,11 @@ namespace CrownOfDynasties.Core
             var hero = Heroes[heroIndex];
             if (!hero.UltimateReady) return false;
 
+            // The aim point is kept in hundredths of a unit, so the recorded value replays exactly.
+            int qx = Mathf.RoundToInt(target.x * 100f), qy = Mathf.RoundToInt(target.y * 100f);
+            Inputs.Add(new BattleInput { s = StepCount, k = "cast", h = heroIndex, x = qx, y = qy });
             var ult = hero.Def.ultimate;
-            target = ClampCastTarget(heroIndex, target);
+            target = ClampCastTarget(heroIndex, new Vector2(qx / 100f, qy / 100f));
             float damage = hero.Def.attack * ult.damageMultiplier * AttackMultiplier;
             int hits = 0;
             foreach (var e in Enemies)
@@ -429,6 +444,7 @@ namespace CrownOfDynasties.Core
 
         private void Step(float dt)
         {
+            StepCount++;
             Time += dt;
             if (AttackBuffTimer > 0f) AttackBuffTimer -= dt;
             if (Config.goldPerSec > 0f)
@@ -747,6 +763,8 @@ namespace CrownOfDynasties.Core
                 requiredAllyAlive = RequiredAlliesAlive,
                 guardAlive = GuardAlive,
                 ultimatesUsed = UltimatesUsed,
+                inputs = Inputs.ToArray(),
+                steps = StepCount,
             };
         }
 

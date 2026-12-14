@@ -18,6 +18,8 @@ Code/
 │   │   ├── kingdom.ts               # Milestone B: three-ring map, tiles, marches, gathering,
 │   │   │                            #   radar search, bookmarks
 │   │   ├── hunt.ts                  # Milestone B: monsters, hunt results, wounds, Hospital, Forge, gear
+│   │   ├── terrain.ts               # terrain of a map point and its Infantry/Ranged/Cavalry modifiers in fights
+│   │   ├── battle_sim.ts            # server copy of BattleSimulation.cs: replays Dynasty Siege records
 │   │   ├── inventory.ts             # Milestone B: item catalog, Bag starter kit, item use with replay
 │   │   ├── recovery.ts              # Milestone B: troop status, Hospital beds, overflow queue, protection, mail, reports
 │   │   ├── timers.ts                # Milestone B: one time calculation for every queue, saved breakdowns, shortcuts
@@ -41,6 +43,9 @@ Code/
 │   ├── test_package_23_daily.mjs    # Package 23 suite (daily quests, chests, achievements, Treasury, events, Chapter 2)
 │   ├── test_package_21_city.mjs     # Package 21 suite (18 buildings, Castle gates, builders, costs, Vault, Lv.25 cap)
 │   ├── test_package_29_siege_modes.mjs # Packages 29+30 suite (Daily/Endless Siege, remote variants, rollback, Quick Play)
+│   ├── test_package_49_gameplay.mjs   # Terrain in combat, trial Legendary siege, siege replay on the server, balance pass
+│   ├── test_package_50_push.mjs       # Phone pushes: register, attack/scout, Guild rally and mail, quiet hours, summary
+│   ├── test_package_51_webshop.mjs    # Web shop: Top-up ID lookup, checkout with the test payment, Add in the game
 │   ├── test_package_42b_world.mjs     # Package 42 second set (Royal Highways, Buff Shrines, Neutral Tribes)
 │   ├── test_package_42_tactics.mjs    # Package 42 suite (weather, Weather Horn, outposts, world boss, Monster Lure, caravans)
 │   ├── test_package_43_pve.mjs        # Package 43 suite (Guardian Beasts, Trial of Ages, relics, Royal Decrees, festivals)
@@ -62,7 +67,9 @@ Code/
 │   ├── test_package_22_progression.mjs # Package 22 suite (research branches, tiers T1-T4, specialists, Lord Talents, gear rarity, presets)
 │   ├── config/siege_variants.json   # the built-in Daily Siege variants, ready to edit and publish
 │   ├── test_e2e.mjs                 # prototype systems suite (32 RPCs)
-│   └── export_battle_fixtures.mjs   # saves server battle configs as Unity test fixtures
+│   ├── export_battle_fixtures.mjs   # saves server battle configs as Unity test fixtures
+│   └── export_replay_fixtures.mjs   # golden siege replays (server sim) for the Unity cross-check test
+├── web/                             # Web shop page for Gems top-up (Node, no packages): server.mjs, public/, providers/
 └── client/                          # Unity 6000.6.12f1 project
     ├── Packages/manifest.json       # pinned: Nakama Unity SDK v3.23.0, uGUI 2.0.0, Test Framework 1.8.0
     ├── ProjectSettings/             # landscape only, com.pancaasia.crownofdynasties
@@ -184,7 +191,8 @@ Unity (close the editor first; Nakama running for PlayMode):
 ```
 
 If you change battle numbers in `server/src/ftue.ts`, rebuild, restart Nakama and run
-`node export_battle_fixtures.mjs` so the EditMode balance tests use the new configs.
+`node export_battle_fixtures.mjs` so the EditMode balance tests use the new configs, then
+`node export_replay_fixtures.mjs` for the replay cross-check.
 
 ## 3. Play in the editor or on a phone
 
@@ -232,7 +240,7 @@ What the first playable contains:
 | Feature (plan.md) | Server | Client |
 |---|---|---|
 | 01 Opening | Objective path; Chapter 1 ends at "gathering" (next milestone) | Skippable 4-slide intro with pan/zoom and subtitles, nation choice (ID/MY), victory/defeat/retry screens |
-| 02 Starter heroes | Pattimura line Ultimate, Parameswara area Ultimate + Attack buff; trial Legendary built but off (`TRIAL_LEGENDARY_ENABLED`) | Aim preview follows the finger; release to cast |
+| 02 Starter heroes | Pattimura line Ultimate, Parameswara area Ultimate + Attack buff; trial Legendary of the player's Nation fights beside them (`TRIAL_LEGENDARY_ENABLED`, half Attack, rebels +80% HP) | Aim preview follows the finger; release to cast |
 | 03 Dynasty Siege | Session per attempt, result validation, 150 Timber + 100 Food once | One fortress, 2 defense points, 3 waves + Warlord, gate HP |
 | 04 Castle rebuild | Ordered steps 50/25/25/50 Timber, exactly the reward | City screen with advisor (Raden Wijaya / Tun Perak) |
 | 05 Troop training | First order: 100 Food, 10/10/10, 5 s, delivered on any load after it is due | Barracks countdown; counter practice with loaned squads |
@@ -241,12 +249,13 @@ What the first playable contains:
 
 Not done yet:
 - **Phone evidence**: no Android/iOS build has been made or recorded on a device.
-- **Server re-simulation**: the server checks battle results (session, minimum duration, win
-  rules, HP ranges) but does not replay the fight. The simulation is deterministic, so the next step
-  is to have the client send its inputs and replay them on the server.
+- **Server re-simulation**: done for the Dynasty Siege (opening, Daily, Endless, Practice). The client
+  sends its battle record (inputs and step count); `battle_sim.ts` replays it and the server's result
+  wins. Campaign stages still use the range checks. Run EditMode `BattleReplayCrossCheckTests` on the
+  Mac after any change to `BattleSimulation.cs` or `battle_sim.ts`, and re-export the golden replays
+  with `node export_replay_fixtures.mjs`.
 - **Art and audio**: units are coloured circles, and the intro has no voiceover. The intro uses the
   existing concept images.
-- **Trial Legendary**: implemented behind a flag and off until the starter-only flow is signed off.
 - **Localization**: English only. ID strings are not extracted yet.
 
 ## Milestone B status
@@ -464,7 +473,7 @@ New server suite: `test_package_27_mobile.mjs`. New PlayMode test: `Settings_Per
 
 Not done yet in packages 27 + 38 (most of these packages is device and build work):
 - No iOS build exists, and nothing has been run on a phone: the 30 FPS preset, readable UI and quiet hours are untested on devices, and there is no chosen low-spec test device yet.
-- Phone notifications (2026-12-13): `Game/PhoneNotices.cs` hands the plan to Android with Unity Mobile Notifications 2.5.0, so it works with the game closed or offline. The server makes the plan (`phoneNotices` in `device_settings.ts`: buildings, research, training, healing, marches home, protection ending in 30 minutes; types, quiet hours and time zone applied; several notices held for one morning become one) and sends it in every kingdom answer as `kingdom.phone`. `Editor/NoticeSetup.cs` sets the icon and keeps notices after a phone restart. Exact alarms are off, so Android may show a notice some minutes late. Not built: a push service (FCM/APNs) for attacks, Guild and event messages, and the iPhone side. Nobody has seen a notice on a real phone yet.
+- Phone notifications (2026-12-13): `Game/PhoneNotices.cs` hands the plan to Android with Unity Mobile Notifications 2.5.0, so it works with the game closed or offline. The server makes the plan (`phoneNotices` in `device_settings.ts`: buildings, research, training, healing, marches home, protection ending in 30 minutes; types, quiet hours and time zone applied; several notices held for one morning become one) and sends it in every kingdom answer as `kingdom.phone`. `Editor/NoticeSetup.cs` sets the icon and keeps notices after a phone restart. Exact alarms are off, so Android may show a notice some minutes late. Pushes for attacks, Guild and event messages are added on 2026-12-14 (see below). Nobody has seen a notice on a real phone yet.
 - Download-on-demand (Addressables, asset updates and fallback) is not built: the Addressables package is not installed and there is no content server. All art still ships in `Resources` (about 59 MB).
 - Locales: English and a first-draft Indonesian only. Malay, Chinese, Japanese and German come after the soft launch, as the plan says. There are no subtitles yet (the intro has no spoken lines to subtitle).
 - "Readable map and combat feedback" got no specific change in this pass beyond the earlier UI style work.
@@ -621,6 +630,35 @@ Client: an **Adventure** tool (tabs Beast, Trial, Relics, Festivals, Boss, News)
 **Update (2026-12-12):** a **Field** tool (`Map/KingdomScreen.Field.cs`, tabs Court, Heroes, Items, Tactics, Replays) covers the RPCs that had no screen: `royal_decree` (the King proclaims; cooldown shown), `hero_awaken`, `hero_ransom` / `ransom_claim`, `signature_items` and `creator_code`, `field_view` (new: weather at your castle, passes and holders, your lures, Guild flares, incoming caravans, Guildmates, tactical item counts) with `weather_horn`, `outpost_claim`, `monster_lure`, `caravan`, and `replay_view` from castle-battle reports. Four more catalog items are live (22/40): Timekeeper's Hourglass (#19, `boosts_resume`), Signal Flare (#22, in `overlays.tactics.flares`), Guild Muster Notice (#37, `guild_muster`, Muster button on the Operations Board), Wonder Chronicle Seal (#40). Test: `test_package_45b_items.mjs`; PlayMode `Field_CourtTacticsItems` (screenshots 155–157). **Second pass:** a Guild tab (Royal Ceasefire Pact #12 via `ceasefire {action: propose|accept|decline, guildId}`, enforced in `pvp_dispatch`; Supply Drop Beacon #32 via `item_use` and `supply_drop {claim}`; server file `items_guild.ts`, test `test_package_45c_items.mjs`), and the world map now draws `overlays.tactics` (fog/monsoon tint, outposts, lures, boss, flares) with placeholder shapes in `KingdomMapView.BuildTactics` (screenshot 158). 24/40 catalog items are live. The Bag now asks for the choice an item needs before using it: a Nation for the Dynasty Charter, a hero for the Rebirth Scroll, and the map-view centre for the Signal Flare (PlayMode `Bag_SignalFlarePicker`). **Third pass (package 42):** `map_world.ts` — Royal Highways (`highwayFactor` in `marchTactics`, 30% faster on the road part of a route), Buff Shrines (`shrine {shrineId, troops}`, Wisdom +10% research, Valor +5% attack, 8 hours, synced onto the castle by `syncShrines`), Neutral Tribes (`tribe_scout {x, y}`, six hidden villages with rumors, one gift each); `overlays.tactics` carries `shrines` and the viewer's found `tribes`; Field → World tab; test `test_package_42b_world.mjs` (screenshot 160). **Items 5/10/31/39:** KvK Revival Scroll (`kvkRevivalArmed`, read in `kvk_battle_clash`), Soul Link Stone (lead hero's level in `huntConditions`), Mercenary Contract (+1,000 Infantry in `defensePower`, no wounds), Heritage Dossier (opens the Chapter 1 dossier); test `test_package_45d_items.mjs`. 28/40 catalog items are live. Fixed on the way: PvP march ids now include the target (`pm_<user>_<target>_<time>_<seq>`); the sequence counts per target, so attacks on two castles in the same second shared one id and one march could stay outbound. **Items 18/20/36:** Tactical Retrain Scroll (`item_use {from, to}`, `settleRetrain` on load; Bag `ShowRetrainPicker`), Wall Trap Blueprint (`wallTrapArmed`, read in the castle battle), Siege Practice Writ (`siege_practice_start` / `siege_practice_finish`, `practiceWrits` in `siege_modes`, "Practice tomorrow" button); test `test_package_45e_items.mjs`, PlayMode `Bag_RetrainPickerAndSiegePractice`. 31/40 catalog items are live. **Item 6:** Mentor Summon Token (`daily_siege_start {mentor: true}` adds the borrowed hero as a trial hero for one run; `mentorTokens` and `mentorHero` in `siege_modes`; "Mentor" button); test `test_package_45f_items.mjs`. 32/40 catalog items are live.
 
 Not built yet: a web shop page and payment provider, final weather art on the map, 3D art for the Living Throne Room, and native review of every non-English language. The 8 remaining catalog items, Blitz Kingdoms, the roster toward 90 heroes and nine Nations, bridges, aquatic routes and the Living Throne Room are now built; see the next section. Numbers (beast bonuses, trial power curve, boss HP, festival gifts, outpost speed) are first-pass values for the design team.
+
+### Legacy siege window, phone pushes, web shop and asset check (2026-12-14)
+
+Tested on a local Nakama 3.37 in Docker. **No Unity Editor, PlayMode or device run yet.**
+
+| Part | Server | Client | Test |
+|---|---|---|---|
+| Siege wins from older versions | Refused by default (no battle record). A GM sets `siege_legacy_reports` = `{"enabled": true, "until": <unix seconds>}` (at most 30 days ahead) in the GM console to accept them during an update; amount and range checks still apply | none | `test_package_49_gameplay.mjs` |
+| Trial Legendary per Nation | `TRIAL_ATTACK_SHARE_BY_NATION` in `ftue.ts` (China 0.35, Japan 0.47, Turkey 0.45, others 0.5); all 9 Nations pass, see `balance_proposal.md` section 16 | none | same |
+| Phone pushes (27/50) | `push.ts`: `push_register`, `push_unregister`, `dev_push` (dev only). Sends through Firebase Cloud Messaging; the settler sweep sends held pushes when quiet hours end and announces the daily event reset. Attack and scout from `pvp.ts`, rally from `citadel.ts`, mail from `guilds.ts` (one per 10 minutes). Last 20 pushes per player in `push_log` | `Game/PushTokens.cs` (Firebase code behind `COD_FIREBASE_MESSAGING`), Android channel `cod_alerts`, token sent again on a language change | `test_package_50_push.mjs` |
+| Web shop (45/51) | `commerce.ts`: `web_shop_catalog` and `web_topup_lookup` (server key only), a Top-up ID per player, `shop_view.web` lists paid orders not yet added | Shop > Gems shows the Top-up ID and an **Add** button per paid order | `test_package_51_webshop.mjs` |
+| Asset check | | Hang Tuah's portrait is cropped from his character sheet; three missing `.meta` files added | [asset_audit.md](asset_audit.md) |
+
+**Turn on real pushes** (needs the owner's Firebase project):
+
+1. Create a Firebase project, add the Android app (`google-services.json`) and the iPhone app (`GoogleService-Info.plist`), and upload the Apple APNs key in Firebase > Project settings > Cloud Messaging.
+2. Create a service account with the Firebase Cloud Messaging role and set on the server: `COD_FCM_PROJECT_ID`, `COD_FCM_CLIENT_EMAIL`, `COD_FCM_PRIVATE_KEY` (the key with `\n` for new lines).
+3. In Unity, install the Firebase Unity SDK (Messaging only), put the two config files in `Assets/`, and add `COD_FIREBASE_MESSAGING` to Player > Scripting Define Symbols for Android and iOS. On iOS turn on Push Notifications and Background Modes > Remote notifications.
+
+**Run the web shop locally:**
+
+```bash
+cd Code/web && COD_NAKAMA_URL=http://127.0.0.1:7350 COD_HTTP_KEY=defaulthttpkey \
+  COD_WEB_TOPUP_SECRET=local-dev-web-secret COD_PAYMENT_PROVIDER=test COD_WEB_TEST_PAYMENTS=true node server.mjs
+```
+
+Open http://127.0.0.1:8080, and open web top-up in the GM console first (it is off by default). The `test` provider is a fake payment page for local use only. A real provider (Midtrans, Xendit, Stripe or another) is a new file in `web/providers/` that follows `providers/README.md`; prices in IDR go in `COD_WEB_PRICES`.
+
+Unity checks to run on a Mac: EditMode and PlayMode as before, then by hand: Shop > Gems shows the Top-up ID and Add; the Settings notice line; Hang Tuah's face in Malaysia's dialogue and Nation select. Pushes on a real phone need step 3 above.
 
 ### Five expansion features: water, last 8 items, Blitz, Throne Room, heroes and Nations (2026-12-14)
 

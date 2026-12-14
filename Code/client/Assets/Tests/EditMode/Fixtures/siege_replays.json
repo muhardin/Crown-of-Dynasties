@@ -1,0 +1,664 @@
+{
+  "replays": [
+    {
+      "fixture": "siege_indonesia",
+      "bot": "smart",
+      "seed": 3,
+      "inputs": [
+        {
+          "s": 0,
+          "k": "start"
+        },
+        {
+          "s": 184,
+          "k": "cast",
+          "h": 1,
+          "x": 1151,
+          "y": -104
+        },
+        {
+          "s": 302,
+          "k": "cast",
+          "h": 0,
+          "x": 1039,
+          "y": 45
+        },
+        {
+          "s": 466,
+          "k": "cast",
+          "h": 1,
+          "x": 1048,
+          "y": 219
+        },
+        {
+          "s": 562,
+          "k": "cast",
+          "h": 0,
+          "x": 1037,
+          "y": 36
+        },
+        {
+          "s": 742,
+          "k": "cast",
+          "h": 0,
+          "x": 227,
+          "y": -126
+        },
+        {
+          "s": 782,
+          "k": "cast",
+          "h": 1,
+          "x": 1160,
+          "y": -268
+        },
+        {
+          "s": 1010,
+          "k": "cast",
+          "h": 0,
+          "x": 947,
+          "y": -188
+        },
+        {
+          "s": 1062,
+          "k": "cast",
+          "h": 1,
+          "x": 815,
+          "y": -193
+        },
+        {
+          "s": 1190,
+          "k": "cast",
+          "h": 0,
+          "x": 1037,
+          "y": 47
+        },
+        {
+          "s": 1342,
+          "k": "cast",
+          "h": 1,
+          "x": 560,
+          "y": -24
+        },
+        {
+          "s": 1370,
+          "k": "cast",
+          "h": 0,
+          "x": 560,
+          "y": -24
+        },
+        {
+          "s": 1550,
+          "k": "cast",
+          "h": 0,
+          "x": 229,
+          "y": 20
+        }
+      ],
+      "outcome": "victory",
+      "gateHp": 1000,
+      "wavesCleared": 3,
+      "steps": 1550,
+      "ultimatesUsed": 12,
+      "guardAlive": true,
+      "bossDefeated": true
+    },
+    {
+      "fixture": "siege_indonesia",
+      "bot": "builder",
+      "seed": 7,
+      "inputs": [
+        {
+          "s": 0,
+          "k": "start"
+        },
+        {
+          "s": 2,
+          "k": "build",
+          "p": "ridge",
+          "t": "archer"
+        },
+        {
+          "s": 156,
+          "k": "cast",
+          "h": 1,
+          "x": 1152,
+          "y": -111
+        },
+        {
+          "s": 320,
+          "k": "cast",
+          "h": 0,
+          "x": 1039,
+          "y": 60
+        },
+        {
+          "s": 322,
+          "k": "build",
+          "p": "ford",
+          "t": "cannon"
+        },
+        {
+          "s": 446,
+          "k": "cast",
+          "h": 1,
+          "x": 1159,
+          "y": -273
+        },
+        {
+          "s": 554,
+          "k": "cast",
+          "h": 0,
+          "x": 837,
+          "y": -191
+        },
+        {
+          "s": 556,
+          "k": "upgrade",
+          "p": "ridge"
+        },
+        {
+          "s": 726,
+          "k": "cast",
+          "h": 1,
+          "x": 209,
+          "y": -2
+        },
+        {
+          "s": 780,
+          "k": "upgrade",
+          "p": "ford"
+        },
+        {
+          "s": 988,
+          "k": "cast",
+          "h": 0,
+          "x": 1058,
+          "y": 236
+        },
+        {
+          "s": 1006,
+          "k": "cast",
+          "h": 1,
+          "x": 1138,
+          "y": -29
+        },
+        {
+          "s": 1140,
+          "k": "upgrade",
+          "p": "ridge"
+        },
+        {
+          "s": 1168,
+          "k": "cast",
+          "h": 0,
+          "x": 657,
+          "y": -35
+        },
+        {
+          "s": 1286,
+          "k": "cast",
+          "h": 1,
+          "x": 689,
+          "y": -9
+        },
+        {
+          "s": 1348,
+          "k": "cast",
+          "h": 0,
+          "x": 649,
+          "y": -18
+        }
+      ],
+      "outcome": "victory",
+      "gateHp": 1000,
+      "wavesCleared": 3,
+      "steps": 1506,
+      "ultimatesUsed": 10,
+      "guardAlive": true,
+      "bossDefeated": true
+    },
+    {
+      "fixture": "siege_indonesia",
+      "bot": "idle",
+      "seed": 11,
+      "inputs": [
+        {
+          "s": 0,
+          "k": "start"
+        }
+      ],
+      "outcome": "defeat",
+      "gateHp": 0,
+      "wavesCleared": 1,
+      "steps": 833,
+      "ultimatesUsed": 0,
+      "guardAlive": false,
+      "bossDefeated": false
+    },
+    {
+      "fixture": "siege_indonesia",
+      "bot": "smart",
+      "seed": 2024,
+      "inputs": [
+        {
+          "s": 0,
+          "k": "start"
+        },
+        {
+          "s": 178,
+          "k": "cast",
+          "h": 1,
+          "x": 1085,
+          "y": 141
+        },
+        {
+          "s": 294,
+          "k": "cast",
+          "h": 0,
+          "x": 1026,
+          "y": 48
+        },
+        {
+          "s": 458,
+          "k": "cast",
+          "h": 1,
+          "x": 1160,
+          "y": -267
+        },
+        {
+          "s": 554,
+          "k": "cast",
+          "h": 0,
+          "x": 956,
+          "y": -174
+        },
+        {
+          "s": 734,
+          "k": "cast",
+          "h": 0,
+          "x": 237,
+          "y": 108
+        },
+        {
+          "s": 792,
+          "k": "cast",
+          "h": 1,
+          "x": 1068,
+          "y": 179
+        },
+        {
+          "s": 992,
+          "k": "cast",
+          "h": 0,
+          "x": 1038,
+          "y": 44
+        },
+        {
+          "s": 1072,
+          "k": "cast",
+          "h": 1,
+          "x": 893,
+          "y": 36
+        },
+        {
+          "s": 1172,
+          "k": "cast",
+          "h": 0,
+          "x": 769,
+          "y": -6
+        },
+        {
+          "s": 1352,
+          "k": "cast",
+          "h": 0,
+          "x": 449,
+          "y": -23
+        },
+        {
+          "s": 1352,
+          "k": "cast",
+          "h": 1,
+          "x": 449,
+          "y": -23
+        },
+        {
+          "s": 1532,
+          "k": "cast",
+          "h": 0,
+          "x": 214,
+          "y": 4
+        }
+      ],
+      "outcome": "victory",
+      "gateHp": 1000,
+      "wavesCleared": 3,
+      "steps": 1620,
+      "ultimatesUsed": 12,
+      "guardAlive": false,
+      "bossDefeated": true
+    },
+    {
+      "fixture": "siege_malaysia",
+      "bot": "smart",
+      "seed": 3,
+      "inputs": [
+        {
+          "s": 0,
+          "k": "start"
+        },
+        {
+          "s": 172,
+          "k": "cast",
+          "h": 0,
+          "x": 1248,
+          "y": 75
+        },
+        {
+          "s": 342,
+          "k": "cast",
+          "h": 1,
+          "x": 727,
+          "y": -17
+        },
+        {
+          "s": 424,
+          "k": "cast",
+          "h": 0,
+          "x": 1259,
+          "y": 293
+        },
+        {
+          "s": 622,
+          "k": "cast",
+          "h": 1,
+          "x": 388,
+          "y": 2
+        },
+        {
+          "s": 624,
+          "k": "cast",
+          "h": 0,
+          "x": 775,
+          "y": -187
+        },
+        {
+          "s": 826,
+          "k": "cast",
+          "h": 0,
+          "x": 1233,
+          "y": -4
+        },
+        {
+          "s": 1008,
+          "k": "cast",
+          "h": 1,
+          "x": 957,
+          "y": -192
+        },
+        {
+          "s": 1026,
+          "k": "cast",
+          "h": 0,
+          "x": 999,
+          "y": -205
+        },
+        {
+          "s": 1226,
+          "k": "cast",
+          "h": 0,
+          "x": 909,
+          "y": 38
+        },
+        {
+          "s": 1288,
+          "k": "cast",
+          "h": 1,
+          "x": 682,
+          "y": -13
+        },
+        {
+          "s": 1426,
+          "k": "cast",
+          "h": 0,
+          "x": 229,
+          "y": 20
+        }
+      ],
+      "outcome": "victory",
+      "gateHp": 1000,
+      "wavesCleared": 3,
+      "steps": 1541,
+      "ultimatesUsed": 11,
+      "guardAlive": false,
+      "bossDefeated": true
+    },
+    {
+      "fixture": "siege_malaysia",
+      "bot": "builder",
+      "seed": 7,
+      "inputs": [
+        {
+          "s": 0,
+          "k": "start"
+        },
+        {
+          "s": 2,
+          "k": "build",
+          "p": "ridge",
+          "t": "archer"
+        },
+        {
+          "s": 138,
+          "k": "cast",
+          "h": 0,
+          "x": 1232,
+          "y": -6
+        },
+        {
+          "s": 338,
+          "k": "cast",
+          "h": 0,
+          "x": 930,
+          "y": 56
+        },
+        {
+          "s": 340,
+          "k": "build",
+          "p": "ford",
+          "t": "cannon"
+        },
+        {
+          "s": 514,
+          "k": "cast",
+          "h": 1,
+          "x": 831,
+          "y": -174
+        },
+        {
+          "s": 538,
+          "k": "cast",
+          "h": 0,
+          "x": 1173,
+          "y": -189
+        },
+        {
+          "s": 540,
+          "k": "upgrade",
+          "p": "ridge"
+        },
+        {
+          "s": 738,
+          "k": "cast",
+          "h": 0,
+          "x": 214,
+          "y": -141
+        },
+        {
+          "s": 780,
+          "k": "upgrade",
+          "p": "ford"
+        },
+        {
+          "s": 962,
+          "k": "cast",
+          "h": 0,
+          "x": 1246,
+          "y": 66
+        },
+        {
+          "s": 1036,
+          "k": "cast",
+          "h": 1,
+          "x": 947,
+          "y": -146
+        },
+        {
+          "s": 1064,
+          "k": "upgrade",
+          "p": "ridge"
+        },
+        {
+          "s": 1162,
+          "k": "cast",
+          "h": 0,
+          "x": 1138,
+          "y": 20
+        },
+        {
+          "s": 1316,
+          "k": "cast",
+          "h": 1,
+          "x": 582,
+          "y": -25
+        },
+        {
+          "s": 1362,
+          "k": "cast",
+          "h": 0,
+          "x": 412,
+          "y": 9
+        }
+      ],
+      "outcome": "victory",
+      "gateHp": 1000,
+      "wavesCleared": 3,
+      "steps": 1386,
+      "ultimatesUsed": 10,
+      "guardAlive": true,
+      "bossDefeated": true
+    },
+    {
+      "fixture": "siege_malaysia",
+      "bot": "idle",
+      "seed": 11,
+      "inputs": [
+        {
+          "s": 0,
+          "k": "start"
+        }
+      ],
+      "outcome": "defeat",
+      "gateHp": 0,
+      "wavesCleared": 1,
+      "steps": 888,
+      "ultimatesUsed": 0,
+      "guardAlive": false,
+      "bossDefeated": false
+    },
+    {
+      "fixture": "siege_malaysia",
+      "bot": "smart",
+      "seed": 2024,
+      "inputs": [
+        {
+          "s": 0,
+          "k": "start"
+        },
+        {
+          "s": 160,
+          "k": "cast",
+          "h": 0,
+          "x": 1260,
+          "y": 250
+        },
+        {
+          "s": 342,
+          "k": "cast",
+          "h": 1,
+          "x": 727,
+          "y": -5
+        },
+        {
+          "s": 438,
+          "k": "cast",
+          "h": 0,
+          "x": 1185,
+          "y": -159
+        },
+        {
+          "s": 622,
+          "k": "cast",
+          "h": 1,
+          "x": 778,
+          "y": 183
+        },
+        {
+          "s": 638,
+          "k": "cast",
+          "h": 0,
+          "x": 804,
+          "y": 201
+        },
+        {
+          "s": 856,
+          "k": "cast",
+          "h": 0,
+          "x": 1182,
+          "y": -167
+        },
+        {
+          "s": 1018,
+          "k": "cast",
+          "h": 1,
+          "x": 903,
+          "y": 50
+        },
+        {
+          "s": 1056,
+          "k": "cast",
+          "h": 0,
+          "x": 979,
+          "y": 55
+        },
+        {
+          "s": 1256,
+          "k": "cast",
+          "h": 0,
+          "x": 799,
+          "y": -9
+        },
+        {
+          "s": 1298,
+          "k": "cast",
+          "h": 1,
+          "x": 645,
+          "y": -43
+        },
+        {
+          "s": 1456,
+          "k": "cast",
+          "h": 0,
+          "x": 214,
+          "y": 4
+        }
+      ],
+      "outcome": "victory",
+      "gateHp": 1000,
+      "wavesCleared": 3,
+      "steps": 1521,
+      "ultimatesUsed": 11,
+      "guardAlive": true,
+      "bossDefeated": true
+    }
+  ]
+}

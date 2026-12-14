@@ -291,9 +291,10 @@ function frontReward(ev: FrontEvent, userId: string): MailRewards | null {
   return { resources: { gold: gold }, items: items };
 }
 
-function frontView(ev: FrontEvent, state: KingdomState, now: number): any {
+function frontView(ev: FrontEvent, state: KingdomState, now: number, nk?: nkruntime.Nakama): any {
   const me = ev.members[state.userId] || null;
   const r = frontReward(ev, state.userId);
+  const sea: { doc?: TacticsDoc } = {};
   return {
     id: ev.id, kind: ev.kind, name: ev.name, phase: frontPhase(ev, now),
     prepStartAt: ev.prepStartAt, battleStartAt: ev.battleStartAt, battleEndAt: ev.battleEndAt, travelSec: ev.travelSec,
@@ -301,7 +302,9 @@ function frontView(ev: FrontEvent, state: KingdomState, now: number): any {
     forts: ev.forts.map((f) => {
       const d = fortDefOf(ev, f.id);
       const holder = f.holder ? frontSide(ev, f.holder) : null;
-      return { id: f.id, name: d.name, perMin: d.perMin, capture: d.capture, holder: holder ? holder.name : '', mine: !!me && f.holder === me.side, garrison: f.garrison.reduce((s, g) => s + totalTroops(g.troops), 0), power: f.garrison.length ? f.garrison.reduce((s, g) => s + g.power, 0) : d.guard };
+      const trip = frontTravelSec(nk || null, ev, state, f.id, now, sea);
+      return { id: f.id, name: d.name, perMin: d.perMin, capture: d.capture, holder: holder ? holder.name : '', mine: !!me && f.holder === me.side, garrison: f.garrison.reduce((s, g) => s + totalTroops(g.troops), 0), power: f.garrison.length ? f.garrison.reduce((s, g) => s + g.power, 0) : d.guard,
+        travelSec: trip.sec, route: trip.from ? [trip.from].concat(trip.notes).join(' · ') : '' };
     }),
     me: me ? { side: me.side, contrib: me.contrib, captures: me.captures, sent: me.sent, prep: ev.settled || now >= ev.battleStartAt ? me.prep : ((state as any).frontPrep && (state as any).frontPrep.eventId === ev.id ? (state as any).frontPrep.points : 0) } : null,
     marching: ev.pending.filter((p) => p.ownerId === state.userId).map((p) => ({ fortId: p.fortId, arriveAt: p.arriveAt, troops: totalTroops(p.troops) })),
@@ -312,11 +315,11 @@ function frontView(ev: FrontEvent, state: KingdomState, now: number): any {
     nextWaveAt: ev.npc && !ev.settled ? ev.npc.next : 0, nextWavePower: ev.npc && !ev.settled ? ev.npc.power : 0,
     grandEmperor: grandEmperorOf(ev),
     log: ev.log.slice(-8).reverse(),
-    rules: [
+    rules: (ev.mode === 'naval_armada' ? ['Fleets sail from the harbour that gets them there soonest. A harbour your Guild holds and monsoon winds make the sailing faster, so each harbour shows your own sailing time.'] : []).concat([
       'Send troops to a fort: reinforce one your side holds, or attack it. Held forts score every minute.',
       'Captures pay only against a garrison of at least 30% of your power, once per side per fort every 10 minutes, and twice at most against the same side.',
       ev.revivePercent === 0 ? 'When the battle ends all troops come home. There is no revival in this mode.' : `When the battle ends all troops come home. ${ev.revivePercent || FRONT_REVIVE_PERCENT}% of the wounded can be revived free.`
-    ]
+    ])
   };
 }
 
@@ -345,7 +348,7 @@ function withFront(ctx: nkruntime.Context, nk: nkruntime.Nakama, payload: string
     if (ev.kind === 'fortress' && !ev.mode) writes.push({ collection: EVENTS_COLLECTION, key: frontPointerKey('fortress', Math.max(1, Number(ev.realm) || 1)), userId: SYSTEM_USER_ID, value: { id: ev.id }, permissionRead: 0, permissionWrite: 0 });
     for (const id in c.kingdoms) writes.push(kingdomWrite(c.kingdoms[id]));
     try { nk.storageWrite(writes); } catch (e) { continue; }
-    return respond(state, shallowWith(result, { front: frontView(ev, state, now) }));
+    return respond(state, shallowWith(result, { front: frontView(ev, state, now, nk) }));
   }
   throw new Error('The war front is busy. Try again.');
 }
@@ -408,9 +411,10 @@ const rpcFrontSend: nkruntime.RpcFunction = function (ctx, _logger, nk, payload)
     state.troops.infantry -= troops.infantry; state.troops.ranged -= troops.ranged; state.troops.cavalry -= troops.cavalry;
     ev.seq += 1;
     const power = ev.equalized ? totalTroops(troops) * 30 : huntPower(state, troops); // equalized modes ignore research and heroes
-    ev.pending.push({ ownerId: state.userId, side: m.side, troops: troops, power: power, fortId: fort.id, arriveAt: now + ev.travelSec, seq: ev.seq });
+    const trip = frontTravelSec(nk, ev, state, fort.id, now); // war_modes.ts: Naval Armada sails from the real harbours
+    ev.pending.push({ ownerId: state.userId, side: m.side, troops: troops, power: power, fortId: fort.id, arriveAt: now + trip.sec, seq: ev.seq });
     m.sent += totalTroops(troops);
-    return { sent: { fortId: fort.id, power: power, arriveAt: now + ev.travelSec } };
+    return { sent: { fortId: fort.id, power: power, arriveAt: now + trip.sec, travelSec: trip.sec, from: trip.from, notes: trip.notes } };
   });
 };
 

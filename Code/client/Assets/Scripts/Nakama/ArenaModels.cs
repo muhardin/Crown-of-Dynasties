@@ -91,7 +91,7 @@ namespace CrownOfDynasties.Models
     [Serializable] public class AcStatsResponse { public AcDetectorStats[] detectors; public string enforcement; }
 
     // ---------------------------------------------------------------- 17 PvP planners
-    [Serializable] public class PvpPlanTarget { public string userId; public string name; public string nation; public float x; public float y; public string protection; public int attacksLeft; public string citadelId; public string label; public int level; public int power; public bool gathering; public long departAt; public int members; public int capacity; }
+    [Serializable] public class PvpPlanTarget { public string userId; public string name; public string nation; public float x; public float y; public string protection; public int attacksLeft; public string citadelId; public string label; public int level; public int power; public bool gathering; public long departAt; public int members; public int capacity; public TerrainInfo terrain; }
     [Serializable] public class PvpPlanPrediction { public bool victory; public int power; public int defense; public float ratio; public int woundPercent; public int woundedTotal; public int lootUpTo; public string confidence; }
     [Serializable] public class PvpPlanIntel { public string status; public bool fresh; public string[] flags; public string confidence; public string reportId; public long at; public long age; public string note; }
 

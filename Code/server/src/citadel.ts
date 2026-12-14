@@ -337,6 +337,10 @@ const rpcRallyStart: nkruntime.RpcFunction = function (ctx, _logger, nk, payload
     addSystemChat(g, `${me.name} opened a rally on ${def.label} (Lv.${def.level}). Departure at ${new Date((now + wait) * 1000).toISOString().slice(11, 16)} UTC. Join from the Citadel tab.`, now);
     const auto = autoJoinRally(nk, g, r, state, now); // package 41
     g.citadel = { rally: r, history: c.history || [], seq: seq };
+    for (let i = 0; i < g.members.length; i++) { // package 50: Guildmates hear about it with the game closed
+      const uid = g.members[i].userId;
+      if (uid !== me.userId && !r.participants.some((p) => p.userId === uid)) pushNotifySafe(nk, _logger, ctx.env, uid, 'guild', 'rally', { name: me.name, target: `${def.label} (Lv.${def.level})`, min: Math.max(1, Math.round(wait / 60)) }, now);
+    }
     return { kingdoms: auto, result: { started: r.id, autoJoined: auto.length } };
   });
 };

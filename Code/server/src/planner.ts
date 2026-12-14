@@ -85,7 +85,8 @@ function explainLines(f: HuntFactors, r: HuntResult): string[] {
   lines.push(r.victory
     ? `Ratio 1.00 or more wins. A win wounds 30% divided by the ratio, between 5% and 30% of each type: ${f.woundPercent}% here, ${totalTroops(r.wounded)} troops.`
     : `Below 1.00 loses. A loss wounds 60% of each troop type: ${totalTroops(r.wounded)} troops.`);
-  lines.push('Monsters have no troop-type weakness: only total power counts. Cavalry gives the most power per troop (35).');
+  if (f.terrain) lines.push(`Terrain: ${terrainNote(f.terrain, f.heroId)}.`);
+  lines.push(f.terrain ? 'Monsters have no troop-type weakness: only total power counts, after terrain.' : 'Monsters have no troop-type weakness: only total power counts. Cavalry gives the most power per troop (35).');
   return lines;
 }
 
@@ -238,7 +239,7 @@ const rpcBattlePlan: nkruntime.RpcFunction = function (ctx, _logger, nk, payload
   const mix = applyMix(state, wanted);
   const s = effectiveTile(def, (readTileStates(nk, [def.id], realmOfState(state))[def.id] || { doc: undefined }).doc, now);
   const alive = s.remaining > 0 || !!s.occupant;
-  const cond = huntConditions(state);
+  const cond = withTerrain(huntConditions(state), terrainAt(def)); // the fight's terrain (terrain.ts)
   const r = simulateHunt(cond, def.level, def.label, mix.applied);
   return respond(state, {
     plan: {
@@ -270,7 +271,8 @@ function conditionsOf(f: HuntFactors): HuntConditions {
   return {
     heroId: f.heroId, heroName: f.heroName, heroLevel: f.heroLevel, heroPercent: f.heroPercent, gearPercent: f.gearPercent,
     heroTypePercents: f.heroTypePercents, tiers: f.tiers, researchPercent: f.researchPercent, talentPercent: f.talentPercent, supportPercent: f.supportPercent,
-    huntPercent: f.huntPercent, lootPercent: f.lootPercent, medicPercent: f.medicPercent
+    huntPercent: f.huntPercent, lootPercent: f.lootPercent, medicPercent: f.medicPercent,
+    terrain: f.terrain, terrainPercents: f.terrainPercents
   };
 }
 

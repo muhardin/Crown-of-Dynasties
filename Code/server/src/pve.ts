@@ -25,7 +25,11 @@ const BEAST_HATCH_COST = { food: 20000, gold: 10000 };
 const BEAST_FEED_FOOD = 5000;
 const BEAST_FEED_EXP = 100;
 const BEAST_MAX_LEVEL = 10;
-const BEAST_PERCENT_PER_LEVEL = 2;
+// Bonus per beast level, by effect (balance pass, 2026-12-14). Bonuses that reach every troop or every
+// research are worth more than ones for a single troop type or for defense only, so they grow more
+// slowly: a grown attack or research beast (+10%) matches one held Shrine of Wisdom and twice the Shrine
+// of Valor; garrison defense and Cavalry-only beasts keep +20%.
+const BEAST_PERCENT_PER_LEVEL: { [effect: string]: number } = { attack: 1, research: 1, defense: 2, cavalry: 2 };
 
 interface BeastState { id: string; level: number; exp: number; hatchedAt: number }
 
@@ -41,7 +45,7 @@ function beastExpToNext(level: number): number {
 function beastPercent(state: KingdomState, effect: string): number {
   const b = beastOf(state);
   const d = b ? BEASTS.filter((x) => x.id === b.id)[0] : null;
-  return d && d.effect === effect ? BEAST_PERCENT_PER_LEVEL * b!.level : 0;
+  return d && d.effect === effect ? BEAST_PERCENT_PER_LEVEL[effect] * b!.level : 0;
 }
 
 function beastView(state: KingdomState): any {
@@ -53,7 +57,7 @@ function beastView(state: KingdomState): any {
     beasts: BEASTS.filter((d) => nationsOn((state as any).expansionFlags).indexOf(d.nation) >= 0).map((d) => ({ id: d.id, nation: d.nation, name: d.name, skill: d.skill, effectText: d.effectText, yours: d.nation === state.nation })),
     mine: b ? (() => {
       const d = BEASTS.filter((x) => x.id === b.id)[0];
-      return { id: b.id, name: d.name, skill: d.skill, level: b.level, exp: b.exp, expToNext: b.level < BEAST_MAX_LEVEL ? beastExpToNext(b.level) : 0, maxLevel: BEAST_MAX_LEVEL, effect: `+${BEAST_PERCENT_PER_LEVEL * b.level}% ${d.effectText}` };
+      return { id: b.id, name: d.name, skill: d.skill, level: b.level, exp: b.exp, expToNext: b.level < BEAST_MAX_LEVEL ? beastExpToNext(b.level) : 0, maxLevel: BEAST_MAX_LEVEL, percentPerLevel: BEAST_PERCENT_PER_LEVEL[d.effect], effect: `+${BEAST_PERCENT_PER_LEVEL[d.effect] * b.level}% ${d.effectText}` };
     })() : null
   };
 }
@@ -95,9 +99,13 @@ const rpcBeast: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): st
 const TRIAL_FLOORS = 100;
 const TRIAL_ATTEMPTS_PER_DAY = 10;
 const TRIAL_COMPASS_FLOORS = [5, 25, 45, 65, 85];
+const TRIAL_GROWTH = 1.057;
 
 function trialEnemyPower(floor: number): number {
-  return Math.round(3000 * Math.pow(1.06, floor - 1)); // approved 2026-12-12
+  // Floor 1 approved 2026-12-12. Growth 6% -> 5.7% (2026-12-14): at 6% the strongest fully upgraded
+  // team stopped at floor 96 and needed an attack Guardian Beast, which only three Nations have, to go
+  // further. At 5.7% that team just clears floor 100 with no beast; a new Lv.1 Legendary still stops near 25.
+  return Math.round(3000 * Math.pow(TRIAL_GROWTH, floor - 1));
 }
 
 // The hero team: the three strongest heroes, at 10x their Might (no troops are risked).

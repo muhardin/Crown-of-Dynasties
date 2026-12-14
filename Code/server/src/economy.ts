@@ -297,6 +297,7 @@ function shopView(ctx: nkruntime.Context, nk: nkruntime.Nakama, state: KingdomSt
     monthly: monthlyView(state, now),
     vipDiscount: vipPerksOf(state).shopDiscount,
     ab: abExpose(nk, state), // package 32: offer A/B variants (exposure counted once per player)
+    web: webShopView(nk, state), // package 51: Top-up ID and web orders to add
     testStore: !!ctx.env && ctx.env['COD_DEV_TOOLS'] === 'true'
   };
 }

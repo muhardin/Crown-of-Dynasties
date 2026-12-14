@@ -6,8 +6,8 @@
 //     device, and creating a new code replaces the old one, so a used or leaked code can be retired.
 //   * Notification settings: categories on/off, quiet hours in the player's local time, and
 //     notify_due, which lists the timer notifications the player would get, each moved to the end of
-//     quiet hours when it would land inside them. A push sender (or the phone's local notifications)
-//     schedules from this list.
+//     quiet hours when it would land inside them. The phone's local notifications
+//     schedule from this list; push.ts (package 50) uses the same settings for what other players do.
 
 const RECOVERY_PREFIX = 'cod-recovery-';
 const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I
@@ -155,6 +155,7 @@ const rpcNotifySet: nkruntime.RpcFunction = function (ctx, _logger, nk, payload)
   if (typeof req.attacksDuringQuiet === 'boolean') n.attacksDuringQuiet = req.attacksDuringQuiet;
   (state as any).notify = { enabled: n.enabled, categories: n.categories, quietStart: n.quietStart, quietEnd: n.quietEnd, tzOffsetMin: n.tzOffsetMin, attacksDuringQuiet: n.attacksDuringQuiet };
   saveKingdom(nk, ctx.userId as string, state);
+  pushSyncPrefs(nk, state); // package 50: push notices follow the same settings
   return respond(state, { notify: notifyView(state), due: notifyDue(state, nowSeconds()) });
 };
 

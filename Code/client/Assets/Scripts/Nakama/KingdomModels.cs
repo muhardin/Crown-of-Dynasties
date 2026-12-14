@@ -151,6 +151,25 @@ namespace CrownOfDynasties.Models
         public HuntLoot loot;
         public bool forgeTokenGuaranteed;
         public int forgeTokenChance;
+        public TerrainInfo terrain;
+    }
+
+    // Terrain where a battle is fought. Percent changes to each troop type's strength (e.g. forest: infantry +10, cavalry -10).
+    [Serializable]
+    public class TerrainInfo
+    {
+        public string id;
+        public string name;
+        public int infantry;
+        public int ranged;
+        public int cavalry;
+        public string note;
+
+        public string Summary()
+        {
+            string Pct(int v) => v > 0 ? "+" + v + "%" : v + "%";
+            return $"{name}: Infantry {Pct(infantry)}, Ranged {Pct(ranged)}, Cavalry {Pct(cavalry)}";
+        }
     }
 
     [Serializable] public class HealingJob { public MarchTroops troops; public long startAt; public long finishAt; public bool Active => finishAt > 0; }

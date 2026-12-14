@@ -39,19 +39,19 @@ async function newPlayer(tag, nation, full = true) {
   return token;
 }
 
+const autoReport = async (t, opts = {}) => (await callRpc(t, 'dev_battle_autoplay', opts)).report;
 const modes = async (t) => (await callRpc(t, 'siege_modes', {})).modes;
 const quick = async (t) => (await callRpc(t, 'quick_play', {})).quick;
 const res = async (t) => (await callRpc(t, 'get_kingdom', {})).kingdom.resources;
 
 async function winDaily(token, extra = {}) {
   const start = await callRpc(token, 'daily_siege_start', {});
+  const report = await autoReport(token); // a real battle record: the server replays it
+  assert.equal(report.outcome, 'victory', 'the tower-building test bot wins the Daily');
   await sleep(start.config.minDurationSec * 1000 + 800);
   const requestId = rid();
-  const result = await callRpc(token, 'daily_siege_finish', {
-    requestId, sessionId: start.session.sessionId, outcome: 'victory', gateHp: Math.floor(start.config.gateMaxHp * 0.8),
-    wavesCleared: start.config.waves.length, bossDefeated: true, guardAlive: true, ...extra,
-  });
-  return { start, result, requestId };
+  const result = await callRpc(token, 'daily_siege_finish', { ...report, requestId, sessionId: start.session.sessionId, ...extra });
+  return { start, result, requestId, report };
 }
 
 function variant(id, bosses = 1) {
@@ -119,9 +119,8 @@ async function main() {
   assert.equal(s1.rewardAvailable, true);
   const after = await res(A);
   for (const k of ['food', 'timber', 'stone', 'gold']) assert.ok(after[k] >= before[k], `starting a Daily costs no ${k}`);
-  await expectRpcError(A, 'daily_siege_finish', {
-    requestId: rid(), sessionId: s1.session.sessionId, outcome: 'victory', gateHp: 500, wavesCleared: s1.config.waves.length, bossDefeated: true,
-  }, /too early/);
+  const early = await autoReport(A);
+  await expectRpcError(A, 'daily_siege_finish', { ...early, requestId: rid(), sessionId: s1.session.sessionId }, /too early/);
   const lost = await callRpc(A, 'daily_siege_finish', { requestId: rid(), sessionId: s1.session.sessionId, outcome: 'defeat', gateHp: 0, wavesCleared: 1 });
   assert.equal(lost.victory, false);
   assert.equal(lost.reward, null);
@@ -163,16 +162,21 @@ async function main() {
   assert.equal(e1.config.waves.length, 25);
   assert.ok(e1.config.waves[24].spawns[0].hp > e1.config.waves[0].spawns[0].hp, 'waves grow stronger');
   assert.equal(e1.config.waves.filter((w) => w.spawns.some((s) => s.isBoss)).length, 5, 'a Warlord every fifth wave');
-  await expectRpcError(A, 'endless_siege_finish', { requestId: rid(), sessionId: e1.session.sessionId, outcome: 'defeat', gateHp: 0, wavesCleared: 6 }, /too early/);
+  const six = await autoReport(A, { untilWaves: 6 });
+  assert.ok(six.wavesCleared >= 6, 'the test bot holds six waves');
+  await expectRpcError(A, 'endless_siege_finish', { ...six, requestId: rid(), sessionId: e1.session.sessionId, outcome: 'defeat' }, /too early/);
+  const one = await autoReport(A, { untilWaves: 1 });
+  // Score = waves the server's replay cleared: claiming more than the record shows does not count.
   await sleep(1300);
-  const er1 = await callRpc(A, 'endless_siege_finish', { requestId: rid(), sessionId: e1.session.sessionId, outcome: 'defeat', gateHp: 0, wavesCleared: 1 });
-  assert.equal(er1.waves, 1);
+  const er1 = await callRpc(A, 'endless_siege_finish', { ...one, requestId: rid(), sessionId: e1.session.sessionId, outcome: 'defeat', gateHp: 0, wavesCleared: 9 });
+  assert.equal(er1.waves, 1, 'an endless score is the waves the server replay cleared, not the claimed 9');
   assert.equal(er1.newBest, true);
   assert.ok(er1.yourRank >= 1);
 
   const e2 = await callRpc(B, 'endless_siege_start', {});
+  const two = await autoReport(B, { untilWaves: 2 });
   await sleep(7600);
-  const er2 = await callRpc(B, 'endless_siege_finish', { requestId: rid(), sessionId: e2.session.sessionId, outcome: 'defeat', gateHp: 0, wavesCleared: 2 });
+  const er2 = await callRpc(B, 'endless_siege_finish', { ...two, requestId: rid(), sessionId: e2.session.sessionId, outcome: 'defeat', gateHp: 0, wavesCleared: 2 });
   assert.equal(er2.best, 2);
   const e3 = await callRpc(A, 'endless_siege_start', {});
   assert.equal(e3.best, 1);

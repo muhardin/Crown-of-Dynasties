@@ -757,6 +757,685 @@ var SIEGE_STAGES = [
     }
 ];
 // The research tree is RESEARCH_TREE in progression.ts (package 22).
+// Server copy of the client's battle simulation (client: Assets/Scripts/Core/BattleSimulation.cs).
+// Dynasty Siege results are checked by replaying the player's recorded actions (hero positions,
+// Start, towers, Ultimates and the step each happened on) with the session's seed.
+//
+// The C# code runs in single-precision floats with .NET's System.Random, so this copy rounds every
+// float result to 32 bits (fround) and uses the same random number generator. Keep the two files
+// in step: any rule change in BattleSimulation.cs must be made here too.
+// Phones may fuse some float operations, so a replay can drift a little from the phone's battle.
+// validateSiegeReplay (ftue.ts) allows for that with a small tolerance.
+var SIM_F32 = new Float32Array(1);
+var simFround = typeof Math.fround === 'function'
+    ? Math.fround
+    : function (x) { SIM_F32[0] = x; return SIM_F32[0]; };
+var f32 = simFround;
+var SIM_FIXED_STEP = f32(0.05);
+var SIM_GATE_REACH_X = f32(0.6);
+var SIM_ALLY_REACH = f32(0.8);
+var SIM_REPOSITION_LOCK = f32(1);
+var SIM_EPSILON = f32(0.00001);
+var SIM_F_01 = f32(0.1);
+var SIM_F_03 = f32(0.3);
+var SIM_F_06 = f32(0.6);
+var SIM_F_0001 = f32(0.0001);
+var SIM_MAX_FLOAT = 3.4028234663852886e38;
+var SIM_MAX_INPUTS = 4000;
+// .NET Framework / Mono System.Random(int seed): Knuth's subtractive generator.
+var NetRandom = /** @class */ (function () {
+    function NetRandom(seed) {
+        this.seedArray = [];
+        this.inext = 0;
+        this.inextp = 21;
+        var MBIG = 2147483647, MSEED = 161803398;
+        seed = seed | 0;
+        var subtraction = seed === -2147483648 ? 2147483647 : Math.abs(seed);
+        var mj = (MSEED - subtraction) | 0; // C# int arithmetic wraps around: keep every step in 32 bits
+        for (var i = 0; i < 56; i++)
+            this.seedArray.push(0);
+        this.seedArray[55] = mj;
+        var mk = 1;
+        for (var i = 1; i < 55; i++) {
+            var ii = (21 * i) % 55;
+            this.seedArray[ii] = mk;
+            mk = (mj - mk) | 0;
+            if (mk < 0)
+                mk = (mk + MBIG) | 0;
+            mj = this.seedArray[ii];
+        }
+        for (var k = 1; k < 5; k++) {
+            for (var i = 1; i < 56; i++) {
+                this.seedArray[i] = (this.seedArray[i] - this.seedArray[1 + (i + 30) % 55]) | 0;
+                if (this.seedArray[i] < 0)
+                    this.seedArray[i] = (this.seedArray[i] + MBIG) | 0;
+            }
+        }
+    }
+    NetRandom.prototype.internalSample = function () {
+        var MBIG = 2147483647;
+        var a = this.inext, b = this.inextp;
+        if (++a >= 56)
+            a = 1;
+        if (++b >= 56)
+            b = 1;
+        var ret = (this.seedArray[a] - this.seedArray[b]) | 0;
+        if (ret === MBIG)
+            ret--;
+        if (ret < 0)
+            ret = (ret + MBIG) | 0;
+        this.seedArray[a] = ret;
+        this.inext = a;
+        this.inextp = b;
+        return ret;
+    };
+    NetRandom.prototype.nextDouble = function () { return this.internalSample() * (1.0 / 2147483647); };
+    NetRandom.prototype.next = function (maxValue) { return Math.floor(this.nextDouble() * maxValue); };
+    return NetRandom;
+}());
+function sv(x, y) { return { x: f32(x), y: f32(y) }; }
+function svSub(a, b) { return { x: f32(a.x - b.x), y: f32(a.y - b.y) }; }
+function svAdd(a, b) { return { x: f32(a.x + b.x), y: f32(a.y + b.y) }; }
+function svMul(a, k) { return { x: f32(a.x * k), y: f32(a.y * k) }; }
+function svSqr(a) { return f32(f32(a.x * a.x) + f32(a.y * a.y)); }
+function svMag(a) { return f32(Math.sqrt(svSqr(a))); }
+function svNorm(a) { var m = svMag(a); return m > SIM_EPSILON ? { x: f32(a.x / m), y: f32(a.y / m) } : { x: 0, y: 0 }; }
+function svDot(a, b) { return f32(f32(a.x * b.x) + f32(a.y * b.y)); }
+// The client reads the config with JsonUtility: float fields become 32-bit floats, int fields ints.
+function simConfigOf(c) {
+    var num = function (v) { return f32(Number(v) || 0); };
+    var int = function (v) { var n = Number(v) || 0; return n < 0 ? Math.ceil(n) : Math.floor(n); };
+    var ultOf = function (u) { return ({
+        shape: String((u || {}).shape || ''), damageMultiplier: num((u || {}).damageMultiplier), radius: num((u || {}).radius), length: num((u || {}).length),
+        castRange: num((u || {}).castRange), cooldownSec: num((u || {}).cooldownSec), initialChargeSec: num((u || {}).initialChargeSec),
+        stunSec: num((u || {}).stunSec), attackBuffPercent: num((u || {}).attackBuffPercent), buffSec: num((u || {}).buffSec)
+    }); };
+    return {
+        winCondition: String(c.winCondition || ''), gateMaxHp: num(c.gateMaxHp), laneLength: num(c.laneLength), timeLimitSec: num(c.timeLimitSec),
+        points: (c.defensePoints || []).map(function (p) { return ({ id: String(p.id), x: num(p.x), y: num(p.y) }); }),
+        heroes: (c.heroes || []).map(function (h) { return ({ heroId: String(h.heroId), attack: num(h.attack), attackSpeed: num(h.attackSpeed), range: num(h.range), ultimate: ultOf(h.ultimate) }); }),
+        allies: (c.allies || []).map(function (a) { return ({ name: String(a.name || ''), hp: num(a.hp), x: num(a.x), y: num(a.y), required: !!a.required, attack: num(a.attack), blockRadius: num(a.blockRadius) }); }),
+        waves: (c.waves || []).map(function (w) { return ({
+            startAtSec: num(w.startAtSec), spawnIntervalSec: num(w.spawnIntervalSec),
+            spawns: (w.spawns || []).map(function (s) { return ({ count: int(s.count), hp: num(s.hp), speed: num(s.speed), damage: num(s.damage), targetsAllies: !!s.targetsAllies, isBoss: !!s.isBoss, gold: int(s.gold) }); })
+        }); }),
+        paths: (c.paths || []).map(function (p) { return (p.points || []).map(function (q) { return sv(Number(q.x) || 0, Number(q.y) || 0); }); }),
+        towers: (c.towers || []).map(function (t) { return ({ id: String(t.id), cost: (t.cost || []).map(int), damage: (t.damage || []).map(num), attackSpeed: num(t.attackSpeed), range: num(t.range), splash: num(t.splash) }); }),
+        startGold: int(c.startGold), goldPerSec: num(c.goldPerSec)
+    };
+}
+var SiegeSim = /** @class */ (function () {
+    function SiegeSim(config, seed) {
+        var _this = this;
+        this.heroes = [];
+        this.enemies = [];
+        this.allies = [];
+        this.towers = [];
+        this.queue = [];
+        this.inputs = [];
+        this.gold = 0;
+        this.goldCarry = 0;
+        this.time = 0;
+        this.gateHp = 0;
+        this.started = false;
+        this.outcome = 'in_progress';
+        this.defeatReason = '';
+        this.ultimatesUsed = 0;
+        this.buffTimer = 0;
+        this.buffPercent = 0;
+        this.steps = 0;
+        this.nextId = 0;
+        this.cfg = simConfigOf(config);
+        this.rng = new NetRandom(seed);
+        this.gateHp = this.cfg.gateMaxHp;
+        this.gold = Math.max(0, this.cfg.startGold);
+        var pts = this.cfg.points;
+        this.cfg.heroes.forEach(function (def, i) {
+            var p = pts[Math.min(i, pts.length - 1)];
+            _this.heroes.push({ def: def, pointId: p.id, pos: { x: p.x, y: p.y }, attackCooldown: 0, charge: def.ultimate.initialChargeSec, lock: 0 });
+        });
+        this.cfg.allies.forEach(function (a) { return _this.allies.push({ def: a, pos: { x: a.x, y: a.y }, hp: a.hp, attackCooldown: f32(0.5) }); });
+        var seq = 0;
+        this.cfg.waves.forEach(function (w, wi) {
+            var t = w.startAtSec;
+            w.spawns.forEach(function (s) {
+                for (var n = 0; n < s.count; n++) {
+                    _this.queue.push({ at: t, wave: wi, def: s, seq: seq++ });
+                    t = f32(t + w.spawnIntervalSec);
+                }
+            });
+        });
+        this.queue.sort(function (a, b) { return (a.at - b.at) || (a.seq - b.seq); }); // the client sorts the same way (stable on ties)
+    }
+    Object.defineProperty(SiegeSim.prototype, "attackMult", {
+        get: function () { return this.buffTimer > 0 ? f32(1 + f32(this.buffPercent / 100)) : 1; },
+        enumerable: false,
+        configurable: true
+    });
+    SiegeSim.prototype.point = function (id) { return this.cfg.points.filter(function (p) { return p.id === id; })[0] || null; };
+    SiegeSim.prototype.occupied = function (id, except) {
+        if (except === void 0) { except = -1; }
+        for (var i = 0; i < this.heroes.length; i++)
+            if (i !== except && this.heroes[i].pointId === id)
+                return true;
+        return false;
+    };
+    SiegeSim.prototype.towerAt = function (id) { return this.towers.filter(function (t) { return t.pointId === id; })[0] || null; };
+    SiegeSim.prototype.placeHero = function (h, pointId) {
+        if (this.outcome !== 'in_progress' || h < 0 || h >= this.heroes.length)
+            return false;
+        var p = this.point(pointId);
+        if (!p || this.occupied(pointId, h) || this.towerAt(pointId))
+            return false;
+        var hero = this.heroes[h];
+        this.inputs.push({ s: this.steps, k: 'place', h: h, p: pointId });
+        if (hero.pointId === pointId)
+            return true;
+        hero.pointId = pointId;
+        hero.pos = { x: p.x, y: p.y };
+        if (this.started)
+            hero.lock = SIM_REPOSITION_LOCK;
+        return true;
+    };
+    SiegeSim.prototype.start = function () {
+        if (!this.started)
+            this.inputs.push({ s: this.steps, k: 'start' });
+        this.started = true;
+    };
+    SiegeSim.prototype.buildTower = function (pointId, towerId) {
+        if (this.outcome !== 'in_progress')
+            return false;
+        var def = this.cfg.towers.filter(function (t) { return t.id === towerId; })[0];
+        if (!def || !def.cost.length)
+            return false;
+        var p = this.point(pointId);
+        if (!p || this.occupied(pointId) || this.towerAt(pointId) || this.gold < def.cost[0])
+            return false;
+        this.gold -= def.cost[0];
+        this.towers.push({ def: def, pointId: pointId, pos: { x: p.x, y: p.y }, level: 1, cooldown: SIM_F_03 });
+        this.inputs.push({ s: this.steps, k: 'build', p: pointId, t: towerId });
+        return true;
+    };
+    SiegeSim.prototype.nextCost = function (t) { return t.level < t.def.cost.length && t.level < t.def.damage.length ? t.def.cost[t.level] : -1; };
+    SiegeSim.prototype.towerDamage = function (t) { return t.def.damage[Math.min(Math.max(t.level - 1, 0), t.def.damage.length - 1)]; };
+    SiegeSim.prototype.upgradeTower = function (pointId) {
+        if (this.outcome !== 'in_progress')
+            return false;
+        var t = this.towerAt(pointId);
+        if (!t)
+            return false;
+        var cost = this.nextCost(t);
+        if (cost < 0 || this.gold < cost)
+            return false;
+        this.gold -= cost;
+        t.level++;
+        this.inputs.push({ s: this.steps, k: 'upgrade', p: pointId });
+        return true;
+    };
+    SiegeSim.prototype.clampCast = function (h, target) {
+        var hero = this.heroes[h];
+        var off = svSub(target, hero.pos);
+        var max = hero.def.ultimate.castRange;
+        if (svMag(off) > max)
+            off = svMul(svNorm(off), max);
+        return svAdd(hero.pos, off);
+    };
+    SiegeSim.inArea = function (from, target, u, p) {
+        if (u.shape === 'line') {
+            var dir = svSub(target, from);
+            if (svSqr(dir) < SIM_F_0001)
+                dir = { x: 1, y: 0 };
+            dir = svNorm(dir);
+            var rel = svSub(p, from);
+            var along = svDot(rel, dir);
+            if (along < 0 || along > u.length)
+                return false;
+            return Math.abs(f32(f32(rel.x * dir.y) - f32(rel.y * dir.x))) <= u.radius;
+        }
+        return svSqr(svSub(p, target)) <= f32(u.radius * u.radius);
+    };
+    // qx, qy: the aim point in hundredths of a unit, exactly as the client records it.
+    SiegeSim.prototype.castUltimate = function (h, qx, qy) {
+        if (!this.started || this.outcome !== 'in_progress' || h < 0 || h >= this.heroes.length)
+            return false;
+        var hero = this.heroes[h];
+        if (hero.charge > 0)
+            return false;
+        qx = Math.round(qx);
+        qy = Math.round(qy);
+        this.inputs.push({ s: this.steps, k: 'cast', h: h, x: qx, y: qy });
+        var u = hero.def.ultimate;
+        var target = this.clampCast(h, { x: f32(qx / 100), y: f32(qy / 100) });
+        var dmg = f32(f32(hero.def.attack * u.damageMultiplier) * this.attackMult);
+        for (var _i = 0, _a = this.enemies; _i < _a.length; _i++) {
+            var e = _a[_i];
+            if (e.hp <= 0 || !SiegeSim.inArea(hero.pos, target, u, e.pos))
+                continue;
+            this.damage(e, dmg);
+            if (u.stunSec > 0)
+                e.stun = Math.max(e.stun, u.stunSec);
+        }
+        if (u.attackBuffPercent > 0) {
+            this.buffPercent = u.attackBuffPercent;
+            this.buffTimer = u.buffSec;
+        }
+        hero.charge = u.cooldownSec;
+        this.ultimatesUsed++;
+        this.checkOutcome();
+        return true;
+    };
+    SiegeSim.prototype.damage = function (e, amount) {
+        if (e.hp <= 0 || amount <= 0)
+            return;
+        e.hp = f32(e.hp - amount);
+        if (e.hp <= 0 && !e.rewarded) {
+            e.rewarded = true;
+            this.gold += e.def.gold;
+        }
+    };
+    SiegeSim.prototype.step = function () {
+        var dt = SIM_FIXED_STEP;
+        var cfg = this.cfg;
+        this.steps++;
+        this.time = f32(this.time + dt);
+        if (this.buffTimer > 0)
+            this.buffTimer = f32(this.buffTimer - dt);
+        if (cfg.goldPerSec > 0) {
+            this.goldCarry = f32(this.goldCarry + f32(cfg.goldPerSec * dt));
+            var whole = Math.floor(this.goldCarry);
+            if (whole > 0) {
+                this.gold += whole;
+                this.goldCarry = f32(this.goldCarry - whole);
+            }
+        }
+        while (this.queue.length && this.queue[0].at <= this.time) {
+            var slot = this.queue.shift();
+            if (cfg.paths.length) {
+                var path = slot.def.isBoss ? Math.floor(cfg.paths.length / 2) : this.rng.next(cfg.paths.length);
+                var first = cfg.paths[path][0];
+                var offset = { x: 0, y: f32(this.rng.nextDouble() * 0.5 - 0.25) };
+                this.enemies.push({ id: this.nextId++, def: slot.def, wave: slot.wave, pos: svAdd(first, offset), hp: slot.def.hp, stun: 0, path: path, waypoint: 1, offset: offset, rewarded: false });
+                continue;
+            }
+            var laneY = slot.def.isBoss ? 0 : f32(this.rng.nextDouble() * 5.0 - 2.5);
+            this.enemies.push({ id: this.nextId++, def: slot.def, wave: slot.wave, pos: { x: cfg.laneLength, y: laneY }, hp: slot.def.hp, stun: 0, path: -1, waypoint: 0, offset: { x: 0, y: 0 }, rewarded: false });
+        }
+        for (var _i = 0, _a = this.enemies; _i < _a.length; _i++) {
+            var e = _a[_i];
+            if (e.hp <= 0)
+                continue;
+            if (e.stun > 0) {
+                e.stun = f32(e.stun - dt);
+                continue;
+            }
+            var ally = e.def.targetsAllies ? this.nearestAlly(e.pos) : null;
+            if (ally) {
+                var to = svSub(ally.pos, e.pos);
+                var mag = svMag(to);
+                if (mag <= SIM_ALLY_REACH)
+                    ally.hp = f32(ally.hp - f32(e.def.damage * dt));
+                else
+                    e.pos = svAdd(e.pos, svMul(svNorm(to), Math.min(f32(e.def.speed * dt), mag)));
+                continue;
+            }
+            var blocker = this.blockingAlly(e.pos);
+            if (blocker) {
+                blocker.hp = f32(blocker.hp - f32(e.def.damage * dt));
+                continue;
+            }
+            if (e.path >= 0) {
+                var pts = cfg.paths[e.path];
+                if (e.waypoint < pts.length) {
+                    var last = e.waypoint === pts.length - 1;
+                    var goal = last ? { x: pts[e.waypoint].x, y: pts[e.waypoint].y } : svAdd(pts[e.waypoint], e.offset);
+                    var to = svSub(goal, e.pos);
+                    var stepLen = f32(e.def.speed * dt);
+                    if (svMag(to) <= stepLen) {
+                        e.pos = goal;
+                        e.waypoint++;
+                    }
+                    else
+                        e.pos = svAdd(e.pos, svMul(svNorm(to), stepLen));
+                }
+                else if (cfg.gateMaxHp > 0) {
+                    this.gateHp = Math.max(0, f32(this.gateHp - f32(e.def.damage * dt)));
+                }
+                continue;
+            }
+            if (e.pos.x > SIM_GATE_REACH_X)
+                e.pos = { x: Math.max(SIM_GATE_REACH_X, f32(e.pos.x - f32(e.def.speed * dt))), y: e.pos.y };
+            else if (cfg.gateMaxHp > 0)
+                this.gateHp = Math.max(0, f32(this.gateHp - f32(e.def.damage * dt)));
+        }
+        for (var _b = 0, _c = this.allies; _b < _c.length; _b++) {
+            var a = _c[_b];
+            if (a.hp <= 0 || a.def.attack <= 0)
+                continue;
+            if (a.attackCooldown > 0)
+                a.attackCooldown = f32(a.attackCooldown - dt);
+            var foe = null;
+            var r = f32(a.def.blockRadius + SIM_F_03);
+            var best = f32(r * r);
+            for (var _d = 0, _e = this.enemies; _d < _e.length; _d++) {
+                var e = _e[_d];
+                if (e.hp <= 0)
+                    continue;
+                var d = svSqr(svSub(e.pos, a.pos));
+                if (d <= best) {
+                    best = d;
+                    foe = e;
+                }
+            }
+            if (!foe || a.attackCooldown > 0)
+                continue;
+            this.damage(foe, a.def.attack);
+            a.attackCooldown = 1;
+        }
+        for (var _f = 0, _g = this.towers; _f < _g.length; _f++) {
+            var t = _g[_f];
+            if (t.cooldown > 0)
+                t.cooldown = f32(t.cooldown - dt);
+            if (t.cooldown > 0)
+                continue;
+            var target = null;
+            var bestX = SIM_MAX_FLOAT;
+            var rangeSq = f32(t.def.range * t.def.range);
+            for (var _h = 0, _j = this.enemies; _h < _j.length; _h++) {
+                var e = _j[_h];
+                if (e.hp <= 0 || svSqr(svSub(e.pos, t.pos)) > rangeSq)
+                    continue;
+                if (e.pos.x < bestX) {
+                    bestX = e.pos.x;
+                    target = e;
+                }
+            }
+            if (!target)
+                continue;
+            var dmg = f32(this.towerDamage(t) * this.attackMult);
+            var at = target.pos;
+            this.damage(target, dmg);
+            if (t.def.splash > 0) {
+                var r2 = f32(t.def.splash * t.def.splash);
+                for (var _k = 0, _l = this.enemies; _k < _l.length; _k++) {
+                    var e = _l[_k];
+                    if (e !== target && e.hp > 0 && svSqr(svSub(e.pos, at)) <= r2)
+                        this.damage(e, f32(dmg * SIM_F_06));
+                }
+            }
+            t.cooldown = f32(1 / Math.max(SIM_F_01, t.def.attackSpeed));
+        }
+        var mult = this.attackMult;
+        for (var _m = 0, _o = this.heroes; _m < _o.length; _m++) {
+            var h = _o[_m];
+            if (h.charge > 0)
+                h.charge = Math.max(0, f32(h.charge - dt));
+            if (h.lock > 0) {
+                h.lock = f32(h.lock - dt);
+                continue;
+            }
+            h.attackCooldown = f32(h.attackCooldown - dt);
+            if (h.attackCooldown > 0)
+                continue;
+            var target = null;
+            var bestX = SIM_MAX_FLOAT;
+            var rangeSq = f32(h.def.range * h.def.range);
+            for (var _p = 0, _q = this.enemies; _p < _q.length; _p++) {
+                var e = _q[_p];
+                if (e.hp <= 0 || svSqr(svSub(e.pos, h.pos)) > rangeSq)
+                    continue;
+                if (e.pos.x < bestX) {
+                    bestX = e.pos.x;
+                    target = e;
+                }
+            }
+            if (!target)
+                continue;
+            this.damage(target, f32(h.def.attack * mult));
+            h.attackCooldown = f32(1 / Math.max(SIM_F_01, h.def.attackSpeed));
+        }
+        this.checkOutcome();
+    };
+    SiegeSim.prototype.blockingAlly = function (at) {
+        for (var _i = 0, _a = this.allies; _i < _a.length; _i++) {
+            var a = _a[_i];
+            if (a.hp <= 0 || a.def.blockRadius <= 0)
+                continue;
+            if (svSqr(svSub(a.pos, at)) <= f32(a.def.blockRadius * a.def.blockRadius))
+                return a;
+        }
+        return null;
+    };
+    SiegeSim.prototype.nearestAlly = function (from) {
+        var best = null;
+        var bestD = SIM_MAX_FLOAT;
+        for (var _i = 0, _a = this.allies; _i < _a.length; _i++) {
+            var a = _a[_i];
+            if (a.hp <= 0)
+                continue;
+            var d = svSqr(svSub(a.pos, from));
+            if (d < bestD) {
+                bestD = d;
+                best = a;
+            }
+        }
+        return best;
+    };
+    SiegeSim.prototype.waveCleared = function (w) {
+        if (this.queue.some(function (s) { return s.wave === w; }))
+            return false;
+        var any = false;
+        for (var _i = 0, _a = this.enemies; _i < _a.length; _i++) {
+            var e = _a[_i];
+            if (e.wave !== w)
+                continue;
+            any = true;
+            if (e.hp > 0)
+                return false;
+        }
+        return any;
+    };
+    Object.defineProperty(SiegeSim.prototype, "wavesCleared", {
+        get: function () { var n = 0; for (var w = 0; w < this.cfg.waves.length; w++) {
+            if (this.waveCleared(w))
+                n++;
+            else
+                break;
+        } return n; },
+        enumerable: false,
+        configurable: true
+    });
+    Object.defineProperty(SiegeSim.prototype, "bossDefeated", {
+        get: function () {
+            if (this.queue.some(function (s) { return s.def.isBoss; }))
+                return false;
+            var any = false;
+            for (var _i = 0, _a = this.enemies; _i < _a.length; _i++) {
+                var e = _a[_i];
+                if (!e.def.isBoss)
+                    continue;
+                any = true;
+                if (e.hp > 0)
+                    return false;
+            }
+            return any;
+        },
+        enumerable: false,
+        configurable: true
+    });
+    Object.defineProperty(SiegeSim.prototype, "requiredAlliesAlive", {
+        get: function () { return this.allies.every(function (a) { return !a.def.required || a.hp > 0; }); },
+        enumerable: false,
+        configurable: true
+    });
+    Object.defineProperty(SiegeSim.prototype, "guardAlive", {
+        get: function () { var g = this.allies.filter(function (a) { return !a.def.required; }); return g.length > 0 && g.every(function (a) { return a.hp > 0; }); },
+        enumerable: false,
+        configurable: true
+    });
+    // Share of enemy HP still standing (alive or not yet arrived), for the whole battle or one wave.
+    SiegeSim.prototype.remainingShare = function (wave) {
+        var total = 0, left = 0;
+        this.cfg.waves.forEach(function (w, wi) {
+            if (wave !== undefined && wi !== wave)
+                return;
+            w.spawns.forEach(function (s) { total += s.hp * s.count; });
+        });
+        this.queue.forEach(function (q) { if (wave === undefined || q.wave === wave)
+            left += q.def.hp; });
+        this.enemies.forEach(function (e) { if ((wave === undefined || e.wave === wave) && e.hp > 0)
+            left += e.hp; });
+        return total > 0 ? left / total : 0;
+    };
+    SiegeSim.prototype.checkOutcome = function () {
+        if (this.outcome !== 'in_progress')
+            return;
+        var cfg = this.cfg;
+        if (cfg.gateMaxHp > 0 && this.gateHp <= 0) {
+            this.lose('The gate has fallen.');
+            return;
+        }
+        for (var _i = 0, _a = this.allies; _i < _a.length; _i++) {
+            var a = _a[_i];
+            if (a.def.required && a.hp <= 0) {
+                this.lose("".concat(a.def.name, " has fallen."));
+                return;
+            }
+        }
+        var won = false;
+        var gateOk = cfg.gateMaxHp <= 0 || this.gateHp > 0;
+        if (cfg.winCondition === 'boss_defeated_gate_standing')
+            won = this.bossDefeated && gateOk;
+        else if (cfg.winCondition === 'commander_defeated_ally_alive')
+            won = this.bossDefeated && this.requiredAlliesAlive;
+        else if (cfg.winCondition === 'final_wave_gate_standing')
+            won = !this.queue.length && this.enemies.every(function (e) { return e.hp <= 0; }) && gateOk;
+        if (won) {
+            this.outcome = 'victory';
+            return;
+        }
+        if (this.time >= cfg.timeLimitSec)
+            this.lose('Time ran out.');
+    };
+    SiegeSim.prototype.lose = function (reason) { this.outcome = 'defeat'; this.defeatReason = reason; };
+    // The aim point that hits the most enemies now (the tests' Smart bot, also used by dev autoplay).
+    SiegeSim.prototype.bestUltimateTarget = function (h) {
+        var hero = this.heroes[h];
+        var best = { x: f32(hero.pos.x + 4), y: hero.pos.y };
+        var bestHits = 0, bestScore = -1;
+        for (var _i = 0, _a = this.enemies; _i < _a.length; _i++) {
+            var c = _a[_i];
+            if (c.hp <= 0)
+                continue;
+            var target = this.clampCast(h, c.pos);
+            var hits = 0, score = 0;
+            for (var _b = 0, _c = this.enemies; _b < _c.length; _b++) {
+                var e = _c[_b];
+                if (e.hp <= 0 || !SiegeSim.inArea(hero.pos, target, hero.def.ultimate, e.pos))
+                    continue;
+                hits++;
+                score = f32(score + f32(f32(1 + (e.def.isBoss ? 3 : 0)) + f32(Math.max(0, f32(10 - e.pos.x)) * SIM_F_01)));
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = target;
+                bestHits = hits;
+            }
+        }
+        return { x: best.x, y: best.y, hits: bestHits };
+    };
+    SiegeSim.prototype.report = function () {
+        return {
+            outcome: this.outcome === 'victory' ? 'victory' : 'defeat', gateHp: Math.floor(this.gateHp), wavesCleared: this.wavesCleared,
+            bossDefeated: this.bossDefeated, requiredAllyAlive: this.requiredAlliesAlive, guardAlive: this.guardAlive, ultimatesUsed: this.ultimatesUsed, steps: this.steps
+        };
+    };
+    return SiegeSim;
+}());
+// Replays recorded inputs. Stops when the battle ends, at maxSteps (the steps the client says it
+// ran), or at the time limit.
+function replaySiege(config, seed, inputs, maxSteps) {
+    if (!Array.isArray(inputs) || inputs.length > SIM_MAX_INPUTS)
+        throw new Error('The battle record is not valid.');
+    var sim = new SiegeSim(config, seed);
+    var cap = Math.min(Math.max(0, Math.floor(maxSteps || 0)) || Infinity, Math.ceil(sim.cfg.timeLimitSec / SIM_FIXED_STEP) + 40);
+    var i = 0, lastStep = 0;
+    for (;;) {
+        while (i < inputs.length) {
+            var inp = inputs[i] || {};
+            var s = Math.floor(Number(inp.s) || 0);
+            if (s < lastStep)
+                throw new Error('The battle record is not valid.');
+            if (s > sim.steps)
+                break;
+            lastStep = s;
+            i++;
+            var k = String(inp.k || '');
+            if (k === 'place')
+                sim.placeHero(Math.floor(Number(inp.h) || 0), String(inp.p || ''));
+            else if (k === 'start')
+                sim.start();
+            else if (k === 'build')
+                sim.buildTower(String(inp.p || ''), String(inp.t || ''));
+            else if (k === 'upgrade')
+                sim.upgradeTower(String(inp.p || ''));
+            else if (k === 'cast')
+                sim.castUltimate(Math.floor(Number(inp.h) || 0), Number(inp.x) || 0, Number(inp.y) || 0);
+        }
+        if (!sim.started || sim.outcome !== 'in_progress' || sim.steps >= cap)
+            break;
+        sim.step();
+    }
+    return sim;
+}
+// Dev tools: plays the battle with the client tests' bots and returns the record a client would send.
+// bot: smart (Ultimates at the densest group), builder (also builds and upgrades towers), idle.
+function autoplaySiege(config, seed, bot, stopAtStep, untilWaves) {
+    var sim = new SiegeSim(config, seed);
+    sim.start();
+    var kinds = ['archer', 'cannon', 'archer'];
+    var cap = Math.ceil(sim.cfg.timeLimitSec / SIM_FIXED_STEP) + 40;
+    while (sim.outcome === 'in_progress' && sim.steps < cap && !(stopAtStep && sim.steps >= stopAtStep) && !(untilWaves && sim.wavesCleared >= untilWaves)) {
+        sim.step();
+        if (sim.steps % 2 !== 0)
+            continue; // the bots act every 0.1 s, like the EditMode tests
+        if (bot === 'builder') {
+            var built = 0, did = false;
+            for (var _i = 0, _a = sim.cfg.points; _i < _a.length; _i++) {
+                var p = _a[_i];
+                if (sim.occupied(p.id))
+                    continue;
+                if (sim.towerAt(p.id)) {
+                    built++;
+                    continue;
+                }
+                sim.buildTower(p.id, kinds[Math.min(built, kinds.length - 1)]);
+                did = true;
+                break;
+            }
+            if (!did) {
+                var low = null;
+                for (var _b = 0, _c = sim.towers; _b < _c.length; _b++) {
+                    var t = _c[_b];
+                    if (!low || t.level < low.level)
+                        low = t;
+                }
+                if (low)
+                    sim.upgradeTower(low.pointId);
+            }
+        }
+        if (bot === 'idle')
+            continue;
+        for (var h = 0; h < sim.heroes.length; h++) {
+            if (sim.heroes[h].charge > 0)
+                continue;
+            var t = sim.bestUltimateTarget(h);
+            var boss = sim.enemies.some(function (e) { return e.hp > 0 && e.def.isBoss; });
+            if (t.hits >= 2 || (boss && t.hits >= 1))
+                sim.castUltimate(h, Math.round(t.x * 100), Math.round(t.y * 100));
+        }
+    }
+    return sim;
+}
 // Milestone A — First playable on a phone.
 // Dynasty Siege, Castle rebuild, first troop batch, counter practice, Campaign Chapter 1,
 // guided objectives, one-time rewards and request replay (idempotency).
@@ -767,7 +1446,10 @@ var FTUE_NATIONS = ['indonesia', 'malaysia', 'china', 'japan', 'germany'];
 var REQUEST_LOG_LIMIT = 40;
 var BATTLE_SESSION_TTL_SEC = 30 * 60;
 // Release decision: the trial Legendary is added after the starter-only flow passes.
-var TRIAL_LEGENDARY_ENABLED = false;
+// The starter-only flow passed (Milestone A, 2026-12-09), so the Legendary now fights beside the
+// starter in the first Dynasty Siege (design §12: "alongside their Starter Hero + a Trial Legendary
+// Hero ... assisting for 1 battle") and in Siege Practice. It is not added to the player's heroes.
+var TRIAL_LEGENDARY_ENABLED = true;
 // §14 Castle Rebuild & First Troop Training — exact tutorial budget.
 var SIEGE_FIRST_VICTORY_REWARD = { timber: 150, food: 100 };
 var FIRST_BATCH = { foodCost: 100, perType: 10, durationSec: 5 };
@@ -999,6 +1681,16 @@ var SIEGE_PATHS = [
 ];
 // Tuned with the client balance bots: Ultimates alone win with 2 stars; towers are needed for 3.
 var SPEAR_W1 = 7, SPEAR_W2 = 7, RAIDER_W2 = 6, RAIDER_W3 = 5, ESCORT_W3 = 5, BOSS_HP = 8500;
+// With the trial Legendary on the field the opening siege would be won with no towers and
+// no Ultimates at all. The trial hero fights at half Attack (it is a borrowed Lv.1 hero) and
+// the rebels get 80% more HP, so the lesson stays the same: aim Ultimates to win, build
+// towers for 3 stars. Checked over 25 seeds per nation with the autoplay bots.
+var TRIAL_ATTACK_SHARE = 0.5;
+var TRIAL_SIEGE_HP_SCALE = 1.8;
+// Some starter and trial pairs clear the opening siege more easily than the rest (Qin Shi Huang with
+// Lu Bu, Hideyoshi with Oda Nobunaga, Osman with Gajah Mada), so the trial hero's share is lower there
+// to keep 3 stars about as rare in every nation (balance_proposal.md, part 3, section 16).
+var TRIAL_ATTACK_SHARE_BY_NATION = { china: 0.35, japan: 0.47, turkey: 0.45 };
 var SIEGE_TOWERS = [
     {
         id: 'archer',
@@ -1167,16 +1859,28 @@ function battleHero(heroId, level, trial) {
         ultimate: ult
     };
 }
+// One Legendary of the player's own nation. Nations without a Legendary yet borrow Gajah Mada.
+var TRIAL_LEGENDARY_BY_NATION = {
+    indonesia: 'id_gajah_mada', malaysia: 'my_hang_tuah', china: 'cn_lu_bu', japan: 'jp_oda_nobunaga', germany: 'de_charlemagne'
+};
 function trialHeroIdFor(nation) {
-    return nation === 'malaysia' ? 'my_hang_tuah' : 'id_gajah_mada';
+    var id = TRIAL_LEGENDARY_BY_NATION[String(nation || '')] || 'id_gajah_mada';
+    return ALL_HEROES.some(function (h) { return h.id === id; }) ? id : 'id_gajah_mada';
 }
 function buildSiegeConfig(state) {
     var starter = starterHeroOf(state);
     if (!starter)
         throw new Error('No starter hero unlocked.');
     var heroes = [battleHero(starter.heroId, starter.level, false)];
-    if (TRIAL_LEGENDARY_ENABLED)
-        heroes.push(battleHero(trialHeroIdFor(state.nation), 1, true));
+    if (TRIAL_LEGENDARY_ENABLED) {
+        var trial = battleHero(trialHeroIdFor(state.nation), 1, true);
+        var override = TRIAL_ATTACK_SHARE_BY_NATION[String(state.nation || '')];
+        var share = override !== undefined ? override : TRIAL_ATTACK_SHARE;
+        trial.attack = Math.floor(trial.attack * share);
+        heroes.push(trial);
+    }
+    var hpScale = TRIAL_LEGENDARY_ENABLED ? TRIAL_SIEGE_HP_SCALE : 1;
+    var hp = function (base) { return Math.round(base * hpScale); };
     return {
         battleId: 'ftue_siege',
         kind: 'siege',
@@ -1210,15 +1914,15 @@ function buildSiegeConfig(state) {
                 index: 1,
                 startAtSec: 3,
                 spawnIntervalSec: 1.4,
-                spawns: [{ enemyId: 'rebel_spear', name: 'Rebel Spearman', count: SPEAR_W1, hp: 760, speed: 1.3, damage: 18, targetsAllies: false, isBoss: false, kind: 'spear', gold: 15 }]
+                spawns: [{ enemyId: 'rebel_spear', name: 'Rebel Spearman', count: SPEAR_W1, hp: hp(760), speed: 1.3, damage: 18, targetsAllies: false, isBoss: false, kind: 'spear', gold: 15 }]
             },
             {
                 index: 2,
                 startAtSec: 18,
                 spawnIntervalSec: 1.0,
                 spawns: [
-                    { enemyId: 'rebel_spear', name: 'Rebel Spearman', count: SPEAR_W2, hp: 760, speed: 1.3, damage: 18, targetsAllies: false, isBoss: false, kind: 'spear', gold: 15 },
-                    { enemyId: 'rebel_raider', name: 'Rebel Raider', count: RAIDER_W2, hp: 470, speed: 2.4, damage: 15, targetsAllies: false, isBoss: false, kind: 'raider', gold: 12 }
+                    { enemyId: 'rebel_spear', name: 'Rebel Spearman', count: SPEAR_W2, hp: hp(760), speed: 1.3, damage: 18, targetsAllies: false, isBoss: false, kind: 'spear', gold: 15 },
+                    { enemyId: 'rebel_raider', name: 'Rebel Raider', count: RAIDER_W2, hp: hp(470), speed: 2.4, damage: 15, targetsAllies: false, isBoss: false, kind: 'raider', gold: 12 }
                 ]
             },
             {
@@ -1226,9 +1930,9 @@ function buildSiegeConfig(state) {
                 startAtSec: 36,
                 spawnIntervalSec: 1.3,
                 spawns: [
-                    { enemyId: 'rebel_raider', name: 'Rebel Raider', count: RAIDER_W3, hp: 470, speed: 2.4, damage: 15, targetsAllies: false, isBoss: false, kind: 'raider', gold: 12 },
-                    { enemyId: 'rebel_escort', name: 'Warlord Escort', count: ESCORT_W3, hp: 1100, speed: 1.1, damage: 24, targetsAllies: false, isBoss: false, kind: 'shield', gold: 25 },
-                    { enemyId: 'rebel_warlord', name: 'Rebel Warlord', count: 1, hp: BOSS_HP, speed: 0.75, damage: 70, targetsAllies: false, isBoss: true, kind: 'boss', gold: 0 }
+                    { enemyId: 'rebel_raider', name: 'Rebel Raider', count: RAIDER_W3, hp: hp(470), speed: 2.4, damage: 15, targetsAllies: false, isBoss: false, kind: 'raider', gold: 12 },
+                    { enemyId: 'rebel_escort', name: 'Warlord Escort', count: ESCORT_W3, hp: hp(1100), speed: 1.1, damage: 24, targetsAllies: false, isBoss: false, kind: 'shield', gold: 25 },
+                    { enemyId: 'rebel_warlord', name: 'Rebel Warlord', count: 1, hp: hp(BOSS_HP), speed: 0.75, damage: 70, targetsAllies: false, isBoss: true, kind: 'boss', gold: 0 }
                 ]
             }
         ],
@@ -1430,9 +2134,65 @@ function startBattle(nk, state, config) {
     ftueOf(state).activeBattle = session;
     return session;
 }
+// How far a phone's battle may drift from the server's replay and still count (float rounding on
+// some phones can differ slightly): at most this share of the enemy HP may still be standing.
+var SIEGE_REPLAY_TOLERANCE = 0.05;
+// Dynasty Siege results are decided on the server: the recorded actions are replayed with the
+// session's seed and the replay's gate, waves, boss and guard results replace the client's, so a
+// changed report earns nothing extra. A victory the replay does not reach is refused, unless the
+// replay is within the tolerance of winning (then the replay's gate and waves still count).
+// While a new release rolls out, phones on the previous version send siege results with no battle
+// record. A GM can open a short window (remote_config 'siege_legacy_reports': {enabled, until}) in
+// which such a victory falls back to the older range checks in validateBattleReport. Off by default.
+function siegeLegacyReportsAllowed(nk, now) {
+    if (!nk)
+        return false;
+    var cfg = readConfig(nk, 'siege_legacy_reports');
+    return !!(cfg && cfg.enabled === true && Number(cfg.until) > now);
+}
+function validateSiegeReplay(config, seed, report, legacyOk) {
+    var claimsVictory = report.outcome === 'victory';
+    var claimedWaves = Math.floor(report.wavesCleared || 0);
+    if (!claimsVictory && claimedWaves <= 0)
+        return; // nothing to check in a defeat with no waves
+    if (!Array.isArray(report.inputs) || report.inputs.length === 0) {
+        if (claimsVictory && legacyOk)
+            return; // transition window: the range checks below still apply
+        if (claimsVictory)
+            throw new Error('This battle result has no battle record. Update the game and play the battle again.');
+        report.wavesCleared = 0; // a defeat without a record counts no waves
+        return;
+    }
+    var sim = replaySiege(config, seed, report.inputs, Number(report.steps) || 0);
+    var r = sim.report();
+    if (claimsVictory) {
+        if (r.outcome !== 'victory') {
+            var near = sim.outcome === 'in_progress' && sim.remainingShare() <= SIEGE_REPLAY_TOLERANCE && (config.gateMaxHp <= 0 || r.gateHp > 0) && r.requiredAllyAlive;
+            if (!near)
+                throw new Error('The battle record does not match a victory. Play the battle again.');
+            r.bossDefeated = true;
+            r.wavesCleared = config.winCondition === 'final_wave_gate_standing' ? config.waves.length : r.wavesCleared;
+        }
+        report.gateHp = config.gateMaxHp > 0 ? Math.max(1, r.gateHp) : 0;
+        report.bossDefeated = r.bossDefeated;
+        report.requiredAllyAlive = r.requiredAllyAlive;
+        report.guardAlive = r.guardAlive;
+        report.wavesCleared = r.wavesCleared;
+    }
+    else {
+        // A defeat keeps the waves the replay cleared; the next wave counts too when it was all but cleared.
+        var waves = r.wavesCleared;
+        if (claimedWaves > waves && waves < config.waves.length && sim.remainingShare(waves) <= SIEGE_REPLAY_TOLERANCE)
+            waves += 1;
+        report.wavesCleared = Math.min(claimedWaves, waves);
+        report.gateHp = Math.min(Math.floor(report.gateHp || 0), r.gateHp);
+    }
+    report.ultimatesUsed = r.ultimatesUsed;
+}
 // Validates a client battle report against the server-issued session and battle rules.
-// The client simulates combat; the server rejects impossible or premature results.
-function validateBattleReport(state, config, report) {
+// The client simulates combat; the server rejects impossible or premature results, and replays
+// every Dynasty Siege (story, Daily, Practice, Endless) to decide its results (validateSiegeReplay).
+function validateBattleReport(state, config, report, nk) {
     var f = ftueOf(state);
     var session = f.activeBattle;
     if (!session || session.sessionId !== report.sessionId || session.battleId !== config.battleId) {
@@ -1455,6 +2215,8 @@ function validateBattleReport(state, config, report) {
     if (waves < 0 || waves > config.waves.length) {
         throw new Error('Invalid waves cleared.');
     }
+    if (config.kind === 'siege')
+        validateSiegeReplay(config, session.seed, report, siegeLegacyReportsAllowed(nk, now));
     if (report.outcome === 'defeat') {
         return { victory: false, elapsed: elapsed };
     }
@@ -1511,7 +2273,7 @@ var rpcSiegeFinish = function (ctx, logger, nk, payload) {
     if (logged)
         return replayResponse(state, logged);
     var config = buildSiegeConfig(state);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     var f = ftueOf(state);
     f.activeBattle = null;
     var reward = null;
@@ -1650,7 +2412,7 @@ var rpcCampaignFinish = function (ctx, logger, nk, payload) {
         throw new Error('Battle session not found. Start the battle again.');
     }
     var config = buildCampaignConfig(state, stageId);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     f.activeBattle = null;
     var progress = f.campaign[stageId];
     var rewards = { heroExp: 0, timber: 0, heritageDossier: false };
@@ -2625,6 +3387,9 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('treasury_claim', rpcTreasuryClaim);
     initializer.registerRpc('dev_daily', rpcDevDaily);
     initializer.registerRpc('dev_settle_now', rpcDevSettleNow);
+    initializer.registerRpc('push_register', rpcPushRegister); // package 50
+    initializer.registerRpc('push_unregister', rpcPushUnregister);
+    initializer.registerRpc('dev_push', rpcDevPush);
     initializer.registerRpc('mod_reports', rpcModReports);
     initializer.registerRpc('mod_resolve', rpcModResolve);
     initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -2706,6 +3471,8 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('account_links', rpcAccountLinks);
     initializer.registerRpc('signature_items', rpcSignatureCatalog);
     initializer.registerRpc('web_topup_paid', rpcWebTopupPaid);
+    initializer.registerRpc('web_shop_catalog', rpcWebShopCatalog); // package 51
+    initializer.registerRpc('web_topup_lookup', rpcWebTopupLookup);
     initializer.registerRpc('creator_code', rpcCreatorCode);
     initializer.registerRpc('gm_commerce', rpcGmCommerce);
     initializer.registerRpc('dev_web_order', rpcDevWebOrder);
@@ -2751,6 +3518,7 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('royal_mark', rpcRoyalMark);
     initializer.registerRpc('dev_items_final', rpcDevItemsFinal);
     initializer.registerRpc('dev_tactics', rpcDevTactics);
+    initializer.registerRpc('dev_battle_autoplay', rpcDevBattleAutoplay);
     initializer.registerRpc('dev_vip', rpcDevVip);
     initializer.registerRpc('dev_pass', rpcDevPass);
     // Packages 29 + 30 — Daily and Endless Siege, remote siege variants, Quick Play
@@ -4959,6 +5727,9 @@ var COMMERCE_FLAGS_KEY = 'flags';
 var WEB_ORDER_COLLECTION = 'web_orders';
 var CREATOR_COLLECTION = 'creator_codes';
 var CREATOR_CHANGE_COOLDOWN_SEC = 7 * 86400;
+var WEB_TOPUP_IDS = 'web_topup_ids'; // system user, key = Top-up ID, value { userId }
+var WEB_ORDERS_MINE = 'web_orders_mine'; // per player, key = order id: web orders paid for this account
+var TOPUP_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function commerceFlags(nk) {
     var o = nk.storageRead([{ collection: COMMERCE_COLLECTION, key: COMMERCE_FLAGS_KEY, userId: SYSTEM_USER_ID }]);
     var v = (o[0] ? o[0].value : {});
@@ -5001,7 +5772,10 @@ var rpcWebTopupPaid = function (ctx, logger, nk, payload) {
     catch (e) {
         throw new Error('Unknown account.');
     }
-    nk.storageWrite([{ collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID, value: { orderId: orderId, userId: userId, productId: productId, paidAt: nowSeconds(), status: 'paid' }, version: '*', permissionRead: 0, permissionWrite: 0 }]);
+    nk.storageWrite([
+        { collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID, value: { orderId: orderId, userId: userId, productId: productId, paidAt: nowSeconds(), status: 'paid' }, version: '*', permissionRead: 0, permissionWrite: 0 },
+        { collection: WEB_ORDERS_MINE, key: orderId, userId: userId, value: { productId: productId, paidAt: nowSeconds() }, permissionRead: 0, permissionWrite: 0 } // package 51: the game lists it to claim
+    ]);
     return JSON.stringify({ ok: true });
 };
 function INITIAL_OFFERS_FOR_SKU(sku) {
@@ -5021,6 +5795,79 @@ function validateWebOrder(ctx, nk, orderId) {
         throw new Error('That web order was refunded.');
     return { store: 'web', transactionId: orderId, productId: String(v.productId), environment: 'web' };
 }
+// ---------------------------------------------------------------- package 51: the web shop page
+// The player types their Top-up ID on the web shop (Code/web). It is shown in the game's Gems tab,
+// names one account, and is not a password: it only lets someone pay for that account.
+function topupIdFor(nk, userId) {
+    var hex = nk.sha256Hash('cod-topup|' + userId);
+    var id = '';
+    for (var i = 0; i < 8; i++) {
+        id += TOPUP_ID_ALPHABET[parseInt(hex.substr(i * 2, 2), 16) % TOPUP_ID_ALPHABET.length];
+        if (i === 3)
+            id += '-';
+    }
+    return id;
+}
+function normTopupId(v) {
+    var raw = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return raw.length === 8 ? raw.slice(0, 4) + '-' + raw.slice(4) : '';
+}
+// The player's Top-up ID, written to the lookup index the first time it is shown.
+function ensureTopupId(nk, userId) {
+    var id = topupIdFor(nk, userId);
+    var cur = nk.storageRead([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID }]);
+    if (!cur.length)
+        nk.storageWrite([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID, value: { userId: userId }, permissionRead: 0, permissionWrite: 0 }]);
+    return id;
+}
+// What the Gems tab shows about the web shop: whether it is open, the Top-up ID, and paid web orders
+// not yet added to this account.
+function webShopView(nk, state) {
+    var open = commerceFlags(nk).webTopup;
+    if (!open)
+        return { open: false, topupId: '', pending: [] };
+    var mine = nk.storageList(state.userId, WEB_ORDERS_MINE, 50).objects || [];
+    var pending = [];
+    for (var i = 0; i < mine.length; i++) {
+        var orderId = mine[i].key;
+        var claimed = nk.storageRead([{ collection: PURCHASE_COLLECTION, key: 'web:' + orderId, userId: SYSTEM_USER_ID }]);
+        if (claimed.length)
+            continue;
+        var order = nk.storageRead([{ collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID }]);
+        if (!order.length || order[0].value.status !== 'paid')
+            continue;
+        var o = INITIAL_OFFERS_FOR_SKU(String(mine[i].value.productId));
+        if (o)
+            pending.push({ orderId: orderId, offerId: o.id, name: o.name, paidAt: mine[i].value.paidAt || 0 });
+    }
+    return { open: true, topupId: ensureTopupId(nk, state.userId), pending: pending };
+}
+// Web shop backend (http key): what can be bought on the web.
+var rpcWebShopCatalog = function (ctx, _logger, nk, _payload) {
+    if (ctx.userId)
+        throw new Error('This call is for the web shop only.');
+    var open = commerceFlags(nk).webTopup;
+    var offers = !open ? [] : SHOP_OFFERS.filter(function (o) { return o.sku && categoryOpen(nk, o.category); }).map(function (o) { return ({ sku: o.sku, offerId: o.id, name: o.name, description: o.description, usd: o.usd, gems: o.grants.gems || 0, category: o.category }); });
+    return JSON.stringify({ open: open, offers: offers });
+};
+// Web shop backend (http key): whose castle a Top-up ID names, so the buyer can check before paying.
+var rpcWebTopupLookup = function (ctx, _logger, nk, payload) {
+    if (ctx.userId)
+        throw new Error('This call is for the web shop only.');
+    if (!commerceFlags(nk).webTopup)
+        throw new Error('Web top-up is not open yet.');
+    var id = normTopupId(parsePayload(payload).topupId);
+    if (!id)
+        throw new Error('A Top-up ID has 8 letters and numbers, like ABCD-2345.');
+    var o = nk.storageRead([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID }]);
+    if (!o.length)
+        return JSON.stringify({ found: false });
+    var userId = String(o[0].value.userId);
+    var k = loadKingdom(nk, userId);
+    if (!k)
+        return JSON.stringify({ found: false });
+    return JSON.stringify({ found: true, topupId: id, userId: userId, castleName: k.castleName || playerName(k), nation: k.nation || '', castleLevel: k.buildings && k.buildings.castle ? k.buildings.castle.level : 1 });
+};
 function normCreatorCode(c) {
     return String(c || '').trim().toUpperCase();
 }
@@ -5439,7 +6286,11 @@ var BEAST_HATCH_COST = { food: 20000, gold: 10000 };
 var BEAST_FEED_FOOD = 5000;
 var BEAST_FEED_EXP = 100;
 var BEAST_MAX_LEVEL = 10;
-var BEAST_PERCENT_PER_LEVEL = 2;
+// Bonus per beast level, by effect (balance pass, 2026-12-14). Bonuses that reach every troop or every
+// research are worth more than ones for a single troop type or for defense only, so they grow more
+// slowly: a grown attack or research beast (+10%) matches one held Shrine of Wisdom and twice the Shrine
+// of Valor; garrison defense and Cavalry-only beasts keep +20%.
+var BEAST_PERCENT_PER_LEVEL = { attack: 1, research: 1, defense: 2, cavalry: 2 };
 function beastOf(state) {
     return state.beast || null;
 }
@@ -5450,7 +6301,7 @@ function beastExpToNext(level) {
 function beastPercent(state, effect) {
     var b = beastOf(state);
     var d = b ? BEASTS.filter(function (x) { return x.id === b.id; })[0] : null;
-    return d && d.effect === effect ? BEAST_PERCENT_PER_LEVEL * b.level : 0;
+    return d && d.effect === effect ? BEAST_PERCENT_PER_LEVEL[effect] * b.level : 0;
 }
 function beastView(state) {
     var b = beastOf(state);
@@ -5461,7 +6312,7 @@ function beastView(state) {
         beasts: BEASTS.filter(function (d) { return nationsOn(state.expansionFlags).indexOf(d.nation) >= 0; }).map(function (d) { return ({ id: d.id, nation: d.nation, name: d.name, skill: d.skill, effectText: d.effectText, yours: d.nation === state.nation }); }),
         mine: b ? (function () {
             var d = BEASTS.filter(function (x) { return x.id === b.id; })[0];
-            return { id: b.id, name: d.name, skill: d.skill, level: b.level, exp: b.exp, expToNext: b.level < BEAST_MAX_LEVEL ? beastExpToNext(b.level) : 0, maxLevel: BEAST_MAX_LEVEL, effect: "+".concat(BEAST_PERCENT_PER_LEVEL * b.level, "% ").concat(d.effectText) };
+            return { id: b.id, name: d.name, skill: d.skill, level: b.level, exp: b.exp, expToNext: b.level < BEAST_MAX_LEVEL ? beastExpToNext(b.level) : 0, maxLevel: BEAST_MAX_LEVEL, percentPerLevel: BEAST_PERCENT_PER_LEVEL[d.effect], effect: "+".concat(BEAST_PERCENT_PER_LEVEL[d.effect] * b.level, "% ").concat(d.effectText) };
         })() : null
     };
 }
@@ -5514,8 +6365,12 @@ var rpcBeast = function (ctx, _logger, nk, payload) {
 var TRIAL_FLOORS = 100;
 var TRIAL_ATTEMPTS_PER_DAY = 10;
 var TRIAL_COMPASS_FLOORS = [5, 25, 45, 65, 85];
+var TRIAL_GROWTH = 1.057;
 function trialEnemyPower(floor) {
-    return Math.round(3000 * Math.pow(1.06, floor - 1)); // approved 2026-12-12
+    // Floor 1 approved 2026-12-12. Growth 6% -> 5.7% (2026-12-14): at 6% the strongest fully upgraded
+    // team stopped at floor 96 and needed an attack Guardian Beast, which only three Nations have, to go
+    // further. At 5.7% that team just clears floor 100 with no beast; a new Lv.1 Legendary still stops near 25.
+    return Math.round(3000 * Math.pow(TRIAL_GROWTH, floor - 1));
 }
 // The hero team: the three strongest heroes, at 10x their Might (no troops are risked).
 function trialTeam(state) {
@@ -5963,6 +6818,9 @@ var BLITZ_DAYS = 7;
 var BLITZ_SESSION_SEC = 6 * 3600;
 var BLITZ_MIN_CASTLE = 5; // the main castle must reach this level first
 var BLITZ_REWARD_MIGHT = 1500; // a little real play is needed for any reward
+// Balance pass (2026-12-14): the Speedup (60m) these rewards give did not exist in the item list, so
+// it never reached the Bag; inventory.ts now defines it. Gems checked against the approved free-Gem
+// budget (about 270 a week): most players get 40 a season, the champion about two weeks' worth.
 var BLITZ_REWARDS = [
     { upTo: 1, name: 'Champion', gems: 500, items: { item_speedup_60m: 10 } },
     { upTo: 3, name: 'Top 3', gems: 300, items: { item_speedup_60m: 6 } },
@@ -6177,6 +7035,7 @@ var FOG_SIGHT = 25;
 var OUTPOST_SEC = 24 * 3600;
 var LURE_SEC = 3600;
 var BOSS_ATTACKS_PER_DAY = 5;
+var BOSS_BASE_HP = 1000000;
 var CARAVAN_MAX_LOAD = 50000;
 var CARAVAN_COLLECTION = 'caravan_inbox';
 function tacticsKey(realm) {
@@ -6383,7 +7242,11 @@ var rpcOutpostClaim = function (ctx, _logger, nk, payload) {
 // ---------------------------------------------------------------- world boss and lured monsters
 function bossFor(realm, now, prevLevel) {
     var level = Math.min(10, prevLevel + 1);
-    var hp = 200000 * level;
+    // Balance pass (2026-12-14): 200,000 x level fell to one strike from a mid-game player (10,000 Tier 2
+    // troops strike for about 420,000), so the boss reached Lv.10 on its first day. A shared Kingdom boss
+    // should take many players' attacks: Lv.1 has 1,000,000 HP and Lv.10 about 31.6 million, about three
+    // days of a Kingdom's attacks to climb all ten levels. Gold per damage is unchanged.
+    var hp = Math.round(BOSS_BASE_HP * Math.pow(level, 1.5));
     return { id: "boss_k".concat(realm, "_").concat(now), level: level, hp: hp, maxHp: hp, spawnedAt: now, killedAt: 0, damage: {} };
 }
 // One fight: your troops strike once and come home with 10% wounded (to the Hospital).
@@ -6579,6 +7442,7 @@ var rpcFieldView = function (ctx, _logger, nk, _payload) {
             weather: weatherAt(doc, realm, state.coords, now),
             weatherChangesAt: ov.weatherChangesAt,
             highGround: !!ov.highGround,
+            terrain: terrainView(terrainAt(state.coords), huntConditions(state).heroId), // terrain.ts: how your garrison fights at home
             passes: passes,
             lures: ov.lures,
             flares: ov.flares,
@@ -6627,10 +7491,458 @@ var rpcDevTactics = function (ctx, _logger, nk, payload) {
         saveKingdom(nk, state.userId, state);
         return JSON.stringify({ ok: true });
     }
+    if (req.terrainAt || req.terrainScan) {
+        // Terrain of points, and of the monsters near the castle (terrain.ts), for tests.
+        var at = (req.terrainAt || []).map(function (p) { return terrainAt({ x: Number(p.x), y: Number(p.y) }); });
+        var monsters = req.terrainScan ? tilesInRadius(state.coords, Number(req.terrainScan.radius) || 60).filter(function (t) { return t.kind === 'monster'; }).map(function (t) { return ({ tileId: t.id, x: t.x, y: t.y, level: t.level, terrain: terrainAt(t) }); }) : [];
+        return JSON.stringify({ ok: true, terrain: at, castle: terrainAt(state.coords), monsters: monsters });
+    }
     if (req.revealTribes) {
         return JSON.stringify({ ok: true, tribes: tribesOf(realmOfState(state)) });
     }
     return JSON.stringify({ ok: true });
+};
+// Terrain in map battles (hunts, castle attacks and castle defense).
+//
+// Every point of the 600x600 map has one terrain. It changes how strong each troop type fights
+// there, for both sides of a castle battle, so the right mix depends on where the fight is:
+//   plains  open ground            Cavalry +10%
+//   forest  trees and cover        Infantry +10%, Ranged -15%, Cavalry -10%
+//   swamp   mud and reeds          Infantry -10%, Ranged +5%, Cavalry -25%
+//   river   the moat round the Imperial wall (the four bridges stand on it)
+//                                  Infantry -10%, Ranged +10%, Cavalry -20%
+//   hill    high ground (tactics.ts, 50x50 cells)
+//                                  Ranged +10%, Cavalry -15%; a castle on a hill also keeps its
+//                                  +10% garrison defense (pvp.ts)
+// Cut Nyak Dien (Rencong Ambush) leads ambushes from the trees: in forest her march's Ranged lose
+// nothing and gain 10% instead.
+// The terrain is part of the saved fight conditions, so a replay or an explanation of an old fight
+// uses the terrain that fight had.
+var TERRAIN_CELL = 25;
+var RIVER_RADIUS = 105; // the bridges' ring (map_water.ts BRIDGE_RADIUS)
+var RIVER_HALF_WIDTH = 5;
+var FOREST_RANGER_HERO = 'id_cut_nyak_dien';
+var TERRAIN_DEFS = {
+    plains: { name: 'Plains', mods: { infantry: 0, ranged: 0, cavalry: 10 } },
+    forest: { name: 'Forest', mods: { infantry: 10, ranged: -15, cavalry: -10 } },
+    swamp: { name: 'Swamp', mods: { infantry: -10, ranged: 5, cavalry: -25 } },
+    river: { name: 'River', mods: { infantry: -10, ranged: 10, cavalry: -20 } },
+    hill: { name: 'Hill', mods: { infantry: 0, ranged: 10, cavalry: -15 } }
+};
+function terrainAt(p) {
+    var r = distance(p, { x: MAP_CENTER, y: MAP_CENTER });
+    if (Math.abs(r - RIVER_RADIUS) <= RIVER_HALF_WIDTH)
+        return 'river';
+    if (onHighGround(p))
+        return 'hill';
+    var v = hash4(11, Math.floor(p.x / TERRAIN_CELL), Math.floor(p.y / TERRAIN_CELL), 3) % 10;
+    if (v < 3)
+        return 'forest';
+    if (v === 3 && r >= 90)
+        return 'swamp'; // no swamps inside the Imperial wall
+    return 'plains';
+}
+function terrainName(id) {
+    return TERRAIN_DEFS[id] ? TERRAIN_DEFS[id].name : 'Plains';
+}
+// Percent change per troop type on this terrain, for a march led by `heroId`.
+function terrainMods(id, heroId) {
+    var d = TERRAIN_DEFS[id] || TERRAIN_DEFS.plains;
+    var m = { infantry: d.mods.infantry, ranged: d.mods.ranged, cavalry: d.mods.cavalry };
+    if (id === 'forest' && heroId === FOREST_RANGER_HERO)
+        m.ranged = 10;
+    return m;
+}
+// The same conditions, fighting on this terrain.
+function withTerrain(cond, id) {
+    var out = {};
+    for (var k in cond)
+        out[k] = cond[k];
+    out.terrain = id;
+    out.terrainPercents = terrainMods(id, cond.heroId);
+    return out;
+}
+// "Forest: Infantry +10%, Ranged -15%, Cavalry -10%" (and the hero line when it applies).
+function terrainNote(id, heroId) {
+    var m = terrainMods(id, heroId);
+    var parts = [];
+    var names = { infantry: 'Infantry', ranged: 'Ranged', cavalry: 'Cavalry' };
+    for (var _i = 0, _a = ['infantry', 'ranged', 'cavalry']; _i < _a.length; _i++) {
+        var t = _a[_i];
+        var v = m[t];
+        if (v)
+            parts.push("".concat(names[t], " ").concat(v > 0 ? '+' : '').concat(v, "%"));
+    }
+    var ambush = id === 'forest' && heroId === FOREST_RANGER_HERO ? ' (Cut Nyak Dien: Rencong Ambush)' : '';
+    return "".concat(terrainName(id), ": ").concat(parts.length ? parts.join(', ') : 'no change').concat(ambush);
+}
+function terrainView(id, heroId) {
+    var m = terrainMods(id, heroId);
+    return { id: id, name: terrainName(id), infantry: m.infantry, ranged: m.ranged, cavalry: m.cavalry, note: terrainNote(id, heroId) };
+}
+// Power multiplier for troops that were valued without terrain (reinforcements, old marches).
+function terrainFactorFor(troops, id, heroId) {
+    var m = terrainMods(id, heroId);
+    var base = 0, mod = 0;
+    for (var _i = 0, MARCH_TROOP_TYPES_1 = MARCH_TROOP_TYPES; _i < MARCH_TROOP_TYPES_1.length; _i++) {
+        var t = MARCH_TROOP_TYPES_1[_i];
+        var p = troops[t] * TROOP_POWER[t];
+        base += p;
+        mod += p * (1 + m[t] / 100);
+    }
+    return base > 0 ? mod / base : 1;
+}
+// Package 50: push notifications while the game is closed, for what other players and the calendar do.
+//
+//   * Timers the player starts (buildings, research, troops, marches) are planned on the phone itself
+//     (phoneNotices in device_settings.ts). This file covers what the phone cannot know: an attack or a
+//     scout on the castle, a Guild rally or Guild mail, and the start of the day's event.
+//   * One sender: Firebase Cloud Messaging (HTTP v1). FCM also reaches iPhones once the APNs key is
+//     uploaded in the Firebase console, so the server needs no Apple key of its own.
+//   * The server signs in to FCM with a service account set in the runtime environment:
+//     COD_FCM_PROJECT_ID, COD_FCM_CLIENT_EMAIL and COD_FCM_PRIVATE_KEY (the PEM key; "\n" may be
+//     written as the two characters backslash and n). Without them nothing is sent, and every notice
+//     is still decided and logged (push_log), so the rules can be tested before the account exists.
+//   * The player's own notification settings decide (device_settings.ts): types on or off, and quiet
+//     hours, which hold a notice until they end. Attacks come through quiet hours unless the player
+//     turned that off. Several notices held for one morning arrive as one.
+//   * Texts are written in the phone's language as it was when the device registered (en, id, ms;
+//     other languages get English), because the game is not running to translate them.
+var PUSH_DEVICES = 'push_devices'; // per player, key 'devices'
+var PUSH_OUTBOX = 'push_outbox'; // system user, key 'queue': notices held for quiet hours
+var PUSH_SYSTEM = 'push_system'; // system user: 'fcm_auth' (access token), 'event_day'
+var PUSH_LOG = 'push_log'; // per player, key 'log': the last notices decided, for support and tests
+var PUSH_MAX_DEVICES = 5;
+var PUSH_LOG_KEEP = 20;
+var PUSH_OUTBOX_MAX = 5000;
+var PUSH_FLUSH_LIMIT = 300;
+var PUSH_GUILD_COOLDOWN_SEC = 600; // at most one Guild mail push per player in 10 minutes
+var PUSH_PLATFORMS = ['android', 'ios'];
+var PUSH_LANGS = ['en', 'id', 'ms'];
+var FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+var FCM_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+var PUSH_TEXTS = {
+    en: {
+        attack: ['Your castle is under attack', '{name} is marching on your castle and arrives in {min} min.'],
+        scout: ['Scouts at your castle', '{name} sent scouts to your castle. They arrive in {min} min.'],
+        rally: ['Guild rally', '{name} opened a rally on {target}. Departure in {min} min.'],
+        guild_mail: ['Guild mail', '{name}: {title}'],
+        event: ['Today\'s event', '{event} has started. {detail}'],
+        held_many: ['Crown of Dynasties', '{count} things happened while you were away.']
+    },
+    id: {
+        attack: ['Kastilmu diserang', '{name} sedang bergerak menyerang kastilmu dan tiba dalam {min} menit.'],
+        scout: ['Pengintai di kastilmu', '{name} mengirim pengintai ke kastilmu. Tiba dalam {min} menit.'],
+        rally: ['Rally Guild', '{name} membuka rally ke {target}. Berangkat dalam {min} menit.'],
+        guild_mail: ['Surat Guild', '{name}: {title}'],
+        event: ['Event hari ini', '{event} sudah dimulai. {detail}'],
+        held_many: ['Crown of Dynasties', '{count} hal terjadi selama kamu pergi.']
+    },
+    ms: {
+        attack: ['Istana anda diserang', '{name} sedang mara ke istana anda dan tiba dalam {min} minit.'],
+        scout: ['Pengintip di istana anda', '{name} menghantar pengintip ke istana anda. Tiba dalam {min} minit.'],
+        rally: ['Rali Guild', '{name} membuka rali ke {target}. Bertolak dalam {min} minit.'],
+        guild_mail: ['Surat Guild', '{name}: {title}'],
+        event: ['Acara hari ini', '{event} telah bermula. {detail}'],
+        held_many: ['Crown of Dynasties', '{count} perkara berlaku semasa anda tiada.']
+    }
+};
+function pushText(lang, key, vars) {
+    var t = (PUSH_TEXTS[lang] || PUSH_TEXTS.en)[key] || PUSH_TEXTS.en[key];
+    var fill = function (s) { return s.replace(/\{(\w+)\}/g, function (_m, k) { return (vars[k] !== undefined ? String(vars[k]) : ''); }); };
+    return { title: fill(t[0]), body: fill(t[1]).trim() };
+}
+// --------------------------------------------------------------------------- storage
+function readPushDoc(nk, userId) {
+    var objs = nk.storageRead([{ collection: PUSH_DEVICES, key: 'devices', userId: userId }]);
+    var v = objs.length ? objs[0].value : null;
+    return { devices: v && v.devices ? v.devices : [], lang: v && v.lang ? v.lang : 'en', prefs: v && v.prefs ? v.prefs : null, lastGuildAt: v ? v.lastGuildAt || 0 : 0 };
+}
+function writePushDoc(nk, userId, doc) {
+    nk.storageWrite([{ collection: PUSH_DEVICES, key: 'devices', userId: userId, value: doc, permissionRead: 0, permissionWrite: 0 }]);
+}
+function prefsFromState(state) {
+    var n = notifyOf(state);
+    return { enabled: n.enabled, categories: n.categories, quietStart: n.quietStart, quietEnd: n.quietEnd, tzOffsetMin: n.tzOffsetMin, attacksDuringQuiet: n.attacksDuringQuiet };
+}
+// Called whenever the player changes their notification settings, so the sender needs no kingdom load.
+function pushSyncPrefs(nk, state) {
+    var doc = readPushDoc(nk, state.userId);
+    if (!doc.devices.length)
+        return;
+    doc.prefs = prefsFromState(state);
+    writePushDoc(nk, state.userId, doc);
+}
+function pushLog(nk, userId, entry) {
+    var objs = nk.storageRead([{ collection: PUSH_LOG, key: 'log', userId: userId }]);
+    var list = objs.length && objs[0].value.entries ? objs[0].value.entries : [];
+    list.unshift(entry);
+    while (list.length > PUSH_LOG_KEEP)
+        list.pop();
+    nk.storageWrite([{ collection: PUSH_LOG, key: 'log', userId: userId, value: { entries: list }, permissionRead: 0, permissionWrite: 0 }]);
+}
+function readOutbox(nk) {
+    var objs = nk.storageRead([{ collection: PUSH_OUTBOX, key: 'queue', userId: SYSTEM_USER_ID }]);
+    return objs.length ? { items: objs[0].value.items || [], version: objs[0].version } : { items: [], version: '*' };
+}
+function writeOutbox(nk, items, version) {
+    while (items.length > PUSH_OUTBOX_MAX)
+        items.shift(); // the oldest held notices go first
+    nk.storageWrite([{ collection: PUSH_OUTBOX, key: 'queue', userId: SYSTEM_USER_ID, value: { items: items }, version: version, permissionRead: 0, permissionWrite: 0 }]);
+}
+function enqueuePush(nk, n) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+        var ob = readOutbox(nk);
+        var items = ob.items.slice();
+        items.push(n);
+        try {
+            writeOutbox(nk, items, ob.version);
+            return;
+        }
+        catch (_e) { /* another writer won; read again */ }
+    }
+    throw new Error('The notification queue is busy.');
+}
+function fcmConfig(env) {
+    if (!env || !env['COD_FCM_PROJECT_ID'] || !env['COD_FCM_CLIENT_EMAIL'] || !env['COD_FCM_PRIVATE_KEY'])
+        return null;
+    return { projectId: env['COD_FCM_PROJECT_ID'], clientEmail: env['COD_FCM_CLIENT_EMAIL'], privateKey: env['COD_FCM_PRIVATE_KEY'].replace(/\\n/g, '\n') };
+}
+// An OAuth access token for FCM, kept until five minutes before it ends.
+function fcmAccessToken(nk, cfg, now) {
+    var objs = nk.storageRead([{ collection: PUSH_SYSTEM, key: 'fcm_auth', userId: SYSTEM_USER_ID }]);
+    var cached = objs.length ? objs[0].value : null;
+    if (cached && cached.token && cached.exp > now + 300 && cached.email === cfg.clientEmail)
+        return cached.token;
+    var jwt = nk.jwtGenerate('RS256', cfg.privateKey, { iss: cfg.clientEmail, scope: FCM_SCOPE, aud: FCM_TOKEN_URL, iat: now, exp: now + 3600 });
+    var res = nk.httpRequest(FCM_TOKEN_URL, 'post', { 'Content-Type': 'application/x-www-form-urlencoded' }, 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + encodeURIComponent(jwt), 10000);
+    if (res.code !== 200)
+        throw new Error("FCM sign-in failed (".concat(res.code, ")."));
+    var body = JSON.parse(res.body);
+    nk.storageWrite([{ collection: PUSH_SYSTEM, key: 'fcm_auth', userId: SYSTEM_USER_ID, value: { token: body.access_token, exp: now + Number(body.expires_in || 3600), email: cfg.clientEmail }, permissionRead: 0, permissionWrite: 0 }]);
+    return body.access_token;
+}
+// The FCM v1 message for one phone. Attacks are sent with high priority so Android wakes the phone.
+function fcmMessage(token, category, title, body) {
+    return {
+        message: {
+            token: token,
+            notification: { title: title, body: body },
+            data: { category: category },
+            android: { priority: category === 'attacks' ? 'high' : 'normal', notification: { channel_id: 'cod_alerts' } },
+            apns: { headers: { 'apns-priority': category === 'attacks' ? '10' : '5' }, payload: { aps: { sound: 'default' } } }
+        }
+    };
+}
+// Sends now to every registered phone of the player. Returns what happened, for the log.
+function deliverPush(nk, logger, env, userId, category, title, body, now) {
+    var doc = readPushDoc(nk, userId);
+    if (!doc.devices.length)
+        return 'no_device';
+    var cfg = fcmConfig(env);
+    if (!cfg)
+        return 'no_provider';
+    var access = '';
+    try {
+        access = fcmAccessToken(nk, cfg, now);
+    }
+    catch (e) {
+        logger.error('push: %s', String(e));
+        return 'provider_error';
+    }
+    var url = "https://fcm.googleapis.com/v1/projects/".concat(encodeURIComponent(cfg.projectId), "/messages:send");
+    var sent = 0;
+    var keep = [];
+    for (var i = 0; i < doc.devices.length; i++) {
+        var d = doc.devices[i];
+        var res = null;
+        try {
+            res = nk.httpRequest(url, 'post', { 'Content-Type': 'application/json', Authorization: 'Bearer ' + access }, JSON.stringify(fcmMessage(d.token, category, title, body)), 10000);
+        }
+        catch (e) {
+            logger.warn('push: send failed: %s', String(e));
+        }
+        if (res && res.code === 200)
+            sent++;
+        // FCM answers 404 (UNREGISTERED) or 400 (INVALID_ARGUMENT) for a token that no longer works.
+        var gone = !!res && (res.code === 404 || (res.code === 400 && res.body.indexOf('registration token') >= 0));
+        if (!gone)
+            keep.push(d);
+    }
+    if (keep.length !== doc.devices.length) {
+        doc.devices = keep;
+        writePushDoc(nk, userId, doc);
+    }
+    return sent > 0 ? "sent_".concat(sent) : 'provider_error';
+}
+// Decides one notice for one player: off, held for quiet hours, or sent now.
+function pushNotify(nk, logger, env, userId, category, key, vars, now) {
+    if (NOTIFY_CATEGORIES.indexOf(category) < 0)
+        throw new Error('Unknown notification type: ' + category);
+    var doc = readPushDoc(nk, userId);
+    if (!doc.devices.length)
+        return 'no_device';
+    var prefs = doc.prefs || defaultNotify();
+    var text = pushText(doc.lang, key, vars);
+    var log = function (result, deliverAt) { pushLog(nk, userId, { at: now, category: category, title: text.title, body: text.body, result: result, deliverAt: deliverAt }); return result; };
+    if (!prefs.enabled || prefs.categories[category] === false)
+        return log('off', 0);
+    if (key === 'guild_mail') {
+        if (now - (doc.lastGuildAt || 0) < PUSH_GUILD_COOLDOWN_SEC)
+            return log('cooldown', 0);
+        doc.lastGuildAt = now;
+        writePushDoc(nk, userId, doc);
+    }
+    var delay = category === 'attacks' && prefs.attacksDuringQuiet ? 0 : quietDelay(prefs, now);
+    if (delay > 0) {
+        enqueuePush(nk, { userId: userId, category: category, title: text.title, body: text.body, deliverAt: now + delay, id: nk.uuidv4() });
+        return log('held', now + delay);
+    }
+    return log(deliverPush(nk, logger, env, userId, category, text.title, text.body, now), now);
+}
+// Never lets a notice break the action that caused it.
+function pushNotifySafe(nk, logger, env, userId, category, key, vars, now) {
+    try {
+        pushNotify(nk, logger, env, userId, category, key, vars, now);
+    }
+    catch (e) {
+        logger.warn('push: %s', String(e));
+    }
+}
+// Sends held notices whose quiet hours are over. Several for one player become one.
+function flushPushOutbox(nk, logger, env, now) {
+    var ob = readOutbox(nk);
+    if (!ob.items.length)
+        return 0;
+    var due = {};
+    var rest = [];
+    var taken = 0;
+    for (var i = 0; i < ob.items.length; i++) {
+        var n = ob.items[i];
+        if (n.deliverAt <= now && taken < PUSH_FLUSH_LIMIT) {
+            (due[n.userId] = due[n.userId] || []).push(n);
+            taken++;
+        }
+        else
+            rest.push(n);
+    }
+    if (!taken)
+        return 0;
+    try {
+        writeOutbox(nk, rest, ob.version);
+    }
+    catch (_e) {
+        return 0;
+    } // another sweep took them
+    var users = 0;
+    for (var uid in due) {
+        var list = due[uid];
+        var doc = readPushDoc(nk, uid);
+        var one = list.length === 1 ? list[0] : null;
+        var text = one ? { title: one.title, body: one.body } : pushText(doc.lang, 'held_many', { count: list.length });
+        var category = one ? one.category : 'events';
+        var result = deliverPush(nk, logger, env, uid, category, text.title, text.body, now);
+        pushLog(nk, uid, { at: now, category: category, title: text.title, body: text.body, result: 'flushed_' + result, deliverAt: now });
+        users++;
+    }
+    return users;
+}
+// Once per game day, every registered phone hears about the day's event (held through quiet hours).
+function announceEventDay(nk, logger, env, now) {
+    var day = dailyDayOf(now);
+    var objs = nk.storageRead([{ collection: PUSH_SYSTEM, key: 'event_day', userId: SYSTEM_USER_ID }]);
+    var last = objs.length ? Number(objs[0].value.day) || 0 : 0;
+    if (last >= day)
+        return 0;
+    try {
+        nk.storageWrite([{ collection: PUSH_SYSTEM, key: 'event_day', userId: SYSTEM_USER_ID, value: { day: day }, version: objs.length ? objs[0].version : '*', permissionRead: 0, permissionWrite: 0 }]);
+    }
+    catch (_e) {
+        return 0;
+    } // another sweep announced it
+    if (last === 0)
+        return 0; // the first sweep after install only marks the day
+    var ev = eventOfDay(eventCalendar(nk), day);
+    var count = 0;
+    var cursor = undefined;
+    for (var page = 0; page < 50; page++) {
+        var res = nk.storageList(undefined, PUSH_DEVICES, 100, cursor);
+        var list = res.objects || [];
+        for (var i = 0; i < list.length; i++) {
+            pushNotifySafe(nk, logger, env, list[i].userId, 'events', 'event', { event: ev.name, detail: ev.description }, now);
+            count++;
+        }
+        if (!res.cursor)
+            break;
+        cursor = res.cursor;
+    }
+    return count;
+}
+// Called by the settler (settler.ts) on its sweeps.
+function pushSweep(nk, logger, env, now) {
+    var flushed = 0, announced = 0;
+    try {
+        announced = announceEventDay(nk, logger, env, now);
+    }
+    catch (e) {
+        logger.error('push event day: %s', String(e));
+    }
+    try {
+        flushed = flushPushOutbox(nk, logger, env, now);
+    }
+    catch (e) {
+        logger.error('push flush: %s', String(e));
+    }
+    return { flushed: flushed, announced: announced };
+}
+// --------------------------------------------------------------------------- RPCs
+// The phone sends its FCM token after the player allows notifications (and again when it changes).
+var rpcPushRegister = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var token = String(req.token || '').trim();
+    if (token.length < 20 || token.length > 4096 || /\s/.test(token))
+        throw new Error('That is not a notification token.');
+    var platform = String(req.platform || '');
+    if (PUSH_PLATFORMS.indexOf(platform) < 0)
+        throw new Error('platform must be android or ios.');
+    var lang = PUSH_LANGS.indexOf(String(req.lang || '')) >= 0 ? String(req.lang) : 'en';
+    var now = nowSeconds();
+    var doc = readPushDoc(nk, state.userId);
+    var devices = doc.devices.filter(function (d) { return d.token !== token; });
+    devices.push({ token: token, platform: platform, at: now });
+    while (devices.length > PUSH_MAX_DEVICES)
+        devices.shift(); // the phone not seen the longest goes
+    doc.devices = devices;
+    doc.lang = lang;
+    doc.prefs = prefsFromState(state);
+    writePushDoc(nk, state.userId, doc);
+    return JSON.stringify({ push: { devices: devices.length, provider: !!fcmConfig(ctx.env) } });
+};
+var rpcPushUnregister = function (ctx, _logger, nk, payload) {
+    if (!ctx.userId)
+        throw new Error('Unauthorized');
+    var req = parsePayload(payload);
+    var doc = readPushDoc(nk, ctx.userId);
+    var token = String(req.token || '');
+    doc.devices = token ? doc.devices.filter(function (d) { return d.token !== token; }) : [];
+    writePushDoc(nk, ctx.userId, doc);
+    return JSON.stringify({ push: { devices: doc.devices.length, provider: !!fcmConfig(ctx.env) } });
+};
+// Dev: what the server decided for the caller's notices, and a sweep on demand.
+var rpcDevPush = function (ctx, logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Not available.');
+    if (!ctx.userId)
+        throw new Error('Unauthorized');
+    var req = parsePayload(payload);
+    var now = nowSeconds() + Math.max(0, Math.floor(Number(req.advanceSec) || 0));
+    var sweep = null;
+    if (req.sweep)
+        sweep = { flushed: flushPushOutbox(nk, logger, ctx.env, now) };
+    var objs = nk.storageRead([{ collection: PUSH_LOG, key: 'log', userId: ctx.userId }]);
+    var held = readOutbox(nk).items.filter(function (n) { return n.userId === ctx.userId; }).length;
+    return JSON.stringify({ log: objs.length ? objs[0].value.entries || [] : [], held: held, sweep: sweep, devices: readPushDoc(nk, ctx.userId).devices.length });
 };
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
@@ -6773,11 +8085,18 @@ var rpcSupplyDrop = function (ctx, _logger, nk, payload) {
 //     stand between the walls. A Guild takes one by striking it with more power than its guard (the
 //     shrine's spirits at first, then the holder's winning strike) and holds it for 8 hours.
 //   Neutral Tribes: six villages per Kingdom, hidden until a player's scouts find them. Each village
-//     gives its finder once: Tech (research notes, 4 Speedups), Troops (300 Infantry) or Lore (Gold).
+//     gives its finder once: Tech (research notes, Speedups), Troops (Infantry) or Lore (Gold); see TRIBE_GIFT.
 // Repairable bridges, harbours and sea routes are in map_water.ts.
 var HIGHWAY_SPEED = 1.3;
 var SHRINE_SEC = 8 * 3600;
-var SHRINE_SPIRITS = 20000;
+// Balance pass (2026-12-14): 20,000 was about 670 Tier 1 troops, so any Guild took a shrine in its first
+// days. A Guild-wide buff between the walls should need a strong member: 150,000, one and a half times
+// the strongest monster (100,000).
+var SHRINE_SPIRITS = 150000;
+// Neutral Tribe gifts (balance pass, 2026-12-14). Finding a village takes several 1,000-Food searches and
+// happens once per village, but the gifts were worth about 15 minutes of play (300 Infantry is 15
+// minutes of training since training became 3 s a troop). Each is now worth about an hour.
+var TRIBE_GIFT = { speedups15m: 4, speedups60m: 1, infantry: 1200, gold: 10000 };
 var TRIBE_FIND_RADIUS = 20;
 var TRIBE_SCOUT_FOOD = 1000;
 var TRIBE_SCOUTS_PER_DAY = 10;
@@ -6940,16 +8259,16 @@ var rpcTribeScout = function (ctx, _logger, nk, payload) {
         state.tribesFound = found;
         var gift = '';
         if (near.kind === 'tech') {
-            addItems(state, { item_speedup_15m: 4 });
-            gift = '4 Speedups (15m) from their research notes';
+            addItems(state, { item_speedup_15m: TRIBE_GIFT.speedups15m, item_speedup_60m: TRIBE_GIFT.speedups60m });
+            gift = "".concat(TRIBE_GIFT.speedups15m, " Speedups (15m) and ").concat(TRIBE_GIFT.speedups60m, " Speedup (60m) from their research notes");
         }
         else if (near.kind === 'troops') {
-            state.troops.infantry += 300;
-            gift = '300 Infantry joined your castle';
+            state.troops.infantry += TRIBE_GIFT.infantry;
+            gift = "".concat(TRIBE_GIFT.infantry.toLocaleString(), " Infantry joined your castle");
         }
         else {
-            state.resources.gold += 3000;
-            gift = '3,000 Gold for the stories you brought back';
+            state.resources.gold += TRIBE_GIFT.gold;
+            gift = "".concat(TRIBE_GIFT.gold.toLocaleString(), " Gold for the stories you brought back");
         }
         result = { found: { id: near.id, name: near.name, kind: near.kind, x: near.x, y: near.y, lore: near.lore }, gift: gift };
     }
@@ -7779,7 +9098,8 @@ function huntConditions(state) {
 function perTroopPower(cond, type) {
     var tiers = cond.tiers || {};
     var hero = cond.heroTypePercents || {};
-    return Math.round(TROOP_POWER[type] * (tiers[type] || 1) * (1 + (hero[type] || 0) / 100) * 100) / 100;
+    var ground = cond.terrainPercents || {};
+    return Math.round(TROOP_POWER[type] * (tiers[type] || 1) * (1 + (hero[type] || 0) / 100) * (1 + (ground[type] || 0) / 100) * 100) / 100;
 }
 function bonusPercentOf(cond, hunt) {
     return cond.heroPercent + cond.gearPercent + (cond.researchPercent || 0) + (cond.talentPercent || 0) + (cond.supportPercent || 0) + (hunt ? cond.huntPercent || 0 : 0);
@@ -7799,7 +9119,7 @@ function huntPower(state, troops) {
 // Deterministic: the same troops against the same monster always give the same result, so the
 // preview the player sees is the fight they get.
 function resolveHunt(state, tile, troops) {
-    return simulateHunt(huntConditions(state), tile.level, tile.label, troops);
+    return simulateHunt(withTerrain(huntConditions(state), terrainAt(tile)), tile.level, tile.label, troops); // terrain.ts
 }
 // The one fight formula: used by dispatch, the planner and replays.
 function simulateHunt(cond, level, label, troops) {
@@ -7828,6 +9148,7 @@ function simulateHunt(cond, level, label, troops) {
             heroId: cond.heroId, heroName: cond.heroName, heroLevel: cond.heroLevel, heroPercent: cond.heroPercent, gearPercent: cond.gearPercent,
             heroTypePercents: cond.heroTypePercents, tiers: cond.tiers, researchPercent: cond.researchPercent, talentPercent: cond.talentPercent, supportPercent: cond.supportPercent,
             huntPercent: cond.huntPercent, lootPercent: cond.lootPercent, medicPercent: cond.medicPercent,
+            terrain: cond.terrain, terrainPercents: cond.terrainPercents,
             troops: { infantry: troops.infantry, ranged: troops.ranged, cavalry: troops.cavalry },
             troopPower: { infantry: Math.round(troops.infantry * perTroopPower(cond, 'infantry')), ranged: Math.round(troops.ranged * perTroopPower(cond, 'ranged')), cavalry: Math.round(troops.cavalry * perTroopPower(cond, 'cavalry')) },
             basePower: basePowerWith(cond, troops),
@@ -7864,7 +9185,9 @@ function grantHuntTokenIfFirst(state, march, hunt) {
 }
 function huntPreview(hunt, state) {
     var tokenGuaranteed = hunt.victory && guaranteedTokenPending(state);
+    var f = hunt.factors || {};
     return {
+        terrain: f.terrain ? terrainView(f.terrain, f.heroId || '') : null,
         monster: hunt.monster,
         level: hunt.level,
         power: hunt.power,
@@ -8096,6 +9419,7 @@ var INVENTORY_DEFS = [
     { id: 'item_peace_shield_4h', name: 'Peace Shield (4h)', category: 'protection', durationSec: 4 * 3600, effect: 'No player can attack or scout your castle for 4 hours.', source: 'Starter supplies.' },
     { id: 'item_peace_shield_8h', name: 'Peace Shield (8h)', category: 'protection', durationSec: 8 * 3600, effect: 'No player can attack or scout your castle for 8 hours.', source: 'Events.' },
     { id: 'item_speedup_15m', name: 'Speedup (15m)', category: 'speedup', durationSec: 15 * 60, effect: 'Takes 15 minutes off troop training, Hospital healing, construction or research.', source: 'Starter supplies.', multiUse: true },
+    { id: 'item_speedup_60m', name: 'Speedup (60m)', category: 'speedup', durationSec: 60 * 60, effect: 'Takes 60 minutes off troop training, Hospital healing, construction or research.', source: 'Blitz Kingdom rewards, Neutral Tribes.', multiUse: true },
     { id: 'item_food_pack_1k', name: 'Food Pack', category: 'resource', resource: 'food', amount: 1000, effect: 'Adds 1,000 Food.', source: 'Bag starter kit, events.', multiUse: true },
     { id: 'item_timber_pack_1k', name: 'Timber Pack', category: 'resource', resource: 'timber', amount: 1000, effect: 'Adds 1,000 Timber.', source: 'Bag starter kit, events.', multiUse: true },
     { id: 'item_stone_pack_500', name: 'Stone Pack', category: 'resource', resource: 'stone', amount: 500, effect: 'Adds 500 Stone.', source: 'Events.', multiUse: true },
@@ -9230,7 +10554,9 @@ function explainLines(f, r) {
     lines.push(r.victory
         ? "Ratio 1.00 or more wins. A win wounds 30% divided by the ratio, between 5% and 30% of each type: ".concat(f.woundPercent, "% here, ").concat(totalTroops(r.wounded), " troops.")
         : "Below 1.00 loses. A loss wounds 60% of each troop type: ".concat(totalTroops(r.wounded), " troops."));
-    lines.push('Monsters have no troop-type weakness: only total power counts. Cavalry gives the most power per troop (35).');
+    if (f.terrain)
+        lines.push("Terrain: ".concat(terrainNote(f.terrain, f.heroId), "."));
+    lines.push(f.terrain ? 'Monsters have no troop-type weakness: only total power counts, after terrain.' : 'Monsters have no troop-type weakness: only total power counts. Cavalry gives the most power per troop (35).');
     return lines;
 }
 function plannerHints(state, cond, r, applied, now, pastFight) {
@@ -9404,7 +10730,7 @@ var rpcBattlePlan = function (ctx, _logger, nk, payload) {
     var mix = applyMix(state, wanted);
     var s = effectiveTile(def, (readTileStates(nk, [def.id], realmOfState(state))[def.id] || { doc: undefined }).doc, now);
     var alive = s.remaining > 0 || !!s.occupant;
-    var cond = huntConditions(state);
+    var cond = withTerrain(huntConditions(state), terrainAt(def)); // the fight's terrain (terrain.ts)
     var r = simulateHunt(cond, def.level, def.label, mix.applied);
     return respond(state, {
         plan: {
@@ -9437,7 +10763,8 @@ function conditionsOf(f) {
     return {
         heroId: f.heroId, heroName: f.heroName, heroLevel: f.heroLevel, heroPercent: f.heroPercent, gearPercent: f.gearPercent,
         heroTypePercents: f.heroTypePercents, tiers: f.tiers, researchPercent: f.researchPercent, talentPercent: f.talentPercent, supportPercent: f.supportPercent,
-        huntPercent: f.huntPercent, lootPercent: f.lootPercent, medicPercent: f.medicPercent
+        huntPercent: f.huntPercent, lootPercent: f.lootPercent, medicPercent: f.medicPercent,
+        terrain: f.terrain, terrainPercents: f.terrainPercents
     };
 }
 var rpcBattleExplain = function (ctx, _logger, nk, payload) {
@@ -10256,6 +11583,8 @@ var rpcGuildMailSend = function (ctx, _logger, nk, payload) {
     var result = { sent: ks.length };
     logRequest(state, req.requestId, 'guild_mail_send', result);
     commitGuild(nk, null, ks);
+    for (var i = 1; i < ks.length; i++)
+        pushNotifySafe(nk, _logger, ctx.env, ks[i].userId, 'guild', 'guild_mail', { name: me.name, title: title }, now); // package 50
     return respond(state, result);
 };
 // ---------------------------------------------------------------------------
@@ -10686,6 +12015,14 @@ var rpcRallyStart = function (ctx, _logger, nk, payload) {
         addSystemChat(g, "".concat(me.name, " opened a rally on ").concat(def.label, " (Lv.").concat(def.level, "). Departure at ").concat(new Date((now + wait) * 1000).toISOString().slice(11, 16), " UTC. Join from the Citadel tab."), now);
         var auto = autoJoinRally(nk, g, r, state, now); // package 41
         g.citadel = { rally: r, history: c.history || [], seq: seq };
+        var _loop_7 = function (i) {
+            var uid = g.members[i].userId;
+            if (uid !== me.userId && !r.participants.some(function (p) { return p.userId === uid; }))
+                pushNotifySafe(nk, _logger, ctx.env, uid, 'guild', 'rally', { name: me.name, target: "".concat(def.label, " (Lv.").concat(def.level, ")"), min: Math.max(1, Math.round(wait / 60)) }, now);
+        };
+        for (var i = 0; i < g.members.length; i++) {
+            _loop_7(i);
+        }
         return { kingdoms: auto, result: { started: r.id, autoJoined: auto.length } };
     });
 };
@@ -10878,10 +12215,11 @@ function defensePower(defender, embassy) {
     var home = homeTroopsOf(defender);
     // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
     var hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
-    var garrison = Math.round(powerWith(huntConditions(defender), hired) * guard * (1 + wallNow / 100));
+    var ground = terrainAt(defender.coords); // terrain.ts: the garrison and reinforcements fight on it too
+    var garrison = Math.round(powerWith(withTerrain(huntConditions(defender), ground), hired) * guard * (1 + wallNow / 100));
     var reinforcement = 0;
     for (var i = 0; i < embassy.length; i++)
-        reinforcement += embassy[i].power;
+        reinforcement += Math.round(embassy[i].power * terrainFactorFor(embassy[i].troops, ground, ''));
     return { garrison: garrison, wallPercent: wallNow, reinforcement: reinforcement, total: garrison + reinforcement };
 }
 // What a scout learns, by the scout's Watchtower level. Anti-Scout hides everything.
@@ -11057,12 +12395,13 @@ function resolveEntry(nk, c, defender, doc, e) {
     damageWall(defender, win ? 30 : 10, at);
     var bountyLine = win ? bountyAfterVictory(nk, c, sender, defender, at) : ''; // Bounty Warrant (45)
     var captureLine = win ? captureAfterVictory(sender, defender, at) : ''; // package 44
-    var factors = { targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win };
+    var ground = terrainAt(defender.coords);
+    var factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win };
     var replayId = saveReplay(nk, sender, defender, m.id, factors, at); // package 44
     updateMarch(sender, m.id, { status: 'returning', outcome: win ? 'victory' : 'defeat', wounded: atkWounded, loot: loot });
     if (win)
         acRecordLoot(nk, sender.userId, defender.userId, loot, def.total, at, m.id); // package 37: feeder castles
-    var summary = "".concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(e.power, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ".");
+    var summary = "".concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(e.power, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ". Fought on ").concat(terrainNote(ground, ''), ".");
     addPvpReport(sender, {
         kind: 'attack', title: "".concat(win ? 'Victory' : 'Defeat', " at ").concat(dName),
         lines: [summary, "Your wounded: ".concat(totalTroops(atkWounded), " (they come home with the march)."), "Defenders wounded: ".concat(totalTroops(garrisonWounded), " garrison").concat(reinLines.length ? ', ' + reinLines.join(', ') : '', "."), win ? "Loot: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'No loot.'].concat(captureLine ? [captureLine] : [], bountyLine ? [bountyLine] : []),
@@ -11361,14 +12700,16 @@ var rpcPvpDispatch = function (ctx, _logger, nk, payload) {
     var travel = Math.max(MIN_TRAVEL_SEC, tacticalTravel(nk, state, path, Math.ceil(dist / (kind === 'scout' ? SCOUT_SPEED : marchSpeed(troops))), now).travelSec); // package 42
     var seq = ib.doc.seq + 1;
     var id = "pm_".concat(state.userId.slice(0, 8), "_").concat(targetId.slice(0, 8), "_").concat(now, "_").concat(seq); // the target in the id: the seq counts per target, so two castles attacked in one second gave one id
+    var ground = terrainAt(t.coords); // the battle is fought at the target castle (terrain.ts)
+    var attackCond = withTerrain(huntConditions(state), ground);
     var power = kind === 'scout' ? 0
-        : kind === 'attack' ? Math.round(huntPower(state, troops) * (1 + siegeAttackPercent(state) / 100) * (itemEffectActive(state, 'battle_elixir', now) ? 1.15 : 1)) // Siege Engineers (package 22), Battle Elixir (45)
+        : kind === 'attack' ? Math.round(powerWith(attackCond, troops) * (1 + siegeAttackPercent(state) / 100) * (itemEffectActive(state, 'battle_elixir', now) ? 1.15 : 1)) // Siege Engineers (package 22), Battle Elixir (45)
             : huntPower(state, troops);
     var march = { id: id, kind: kind, targetId: targetId, targetName: tName, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: t.coords.x, targetY: t.coords.y };
     if (req.sea)
         march.path = path;
     if (kind === 'attack') {
-        march.cond = huntConditions(state);
+        march.cond = attackCond;
         march.siegePercent = siegeAttackPercent(state);
     }
     setHomeTroops(state, subTroops(homeTroopsOf(state), troops));
@@ -11385,6 +12726,9 @@ var rpcPvpDispatch = function (ctx, _logger, nk, payload) {
     var result = { march: march };
     logRequest(state, req.requestId, 'pvp_dispatch', result);
     commitPvp(nk, [state], [{ userId: targetId, doc: { seq: seq, entries: entries, embassy: ib.doc.embassy }, version: ib.version }]);
+    if (kind === 'attack' || kind === 'scout') { // package 50: the defender hears about it even with the game closed
+        pushNotifySafe(nk, _logger, ctx.env, targetId, 'attacks', kind === 'attack' ? 'attack' : 'scout', { name: state.castleName || playerName(state), min: Math.max(1, Math.round(travel / 60)) }, now);
+    }
     return respond(state, result);
 };
 // Turns an outbound march back, or calls stationed reinforcements home.
@@ -12369,8 +13713,9 @@ var settlerJoin = function (_ctx, _logger, _nk, _d, _tick, state, _presences) {
 var settlerLeave = function (_ctx, _logger, _nk, _d, _tick, state, _presences) {
     return { state: state };
 };
-var settlerLoop = function (_ctx, logger, nk, _d, tick, state, _messages) {
+var settlerLoop = function (ctx, logger, nk, _d, tick, state, _messages) {
     if (tick % SETTLER_SWEEP_EVERY === 0) {
+        pushSweep(nk, logger, ctx.env, nowSeconds()); // package 50: held notices and the day's event
         try {
             var r = settleEverythingDue(nk, logger, nowSeconds());
             if (r.castles || r.rallies || r.war)
@@ -12462,7 +13807,7 @@ function groupReports(all, includeResolved, nk) {
     var page = list.slice(0, MOD_LIST_LIMIT);
     // Whether the message is still in chat, and hidden.
     var guilds = {};
-    var _loop_7 = function (i) {
+    var _loop_8 = function (i) {
         var e = page[i];
         if (!(e.guildId in guilds))
             guilds[e.guildId] = loadGuild(nk, e.guildId);
@@ -12474,7 +13819,7 @@ function groupReports(all, includeResolved, nk) {
         e.authorMutedUntil = m ? m.mutedUntil || 0 : 0;
     };
     for (var i = 0; i < page.length; i++) {
-        _loop_7(i);
+        _loop_8(i);
     }
     return page;
 }
@@ -13190,13 +14535,13 @@ function rewardText(r) {
     if (r.gems)
         parts.push("+".concat(fmt(r.gems), " Gems"));
     if (r.items) {
-        var _loop_8 = function (k) {
+        var _loop_9 = function (k) {
             var def = INVENTORY_DEFS.filter(function (d) { return d.id === k; })[0];
             if (r.items[k] > 0)
                 parts.push("".concat(r.items[k], "\u00D7 ").concat(def ? def.name : k));
         };
         for (var k in r.items) {
-            _loop_8(k);
+            _loop_9(k);
         }
     }
     return parts.join(' · ');
@@ -14429,7 +15774,7 @@ var rpcDailySiegeFinish = function (ctx, logger, nk, payload) {
     if (!v)
         throw new Error('This Daily Siege is no longer available. Start today\'s battle.');
     var config = buildDailySiegeConfig(state, v);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     f.activeBattle = null;
     delete state.mentorRun; // the Mentor Summon Token lasts one run
     var reward = null;
@@ -14484,7 +15829,7 @@ function mentorHeroes(state, variantId) {
 // Siege Practice Writ (package 45): tomorrow's Daily Siege with a trial lineup (hero Lv.30), no rewards.
 function buildPracticeSiegeConfig(state, v) {
     var c = buildDailySiegeConfig(state, v);
-    return shallowWith(c, { battleId: 'practice_' + v.id, mode: 'practice', title: 'Siege Practice — ' + v.name, heroes: siegeHero(state, 30).map(function (h) { return shallowWith(h, { trial: true }); }) }); // trial lineup: the starter hero at Lv.30 (the trial Legendary stays off) as any;
+    return shallowWith(c, { battleId: 'practice_' + v.id, mode: 'practice', title: 'Siege Practice — ' + v.name, heroes: siegeHero(state, 30).map(function (h) { return shallowWith(h, { trial: true }); }).concat(TRIAL_LEGENDARY_ENABLED ? [battleHero(trialHeroIdFor(state.nation), 30, true)] : []) }); // trial lineup: the starter hero and the nation's trial Legendary, both at Lv.30 as any;
 }
 var rpcSiegePracticeStart = function (ctx, _logger, nk, _payload) {
     var state = requireKingdom(ctx, nk);
@@ -14517,7 +15862,7 @@ var rpcSiegePracticeFinish = function (ctx, _logger, nk, payload) {
     if (!v)
         throw new Error('This practice siege is no longer available.');
     var config = buildPracticeSiegeConfig(state, v);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     f.activeBattle = null;
     setSiegeMode(state, { mode: '' });
     var result = { victory: check.victory, variantId: v.id, name: v.name, reward: null, rewardText: '', practice: true, stars: check.victory ? siegeStars(config, req) : 0, elapsedSec: check.elapsed };
@@ -14559,7 +15904,7 @@ var rpcEndlessSiegeFinish = function (ctx, logger, nk, payload) {
     var live = liveSiegeVariants(nk);
     var sm = siegeModeOf(state, nowSeconds(), live.variants);
     var config = buildEndlessSiegeConfig(state);
-    var check = validateBattleReport(state, config, req);
+    var check = validateBattleReport(state, config, req, nk);
     var waves = Math.floor(req.wavesCleared || 0);
     // A wave cannot be cleared before it arrives (even on fast-forward).
     if (waves > 0 && check.elapsed < config.waves[waves - 1].startAtSec / FAST_FORWARD) {
@@ -14690,6 +16035,42 @@ var rpcDevSiegeNewDay = function (ctx, _logger, nk, _payload) {
     setSiegeMode(state, { day: sm.day - 1 });
     saveKingdom(nk, ctx.userId, state);
     return JSON.stringify({ ok: true });
+};
+// The config of the Dynasty Siege the player is in, rebuilt the way its finish RPC rebuilds it.
+function siegeConfigForSession(nk, state, battleId) {
+    if (battleId === 'ftue_siege')
+        return buildSiegeConfig(state);
+    if (battleId === 'endless_siege')
+        return buildEndlessSiegeConfig(state);
+    var live = liveSiegeVariants(nk);
+    var find = function (id) { return live.variants.filter(function (x) { return x.id === id; })[0] || DEFAULT_SIEGE_VARIANTS.filter(function (x) { return x.id === id; })[0]; };
+    if (battleId.indexOf('daily_') === 0) {
+        var v = find(battleId.substring(6));
+        return v ? buildDailySiegeConfig(state, v) : null;
+    }
+    if (battleId.indexOf('practice_') === 0) {
+        var v = find(battleId.substring(9));
+        return v ? buildPracticeSiegeConfig(state, v) : null;
+    }
+    return null;
+}
+// Dev tools (COD_DEV_TOOLS=true): plays the active Dynasty Siege with a test bot and returns the
+// report a client would send (with its battle record), so server tests can finish real battles.
+// { bot: 'builder' (default) | 'smart' | 'idle', stopAtStep?: number, untilWaves?: number }
+var rpcDevBattleAutoplay = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Dev tools are off.');
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var session = ftueOf(state).activeBattle;
+    if (!session)
+        throw new Error('No battle in progress.');
+    var config = siegeConfigForSession(nk, state, session.battleId);
+    if (!config)
+        throw new Error('Autoplay is for Dynasty Siege battles.');
+    var sim = autoplaySiege(config, session.seed, String(req.bot || 'builder'), Number(req.stopAtStep) || 0, Number(req.untilWaves) || 0);
+    var r = sim.report();
+    return JSON.stringify({ report: shallowWith(r, { sessionId: session.sessionId, inputs: sim.inputs }), stars: sim.outcome === 'victory' ? siegeStars(config, r) : 0, seed: session.seed, config: config });
 };
 // Package 22: research and combat progression.
 //
@@ -15701,8 +17082,8 @@ var rpcDevHero = function (ctx, _logger, nk, payload) {
 //     device, and creating a new code replaces the old one, so a used or leaked code can be retired.
 //   * Notification settings: categories on/off, quiet hours in the player's local time, and
 //     notify_due, which lists the timer notifications the player would get, each moved to the end of
-//     quiet hours when it would land inside them. A push sender (or the phone's local notifications)
-//     schedules from this list.
+//     quiet hours when it would land inside them. The phone's local notifications
+//     schedule from this list; push.ts (package 50) uses the same settings for what other players do.
 var RECOVERY_PREFIX = 'cod-recovery-';
 var RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I
 var RECOVERY_GROUPS = 4;
@@ -15751,14 +17132,14 @@ function notifyDue(state, now) {
     var n = notifyOf(state);
     var raw = [];
     var b = state.buildings;
-    var _loop_9 = function (k) {
+    var _loop_10 = function (k) {
         if (b[k] && b[k].upgradeFinishAt > now) {
             var def = CITY_BUILDINGS.filter(function (x) { return x.key === k; })[0];
             raw.push({ category: 'construction', title: "".concat(def ? def.name : k, " Lv.").concat(b[k].level + 1, " is finished."), at: b[k].upgradeFinishAt });
         }
     };
     for (var k in b) {
-        _loop_9(k);
+        _loop_10(k);
     }
     if (state.activeResearch && state.activeResearch.finishAt > now) {
         var r = researchNode(state.activeResearch.researchId);
@@ -15861,6 +17242,7 @@ var rpcNotifySet = function (ctx, _logger, nk, payload) {
         n.attacksDuringQuiet = req.attacksDuringQuiet;
     state.notify = { enabled: n.enabled, categories: n.categories, quietStart: n.quietStart, quietEnd: n.quietEnd, tzOffsetMin: n.tzOffsetMin, attacksDuringQuiet: n.attacksDuringQuiet };
     saveKingdom(nk, ctx.userId, state);
+    pushSyncPrefs(nk, state); // package 50: push notices follow the same settings
     return respond(state, { notify: notifyView(state), due: notifyDue(state, nowSeconds()) });
 };
 function newRecoveryCode(nk) {
@@ -16795,6 +18177,7 @@ function shopView(ctx, nk, state, now) {
         monthly: monthlyView(state, now),
         vipDiscount: vipPerksOf(state).shopDiscount,
         ab: abExpose(nk, state), // package 32: offer A/B variants (exposure counted once per player)
+        web: webShopView(nk, state), // package 51: Top-up ID and web orders to add
         testStore: !!ctx.env && ctx.env['COD_DEV_TOOLS'] === 'true'
     };
 }
@@ -17764,7 +19147,7 @@ function acGuard(ctx, nk, rpc) {
     var refused = null;
     var doc = updateRateDoc(nk, ctx.userId, function (d) {
         refused = null;
-        var _loop_10 = function (i) {
+        var _loop_11 = function (i) {
             var b = g.buckets[i];
             var lim = AC_LIMITS[b];
             var list = (d.b[b] || []).filter(function (t) { return t > now - lim.windowSec; });
@@ -17773,7 +19156,7 @@ function acGuard(ctx, nk, rpc) {
             d.b[b] = list;
         };
         for (var i = 0; i < g.buckets.length; i++) {
-            _loop_10(i);
+            _loop_11(i);
         }
         if (refused) {
             d.hits = pruneTimes(d.hits.concat([now]), now - 3600, 50);
@@ -17991,7 +19374,7 @@ var rpcGmAcAppealResolve = function (ctx, _logger, nk, payload) {
 function detectorStats(nk) {
     var all = allAlerts(nk);
     var out = [];
-    var _loop_11 = function (kind) {
+    var _loop_12 = function (kind) {
         var list = all.filter(function (a) { return a.kind === kind; });
         var confirmed = list.filter(function (a) { return a.status === 'confirmed'; }).length;
         var dismissed = list.filter(function (a) { return a.status === 'dismissed'; }).length;
@@ -18005,7 +19388,7 @@ function detectorStats(nk) {
         });
     };
     for (var kind in AC_DETECTORS) {
-        _loop_11(kind);
+        _loop_12(kind);
     }
     return out;
 }
@@ -18251,7 +19634,7 @@ function findOpponent(nk, state, a, mine, seed) {
         return true;
     });
     var bands = [100, 200, 400];
-    var _loop_12 = function (b) {
+    var _loop_13 = function (b) {
         var fit = candidates.filter(function (r) { return Math.abs(r.score - a.rating) <= bands[b]; });
         if (fit.length > 0) {
             var r = fit[seed % fit.length];
@@ -18259,7 +19642,7 @@ function findOpponent(nk, state, a, mine, seed) {
         }
     };
     for (var b = 0; b < bands.length; b++) {
-        var state_4 = _loop_12(b);
+        var state_4 = _loop_13(b);
         if (typeof state_4 === "object")
             return state_4.value;
     }
@@ -18278,7 +19661,7 @@ function simulateArena(mine, theirs, seed) {
         round++;
         // Faster heroes act first; ties alternate by slot, attacker first.
         var order = fighters.filter(function (f) { return f.hp > 0; }).sort(function (x, y) { return (y.spd - x.spd) || (x.slot - y.slot) || (x.side - y.side); });
-        var _loop_13 = function (i) {
+        var _loop_14 = function (i) {
             var f = order[i];
             if (f.hp <= 0)
                 return "continue";
@@ -18324,7 +19707,7 @@ function simulateArena(mine, theirs, seed) {
             }
         };
         for (var i = 0; i < order.length; i++) {
-            var state_5 = _loop_13(i);
+            var state_5 = _loop_14(i);
             if (state_5 === "break")
                 break;
         }
@@ -18477,7 +19860,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
     var ids = (req.heroIds || []).map(function (x) { return String(x); });
     if (ids.length < 1 || ids.length > ARENA_TEAM_SIZE)
         throw new Error("Choose 1 to ".concat(ARENA_TEAM_SIZE, " heroes."));
-    var _loop_14 = function (i) {
+    var _loop_15 = function (i) {
         if (ids.indexOf(ids[i]) !== i)
             throw new Error('Each hero can stand in one place only.');
         var lent = borrowedHeroOf(state, now);
@@ -18485,7 +19868,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
             throw new Error('You can only field heroes you own or have borrowed.');
     };
     for (var i = 0; i < ids.length; i++) {
-        _loop_14(i);
+        _loop_15(i);
     }
     a.team = ids;
     saveArena(state, a);
@@ -18618,12 +20001,12 @@ function castleIntel(state, target, now) {
     notes.push(confidence === 'exact' ? 'Watchtower Lv.3 measured its full defense.' : confidence === 'estimate' ? 'Troops by type are known, but not its hero, research or reinforcements (Watchtower Lv.3 shows them).' : 'Only a rounded troop total is known (Watchtower Lv.2 shows troops by type).');
     return { status: age > SCOUT_STALE_SEC ? 'stale' : 'fresh', fresh: age <= SCOUT_STALE_SEC, flags: flags, confidence: confidence, reportId: rep.id, at: rep.at, age: age, intel: intel, note: notes.join(' ') };
 }
-function estimatedDefense(intel) {
+function estimatedDefense(intel, ground) {
     if (intel.defensePower !== undefined)
         return { total: intel.defensePower, lines: ["Defense ".concat(intel.defensePower, " (scouted with Watchtower Lv.3: garrison with its hero, research and Wall, plus ").concat(intel.reinforcements, " reinforcing troops).")] };
     var wallPercent = WALL_BONUS_PERCENT * Math.max(0, (intel.wallLevel || 1) - 1);
     if (intel.troops) {
-        var base = powerWith(NEUTRAL_CONDITIONS, intel.troops);
+        var base = powerWith(ground ? withTerrain(NEUTRAL_CONDITIONS, ground) : NEUTRAL_CONDITIONS, intel.troops);
         var total_1 = Math.round(base * (1 + wallPercent / 100));
         return { total: total_1, lines: ["Defense about ".concat(total_1, ": ").concat(intel.troops.infantry, " Infantry, ").concat(intel.troops.ranged, " Ranged and ").concat(intel.troops.cavalry, " Cavalry at base power ").concat(base).concat(wallPercent > 0 ? ", Wall Lv.".concat(intel.wallLevel, " +").concat(wallPercent, "%") : '', ". Its hero, research and reinforcements would add more.")] };
     }
@@ -18639,6 +20022,8 @@ function castleExplainLines(power, troops, cond, siegePercent, defense, o) {
     lines.push(o.victory
         ? "A win wounds 30% divided by the ratio of your troops (".concat(o.attackerWoundPercent, "% here, between 5% and 30%) and half of the defenders; you take 10% of the resources above its Vault, up to what your troops can carry.")
         : "A loss wounds 60% of your troops and ".concat(o.defenderWoundPercent, "% of the defenders. Nothing is taken."));
+    if (cond.terrain)
+        lines.push("Terrain at the castle: ".concat(terrainNote(cond.terrain, cond.heroId), ". It counts for the defenders too, so pick the troops that suit it."));
     lines.push('Castle battles have no troop-type weakness: only total power counts. Your wounded come home with the march to your Hospital.');
     return lines;
 }
@@ -18662,7 +20047,8 @@ var rpcBattlePlanCastle = function (ctx, _logger, nk, payload) {
         throw new Error("".concat(tName, " is in your Guild."));
     var _a = wantedMix(state, req), wanted = _a.wanted, preset = _a.preset;
     var mix = applyMix(state, wanted);
-    var cond = huntConditions(state);
+    var ground = terrainAt(t.coords); // terrain.ts: the fight is at the target castle
+    var cond = withTerrain(huntConditions(state), ground);
     var siege = siegeAttackPercent(state);
     var power = attackPowerOf(cond, siege, mix.applied);
     var intel = castleIntel(state, t, now);
@@ -18671,7 +20057,7 @@ var rpcBattlePlanCastle = function (ctx, _logger, nk, payload) {
     var prediction = null;
     var explanation = [];
     if (intel.intel) {
-        var d = estimatedDefense(intel.intel);
+        var d = estimatedDefense(intel.intel, ground);
         var o = castleOutcome(power, d.total);
         var wounded = Math.round(totalTroops(mix.applied) * o.attackerWoundPercent / 100);
         var res = intel.intel.resources || { food: 0, timber: 0, gold: 0 };
@@ -18723,7 +20109,7 @@ var rpcBattlePlanCastle = function (ctx, _logger, nk, payload) {
     return respond(state, {
         plan: {
             kind: 'castle',
-            target: { userId: targetId, name: tName, nation: t.nation, x: t.coords.x, y: t.coords.y, protection: prot, attacksLeft: Math.max(0, left) },
+            target: { userId: targetId, name: tName, nation: t.nation, x: t.coords.x, y: t.coords.y, protection: prot, attacksLeft: Math.max(0, left), terrain: terrainView(ground, cond.heroId) },
             preset: preset, requested: wanted, applied: mix.applied, unavailable: mix.unavailable,
             prediction: prediction, explanation: explanation, hints: hints, flags: flags, intel: shallowWith(intel, { intel: undefined }),
             presets: presetsOf(state), home: homeTroopsOf(state)
@@ -19519,7 +20905,7 @@ function syncCourt(nk, now, realm) {
         var cleared = court.bookings.filter(function (b) { return b.status === 'pending' || (b.status === 'approved' && b.start > now); });
         var writes = [];
         var touched = {};
-        var _loop_15 = function (i) {
+        var _loop_16 = function (i) {
             var b = cleared[i];
             var wasApproved = b.status === 'approved';
             b.status = 'cleared';
@@ -19537,7 +20923,7 @@ function syncCourt(nk, now, realm) {
             addMail(k, { category: 'system', title: 'Royal appointment cleared', body: "A new reign began, so your ".concat(ROYAL_POSTS[b.position].name, " slot that had not started was cleared.") }, now);
         };
         for (var i = 0; i < cleared.length; i++) {
-            _loop_15(i);
+            _loop_16(i);
         }
         for (var u in touched)
             writes.push(kingdomWrite(touched[u]));
@@ -20034,9 +21420,10 @@ function frontReward(ev, userId) {
         items.item_banner_scroll = 1;
     return { resources: { gold: gold }, items: items };
 }
-function frontView(ev, state, now) {
+function frontView(ev, state, now, nk) {
     var me = ev.members[state.userId] || null;
     var r = frontReward(ev, state.userId);
+    var sea = {};
     return {
         id: ev.id, kind: ev.kind, name: ev.name, phase: frontPhase(ev, now),
         prepStartAt: ev.prepStartAt, battleStartAt: ev.battleStartAt, battleEndAt: ev.battleEndAt, travelSec: ev.travelSec,
@@ -20044,7 +21431,9 @@ function frontView(ev, state, now) {
         forts: ev.forts.map(function (f) {
             var d = fortDefOf(ev, f.id);
             var holder = f.holder ? frontSide(ev, f.holder) : null;
-            return { id: f.id, name: d.name, perMin: d.perMin, capture: d.capture, holder: holder ? holder.name : '', mine: !!me && f.holder === me.side, garrison: f.garrison.reduce(function (s, g) { return s + totalTroops(g.troops); }, 0), power: f.garrison.length ? f.garrison.reduce(function (s, g) { return s + g.power; }, 0) : d.guard };
+            var trip = frontTravelSec(nk || null, ev, state, f.id, now, sea);
+            return { id: f.id, name: d.name, perMin: d.perMin, capture: d.capture, holder: holder ? holder.name : '', mine: !!me && f.holder === me.side, garrison: f.garrison.reduce(function (s, g) { return s + totalTroops(g.troops); }, 0), power: f.garrison.length ? f.garrison.reduce(function (s, g) { return s + g.power; }, 0) : d.guard,
+                travelSec: trip.sec, route: trip.from ? [trip.from].concat(trip.notes).join(' · ') : '' };
         }),
         me: me ? { side: me.side, contrib: me.contrib, captures: me.captures, sent: me.sent, prep: ev.settled || now >= ev.battleStartAt ? me.prep : (state.frontPrep && state.frontPrep.eventId === ev.id ? state.frontPrep.points : 0) } : null,
         marching: ev.pending.filter(function (p) { return p.ownerId === state.userId; }).map(function (p) { return ({ fortId: p.fortId, arriveAt: p.arriveAt, troops: totalTroops(p.troops) }); }),
@@ -20055,11 +21444,11 @@ function frontView(ev, state, now) {
         nextWaveAt: ev.npc && !ev.settled ? ev.npc.next : 0, nextWavePower: ev.npc && !ev.settled ? ev.npc.power : 0,
         grandEmperor: grandEmperorOf(ev),
         log: ev.log.slice(-8).reverse(),
-        rules: [
+        rules: (ev.mode === 'naval_armada' ? ['Fleets sail from the harbour that gets them there soonest. A harbour your Guild holds and monsoon winds make the sailing faster, so each harbour shows your own sailing time.'] : []).concat([
             'Send troops to a fort: reinforce one your side holds, or attack it. Held forts score every minute.',
             'Captures pay only against a garrison of at least 30% of your power, once per side per fort every 10 minutes, and twice at most against the same side.',
             ev.revivePercent === 0 ? 'When the battle ends all troops come home. There is no revival in this mode.' : "When the battle ends all troops come home. ".concat(ev.revivePercent || FRONT_REVIVE_PERCENT, "% of the wounded can be revived free.")
-        ]
+        ])
     };
 }
 // Runs one action on an event with a versioned write of the event and every kingdom it touched.
@@ -20097,7 +21486,7 @@ function withFront(ctx, nk, payload, act) {
         catch (e) {
             continue;
         }
-        return respond(state, shallowWith(result, { front: frontView(ev, state, now) }));
+        return respond(state, shallowWith(result, { front: frontView(ev, state, now, nk) }));
     }
     throw new Error('The war front is busy. Try again.');
 }
@@ -20173,9 +21562,10 @@ var rpcFrontSend = function (ctx, _logger, nk, payload) {
         state.troops.cavalry -= troops.cavalry;
         ev.seq += 1;
         var power = ev.equalized ? totalTroops(troops) * 30 : huntPower(state, troops); // equalized modes ignore research and heroes
-        ev.pending.push({ ownerId: state.userId, side: m.side, troops: troops, power: power, fortId: fort.id, arriveAt: now + ev.travelSec, seq: ev.seq });
+        var trip = frontTravelSec(nk, ev, state, fort.id, now); // war_modes.ts: Naval Armada sails from the real harbours
+        ev.pending.push({ ownerId: state.userId, side: m.side, troops: troops, power: power, fortId: fort.id, arriveAt: now + trip.sec, seq: ev.seq });
         m.sent += totalTroops(troops);
-        return { sent: { fortId: fort.id, power: power, arriveAt: now + ev.travelSec } };
+        return { sent: { fortId: fort.id, power: power, arriveAt: now + trip.sec, travelSec: trip.sec, from: trip.from, notes: trip.notes } };
     });
 };
 var rpcFrontRevive = function (ctx, _logger, nk, payload) {
@@ -20466,7 +21856,7 @@ function settleSocial(s, now) {
 // Runs an action, then copies the perks to the caller (and to every member when they changed).
 function withSocial(ctx, nk, payload, act) {
     var req = parsePayload(payload);
-    var _loop_16 = function (attempt) {
+    var _loop_17 = function (attempt) {
         var now = nowSeconds();
         var state = requireKingdom(ctx, nk);
         var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
@@ -20481,7 +21871,7 @@ function withSocial(ctx, nk, payload, act) {
         var perks = perksFor(g, s);
         state.guildPerks = perks;
         if (s.perkVersion !== before) {
-            var _loop_17 = function (m) {
+            var _loop_18 = function (m) {
                 if (m.userId === state.userId)
                     return "continue";
                 var k = others.filter(function (o) { return o.userId === m.userId; })[0];
@@ -20496,7 +21886,7 @@ function withSocial(ctx, nk, payload, act) {
             };
             for (var _i = 0, _b = g.members; _i < _b.length; _i++) {
                 var m = _b[_i];
-                _loop_17(m);
+                _loop_18(m);
             }
         }
         try {
@@ -20508,7 +21898,7 @@ function withSocial(ctx, nk, payload, act) {
         return { value: respond(state, shallowWith(out.result || {}, { social: socialView(nk, g, me, s, state, now) })) };
     };
     for (var attempt = 0; attempt < 6; attempt++) {
-        var state_6 = _loop_16(attempt);
+        var state_6 = _loop_17(attempt);
         if (typeof state_6 === "object")
             return state_6.value;
     }
@@ -20536,7 +21926,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
     return withSocial(ctx, nk, payload, function (state, g, me, s, _req, now) {
         // Mentorship milestones are settled here, for whichever side looks first.
         var paidTo = [];
-        var _loop_18 = function (m) {
+        var _loop_19 = function (m) {
             if (m.ended || m.pendingAccept)
                 return "continue";
             var mentee = m.menteeId === state.userId ? state : loadKingdom(nk, m.menteeId);
@@ -20565,7 +21955,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
         };
         for (var _i = 0, _a = s.mentors; _i < _a.length; _i++) {
             var m = _a[_i];
-            _loop_18(m);
+            _loop_19(m);
         }
         return { kingdoms: paidTo };
     });
@@ -20630,7 +22020,7 @@ function translateText(text, from, to) {
     var words = text.split(/(\s+|[.,!?;:])/);
     var unknown = 0;
     var out = [];
-    var _loop_19 = function (i) {
+    var _loop_20 = function (i) {
         var w = words[i];
         if (!w || /^\s+$/.test(w) || /^[.,!?;:]$/.test(w)) {
             out.push(w);
@@ -20659,7 +22049,7 @@ function translateText(text, from, to) {
     };
     var out_i_1;
     for (var i = 0; i < words.length; i++) {
-        _loop_19(i);
+        _loop_20(i);
         i = out_i_1;
     }
     return { text: out.join('').replace(/\s+/g, ' ').trim(), unknown: unknown };
@@ -20919,6 +22309,52 @@ var WAR_MODES = {
     blood_moon: { name: 'Blood Moon', sideType: 'realm', travelSec: 120, revivePercent: 0, minSides: 1, forts: FRONT_FORTS.map(function (f) { return ({ id: f.id, name: f.name, perMin: f.perMin * 2, capture: f.capture * 2, guard: f.guard * 3 }); }) },
     imperial_invasion: { name: 'Imperial Invasion', sideType: 'all', forts: FRONT_FORTS, travelSec: 120, npc: true, minSides: 0 }
 };
+// Naval Armada sails from the real coast (map_water.ts). Each fort is one of the map's harbours.
+// A fleet leaves from whichever harbour gets it there soonest: a march over land from the sender's
+// castle to that harbour, then the sea lane at sea speed. A harbour the sender's Guild holds and
+// monsoon winds make the sea part faster, exactly as for marches by sea on the World Map.
+// NAVAL_REF_COST is the trip the mode's travelSec is made for, so a typical castle keeps the old
+// 5 minutes; near the right harbour it can drop to 40%, far away it can reach twice as long.
+var NAVAL_HARBOUR = { harbour_strait: 0, harbour_isle: 1, harbour_cape: 2 };
+var NAVAL_REF_COST = 300;
+var NAVAL_MIN_FACTOR = 0.4;
+var NAVAL_MAX_FACTOR = 2;
+function navalSail(doc, realm, state, fortId, baseSec, now) {
+    var b = NAVAL_HARBOUR[fortId];
+    if (b === undefined)
+        return null;
+    var list = harbourList();
+    var best = null;
+    for (var a = 0; a < list.length; a++) {
+        var land = pathLength(routeBetween(state.coords, list[a]));
+        var cost = land, notes = [];
+        if (a !== b) {
+            var s = seaSpeedOf(doc, realm, state, a, b, now);
+            cost += pathLength(seaLane(a, b)) / s.speed;
+            notes = s.notes;
+        }
+        if (!best || cost < best.cost)
+            best = { cost: cost, a: a, notes: notes };
+    }
+    if (!best)
+        return null;
+    var factor = Math.min(NAVAL_MAX_FACTOR, Math.max(NAVAL_MIN_FACTOR, best.cost / NAVAL_REF_COST));
+    var from = best.a === b ? "Marching straight to the ".concat(list[b].name) : "Sailing from the ".concat(list[best.a].name);
+    return { sec: Math.max(1, Math.round(baseSec * factor)), from: from, notes: best.notes };
+}
+// Travel time for one sender to one fort. Every mode but Naval Armada uses the event's fixed time.
+function frontTravelSec(nk, ev, state, fortId, now, cache) {
+    if (ev.mode === 'naval_armada' && nk && ev.travelSec > 0) {
+        var realm = realmOfState(state);
+        var c = cache || {};
+        if (!c.doc)
+            c.doc = readTactics(nk, realm).doc; // one read for all the forts of a view
+        var sail = navalSail(c.doc, realm, state, fortId, ev.travelSec, now);
+        if (sail)
+            return sail;
+    }
+    return { sec: ev.travelSec, from: '', notes: [] };
+}
 var NATION_NAMES = { indonesia: 'Indonesia', malaysia: 'Malaysia', china: 'China', japan: 'Japan', germany: 'Germany', thailand: 'Thailand', vietnam: 'Vietnam', turkey: 'Turkey', britain: 'Britain' };
 // The NPC empire: from the start, then every `every` seconds, it retakes each player-held fort whose
 // garrison is weaker than the wave. Each wave is stronger than the last.
@@ -21269,7 +22705,7 @@ var PASS_TIERS = 30;
 var PASS_XP_PER_TIER = 200;
 var PASS_XP_PER_POINT = 2;
 var WEEK_CHALLENGE_XP = 300;
-var LIVEOPS_CONFIG_KEYS = ['liveops_season', 'ab_tests', 'united_dynasty', 'throne_schedule', 'event_calendar'];
+var LIVEOPS_CONFIG_KEYS = ['liveops_season', 'ab_tests', 'united_dynasty', 'throne_schedule', 'event_calendar', 'siege_legacy_reports'];
 var AB_COUNTERS = 'ab_counters';
 var WEEKLY_CHAPTERS = [
     { title: 'The Gathering Storm', story: 'Rebels mass beyond the border. Fill the granaries and drill the levies.', challenges: [
@@ -21593,6 +23029,14 @@ function validateConfig(key, value) {
     }
     if (key === 'throne_schedule')
         return validateThroneSchedule(value);
+    if (key === 'siege_legacy_reports') {
+        if (typeof value.enabled !== 'boolean')
+            return 'siege_legacy_reports needs enabled (true or false).';
+        if (value.enabled && !(Number(value.until) > 0))
+            return 'siege_legacy_reports needs until (unix seconds) when enabled, so the window always closes.';
+        if (value.enabled && Number(value.until) > nowSeconds() + 30 * 86400)
+            return 'until may be at most 30 days ahead.';
+    }
     if (key === 'event_calendar')
         return validateEventCalendar(value);
     if (key === 'ab_tests') {

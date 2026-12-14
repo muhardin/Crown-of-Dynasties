@@ -321,6 +321,22 @@ namespace CrownOfDynasties.Map
             return false;
         }
 
+        // Package 51: the Top-up ID for the web shop page, and paid web orders to add to this account.
+        private float BuildWebTopup(RectTransform panel, WebShopInfo w, float top)
+        {
+            PanelText(panel, $"Web top-up ID: <b>{w.topupId}</b>\n<size=17>{UITheme.MutedTag}Type it on the Crown of Dynasties web shop to buy Gems for this account. It is not a password.</color></size>", top, 50, 20).gameObject.name = "WebTopupId";
+            top += 58;
+            foreach (var o in (w.pending ?? new WebOrderInfo[0]).Take(3))
+            {
+                float right = 0;
+                var oo = o;
+                RowButton(panel, "Add", () => _ = ShopCall("shop_purchase", $"{oo.name} added.", "offerId", oo.offerId, "store", "web", "receipt", oo.orderId), top, ref right, 150, "WebOrder_" + o.orderId, UIKit.ButtonColor);
+                RowText(panel, $"<b>{o.name}</b> · {UITheme.SuccessTag}paid on the web</color>", top, right + 20, 20).gameObject.name = "WebOrderText_" + o.orderId;
+                top += 56;
+            }
+            return top;
+        }
+
         private void BuildShop()
         {
             var s = Shop;
@@ -354,6 +370,7 @@ namespace CrownOfDynasties.Map
             }
             else
             {
+                if (ShopTab == "gems" && s.web != null && s.web.open) top = BuildWebTopup(panel, s.web, top); // package 51
                 var list = ShopTab == "later" ? s.offers.Where(o => !o.open) : s.offers.Where(o => o.open && o.category == ShopTab);
                 foreach (var o in list.Take(9))
                 {

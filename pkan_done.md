@@ -184,6 +184,19 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - City uses a continuous navy header and leaves its building markers clear of World shortcuts. World uses compact navy shortcuts and a circular minimap. Before Chapter 1 is cleared, the City opens directly and the World button offers a Campaign link.
 - [Unity Play Mode](Evidence/world-city-skin/playmode.xml) passed the Chapter 1 gate, City HUD badges, construction entry, Shop availability, and return to the World map. World and Malaysia City were reviewed in 16:9 and 20:9 editor renders. The painted terrain, map props, and some icons still differ from the design boards.
 
+## Gameplay improvements (2026-12-14, server tested; Unity not yet run)
+
+- Terrain changes Infantry, Ranged and Cavalry power in fights; the hunt preview and the Field panel's Tactics tab show it.
+- Naval Armada forts show their own sailing time and route from the harbours.
+- The trial Legendary fights in the opening siege, with a hero switch button on the battle screen.
+- The server replays every Dynasty Siege record before it pays a reward.
+- Balance pass on beasts, Trial of Ages, world boss, shrines, tribes and Blitz items: see [balance_proposal.md](balance_proposal.md) Part 3.
+- Siege wins from older game versions: refused by default; a GM can allow them for up to 30 days during an update.
+- The trial Legendary's share is set per Nation, so all 9 Nations pass the opening siege balance rules.
+- Phone pushes for attacks, scouts, Guild rallies, Guild mail and the daily event reset, with quiet hours. Needs a Firebase project to send for real.
+- Web shop page for Gems top-up with a Top-up ID. Needs a payment provider to take real money.
+- Asset check: no broken references; the missing art and audio are listed in [Code/asset_audit.md](Code/asset_audit.md). Hang Tuah's portrait is now used.
+
 ## Release gates still open
 
 - Complete a first-time player run on a physical Android or iOS device and capture timing, readability and performance evidence.

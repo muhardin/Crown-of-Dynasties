@@ -113,8 +113,11 @@ namespace CrownOfDynasties.Tests
         {
             BattleStartResponse start = null;
             yield return Await(campaign ? Flow.Net.StartCampaignAsync() : Flow.Net.StartSiegeAsync(), "start battle", r => start = r);
+            // A Dynasty Siege needs a real battle record (the server replays it): the dev-tools bot plays it.
+            DevAutoplayResponse auto = null;
+            if (!campaign) yield return Await(Flow.Net.LiveOpsAsync<DevAutoplayResponse>("dev_battle_autoplay"), "autoplay siege", r => auto = r);
             yield return new WaitForSecondsRealtime(start.config.minDurationSec + 1.5f);
-            var report = new BattleReport
+            var report = campaign ? new BattleReport
             {
                 requestId = Guid.NewGuid().ToString(),
                 sessionId = start.session.sessionId,
@@ -125,7 +128,9 @@ namespace CrownOfDynasties.Tests
                 requiredAllyAlive = true,
                 guardAlive = true,
                 ultimatesUsed = 4
-            };
+            } : auto.report;
+            report.requestId = Guid.NewGuid().ToString();
+            report.sessionId = start.session.sessionId;
             if (campaign) yield return Await(Flow.Net.FinishCampaignAsync(report), "finish campaign");
             else yield return Await(Flow.Net.FinishSiegeAsync(report), "finish siege");
         }
@@ -1460,12 +1465,12 @@ namespace CrownOfDynasties.Tests
             yield return Shot("71_daily_siege_battle");
 
             var start = Flow.ActiveBattle;
+            DevAutoplayResponse auto = null;
+            yield return Await(Flow.Net.LiveOpsAsync<DevAutoplayResponse>("dev_battle_autoplay"), "autoplay daily", r => auto = r);
             yield return new WaitForSecondsRealtime(11.5f);
-            var report = new BattleReport
-            {
-                requestId = Guid.NewGuid().ToString(), sessionId = Flow.ActiveSession.sessionId, outcome = "victory",
-                gateHp = 800, wavesCleared = start.Sim.Config.waves.Length, bossDefeated = true, guardAlive = true, ultimatesUsed = 2
-            };
+            var report = auto.report; // a real battle record from the dev-tools bot (the server replays it)
+            report.requestId = Guid.NewGuid().ToString();
+            report.sessionId = Flow.ActiveSession.sessionId;
             DailySiegeFinishResponse fin = null;
             yield return Await(Flow.Net.FinishDailySiegeAsync(report), "finish daily", r => fin = r);
             Assert.IsTrue(fin.victory);
@@ -2467,4 +2472,7 @@ namespace CrownOfDynasties.Tests
 
         [Serializable] private class BotIdResponse { public string botId; }
     }
+
+    // dev_battle_autoplay (server dev tools): the report a client would send, with its battle record.
+    [Serializable] public class DevAutoplayResponse : FtueResponse { public BattleReport report; public int stars; }
 }

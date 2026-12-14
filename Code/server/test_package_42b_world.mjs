@@ -25,10 +25,10 @@ async function main() {
     assert.equal(local.highway.factor, 1);
     pass(`Royal Highways: ${cross.highway.roadPercent}% of a route to the inner ring is on the road (travel ×${cross.highway.factor.toFixed(3)}); a local route has none`);
 
-    // --- Shrines: spirits guard 20,000; a stronger strike takes it for the Guild for 8 hours.
+    // --- Shrines: spirits guard 150,000; a stronger strike takes it for the Guild for 8 hours.
     let v = await call(A, 'shrine', {});
     assert.equal(v.shrines.length, 2);
-    assert.ok(v.shrines.every((s) => s.guard === 20000 && !s.tag));
+    assert.ok(v.shrines.every((s) => s.guard === 150000 && !s.tag));
     await call(A, 'dev_grant', { troops: 20000, food: 200000 });
     await refuse(A, 'shrine', { requestId: rid(), shrineId: 'shrine_wisdom', troops: { infantry: 100 } }, /Join a Guild/);
     const ga = await guild(A, 'Sage Order');
@@ -63,7 +63,7 @@ async function main() {
     const inf0 = (await call(A, 'get_kingdom', {})).kingdom.troops.infantry;
     const hit = await call(A, 'tribe_scout', { requestId: rid(), x: troopsTribe.x + 5, y: troopsTribe.y });
     assert.equal(hit.result.found.id, troopsTribe.id);
-    assert.equal(hit.kingdom.troops.infantry - inf0, 300);
+    assert.equal(hit.kingdom.troops.infantry - inf0, 1200);
     const again = await call(A, 'tribe_scout', { requestId: rid(), x: troopsTribe.x, y: troopsTribe.y });
     assert.equal(again.result.found, null, 'found once');
     assert.equal(again.tribes.found.length, 1);
@@ -72,7 +72,7 @@ async function main() {
     assert.equal(ovA.tribes.length, 1);
     const ovB = (await call(B, 'map_view', { x: 300, y: 300, radius: 10 })).overlays.tactics;
     assert.equal(ovB.tribes.length, 0, 'villages stay hidden from players who have not found them');
-    pass(`Neutral Tribes: 6 hidden villages with rumors; the ${troopsTribe.name} gave 300 Infantry once; only the finder sees it`);
+    pass(`Neutral Tribes: 6 hidden villages with rumors; the ${troopsTribe.name} gave 1,200 Infantry once; only the finder sees it`);
   } finally {
     await call(A, 'dev_tactics', { reset: true }).catch(() => {});
   }

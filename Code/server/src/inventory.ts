@@ -31,6 +31,7 @@ const INVENTORY_DEFS: InventoryItemDef[] = [
   { id: 'item_peace_shield_4h', name: 'Peace Shield (4h)', category: 'protection', durationSec: 4 * 3600, effect: 'No player can attack or scout your castle for 4 hours.', source: 'Starter supplies.' },
   { id: 'item_peace_shield_8h', name: 'Peace Shield (8h)', category: 'protection', durationSec: 8 * 3600, effect: 'No player can attack or scout your castle for 8 hours.', source: 'Events.' },
   { id: 'item_speedup_15m', name: 'Speedup (15m)', category: 'speedup', durationSec: 15 * 60, effect: 'Takes 15 minutes off troop training, Hospital healing, construction or research.', source: 'Starter supplies.', multiUse: true },
+  { id: 'item_speedup_60m', name: 'Speedup (60m)', category: 'speedup', durationSec: 60 * 60, effect: 'Takes 60 minutes off troop training, Hospital healing, construction or research.', source: 'Blitz Kingdom rewards, Neutral Tribes.', multiUse: true },
   { id: 'item_food_pack_1k', name: 'Food Pack', category: 'resource', resource: 'food', amount: 1000, effect: 'Adds 1,000 Food.', source: 'Bag starter kit, events.', multiUse: true },
   { id: 'item_timber_pack_1k', name: 'Timber Pack', category: 'resource', resource: 'timber', amount: 1000, effect: 'Adds 1,000 Timber.', source: 'Bag starter kit, events.', multiUse: true },
   { id: 'item_stone_pack_500', name: 'Stone Pack', category: 'resource', resource: 'stone', amount: 500, effect: 'Adds 500 Stone.', source: 'Events.', multiUse: true },

@@ -60,7 +60,11 @@ async function main() {
   assert.equal(p1.preset.id, all.id);
   assert.deepEqual(p1.applied, { infantry: 10, ranged: 10, cavalry: 10 });
   assert.equal(p1.unavailable.length, 0);
-  assert.equal(p1.factors.basePower, 980, '950 troop power + Pattimura\'s Infantry passive (+10% of 300)');
+  // 950 troop power + Pattimura's Infantry passive (+10% of 300), then the monster's terrain (package 49).
+  const tp = p1.factors.terrainPercents;
+  assert.ok(tp && p1.factors.terrain, 'the plan carries the fight\'s terrain');
+  const per = (t, base, hero) => Math.round(base * (1 + hero / 100) * (1 + tp[t] / 100) * 100) / 100;
+  assert.equal(p1.factors.basePower, Math.round(10 * per('infantry', 30, 10) + 10 * per('ranged', 30, 0) + 10 * per('cavalry', 35, 0)), '950 troop power + Pattimura\'s Infantry passive, on the monster\'s terrain');
   assert.equal(p1.prediction.victory, true);
   assert.ok(p1.explanation.some((l) => /Troop power: 10 Infantry x 33 \(hero\) = 330/.test(l)));
   assert.ok(p1.hints.length > 0);

@@ -22,7 +22,7 @@ const PASS_TIERS = 30;
 const PASS_XP_PER_TIER = 200;
 const PASS_XP_PER_POINT = 2;
 const WEEK_CHALLENGE_XP = 300;
-const LIVEOPS_CONFIG_KEYS = ['liveops_season', 'ab_tests', 'united_dynasty', 'throne_schedule', 'event_calendar'];
+const LIVEOPS_CONFIG_KEYS = ['liveops_season', 'ab_tests', 'united_dynasty', 'throne_schedule', 'event_calendar', 'siege_legacy_reports'];
 const AB_COUNTERS = 'ab_counters';
 
 interface SeasonDef { id: string; name: string; startDay: number; days: number }
@@ -331,6 +331,11 @@ function validateConfig(key: string, value: any): string {
     if (value.days !== undefined && !(Number(value.days) >= 7 && Number(value.days) <= 90)) return 'days must be 7-90.';
   }
   if (key === 'throne_schedule') return validateThroneSchedule(value);
+  if (key === 'siege_legacy_reports') {
+    if (typeof value.enabled !== 'boolean') return 'siege_legacy_reports needs enabled (true or false).';
+    if (value.enabled && !(Number(value.until) > 0)) return 'siege_legacy_reports needs until (unix seconds) when enabled, so the window always closes.';
+    if (value.enabled && Number(value.until) > nowSeconds() + 30 * 86400) return 'until may be at most 30 days ahead.';
+  }
   if (key === 'event_calendar') return validateEventCalendar(value);
   if (key === 'ab_tests') {
     if (!value.tests || !value.tests.length) return 'ab_tests needs a tests list.';

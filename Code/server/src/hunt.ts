@@ -51,6 +51,9 @@ interface HuntConditions {
   huntPercent?: number;
   lootPercent?: number;
   medicPercent?: number;
+  // Terrain of the fight (terrain.ts); absent in fights saved before terrain existed.
+  terrain?: string;
+  terrainPercents?: { infantry: number; ranged: number; cavalry: number };
 }
 
 interface HuntFactors extends HuntConditions {
@@ -187,7 +190,8 @@ function huntConditions(state: KingdomState): HuntConditions {
 function perTroopPower(cond: HuntConditions, type: string): number {
   const tiers: any = cond.tiers || {};
   const hero: any = cond.heroTypePercents || {};
-  return Math.round(TROOP_POWER[type] * (tiers[type] || 1) * (1 + (hero[type] || 0) / 100) * 100) / 100;
+  const ground: any = cond.terrainPercents || {};
+  return Math.round(TROOP_POWER[type] * (tiers[type] || 1) * (1 + (hero[type] || 0) / 100) * (1 + (ground[type] || 0) / 100) * 100) / 100;
 }
 
 function bonusPercentOf(cond: HuntConditions, hunt: boolean): number {
@@ -211,7 +215,7 @@ function huntPower(state: KingdomState, troops: MarchTroops): number {
 // Deterministic: the same troops against the same monster always give the same result, so the
 // preview the player sees is the fight they get.
 function resolveHunt(state: KingdomState, tile: MapTileDef, troops: MarchTroops): HuntResult {
-  return simulateHunt(huntConditions(state), tile.level, tile.label, troops);
+  return simulateHunt(withTerrain(huntConditions(state), terrainAt(tile)), tile.level, tile.label, troops); // terrain.ts
 }
 
 // The one fight formula: used by dispatch, the planner and replays.
@@ -241,6 +245,7 @@ function simulateHunt(cond: HuntConditions, level: number, label: string, troops
       heroId: cond.heroId, heroName: cond.heroName, heroLevel: cond.heroLevel, heroPercent: cond.heroPercent, gearPercent: cond.gearPercent,
       heroTypePercents: cond.heroTypePercents, tiers: cond.tiers, researchPercent: cond.researchPercent, talentPercent: cond.talentPercent, supportPercent: cond.supportPercent,
       huntPercent: cond.huntPercent, lootPercent: cond.lootPercent, medicPercent: cond.medicPercent,
+      terrain: cond.terrain, terrainPercents: cond.terrainPercents,
       troops: { infantry: troops.infantry, ranged: troops.ranged, cavalry: troops.cavalry },
       troopPower: { infantry: Math.round(troops.infantry * perTroopPower(cond, 'infantry')), ranged: Math.round(troops.ranged * perTroopPower(cond, 'ranged')), cavalry: Math.round(troops.cavalry * perTroopPower(cond, 'cavalry')) },
       basePower: basePowerWith(cond, troops),
@@ -275,7 +280,9 @@ function grantHuntTokenIfFirst(state: KingdomState, march: March, hunt: HuntResu
 
 function huntPreview(hunt: HuntResult, state: KingdomState): any {
   const tokenGuaranteed = hunt.victory && guaranteedTokenPending(state);
+  const f: any = hunt.factors || {};
   return {
+    terrain: f.terrain ? terrainView(f.terrain, f.heroId || '') : null,
     monster: hunt.monster,
     level: hunt.level,
     power: hunt.power,

@@ -47,11 +47,11 @@ function castleIntel(state: KingdomState, target: KingdomState, now: number): an
   return { status: age > SCOUT_STALE_SEC ? 'stale' : 'fresh', fresh: age <= SCOUT_STALE_SEC, flags: flags, confidence: confidence, reportId: rep.id, at: rep.at, age: age, intel: intel, note: notes.join(' ') };
 }
 
-function estimatedDefense(intel: any): { total: number; lines: string[] } {
+function estimatedDefense(intel: any, ground?: TerrainId): { total: number; lines: string[] } {
   if (intel.defensePower !== undefined) return { total: intel.defensePower, lines: [`Defense ${intel.defensePower} (scouted with Watchtower Lv.3: garrison with its hero, research and Wall, plus ${intel.reinforcements} reinforcing troops).`] };
   const wallPercent = WALL_BONUS_PERCENT * Math.max(0, (intel.wallLevel || 1) - 1);
   if (intel.troops) {
-    const base = powerWith(NEUTRAL_CONDITIONS, intel.troops);
+    const base = powerWith(ground ? withTerrain(NEUTRAL_CONDITIONS, ground) : NEUTRAL_CONDITIONS, intel.troops);
     const total = Math.round(base * (1 + wallPercent / 100));
     return { total: total, lines: [`Defense about ${total}: ${intel.troops.infantry} Infantry, ${intel.troops.ranged} Ranged and ${intel.troops.cavalry} Cavalry at base power ${base}${wallPercent > 0 ? `, Wall Lv.${intel.wallLevel} +${wallPercent}%` : ''}. Its hero, research and reinforcements would add more.`] };
   }
@@ -68,6 +68,7 @@ function castleExplainLines(power: number, troops: MarchTroops, cond: HuntCondit
   lines.push(o.victory
     ? `A win wounds 30% divided by the ratio of your troops (${o.attackerWoundPercent}% here, between 5% and 30%) and half of the defenders; you take 10% of the resources above its Vault, up to what your troops can carry.`
     : `A loss wounds 60% of your troops and ${o.defenderWoundPercent}% of the defenders. Nothing is taken.`);
+  if (cond.terrain) lines.push(`Terrain at the castle: ${terrainNote(cond.terrain, cond.heroId)}. It counts for the defenders too, so pick the troops that suit it.`);
   lines.push('Castle battles have no troop-type weakness: only total power counts. Your wounded come home with the march to your Hospital.');
   return lines;
 }
@@ -88,7 +89,8 @@ const rpcBattlePlanCastle: nkruntime.RpcFunction = function (ctx, _logger, nk, p
   if (state.guildId && state.guildId === t.guildId) throw new Error(`${tName} is in your Guild.`);
   const { wanted, preset } = wantedMix(state, req);
   const mix = applyMix(state, wanted);
-  const cond = huntConditions(state);
+  const ground = terrainAt(t.coords); // terrain.ts: the fight is at the target castle
+  const cond = withTerrain(huntConditions(state), ground);
   const siege = siegeAttackPercent(state);
   const power = attackPowerOf(cond, siege, mix.applied);
   const intel = castleIntel(state, t, now);
@@ -97,7 +99,7 @@ const rpcBattlePlanCastle: nkruntime.RpcFunction = function (ctx, _logger, nk, p
   let prediction: any = null;
   let explanation: string[] = [];
   if (intel.intel) {
-    const d = estimatedDefense(intel.intel);
+    const d = estimatedDefense(intel.intel, ground);
     const o = castleOutcome(power, d.total);
     const wounded = Math.round(totalTroops(mix.applied) * o.attackerWoundPercent / 100);
     const res = intel.intel.resources || { food: 0, timber: 0, gold: 0 };
@@ -131,7 +133,7 @@ const rpcBattlePlanCastle: nkruntime.RpcFunction = function (ctx, _logger, nk, p
   return respond(state, {
     plan: {
       kind: 'castle',
-      target: { userId: targetId, name: tName, nation: t.nation, x: t.coords.x, y: t.coords.y, protection: prot, attacksLeft: Math.max(0, left) },
+      target: { userId: targetId, name: tName, nation: t.nation, x: t.coords.x, y: t.coords.y, protection: prot, attacksLeft: Math.max(0, left), terrain: terrainView(ground, cond.heroId) },
       preset: preset, requested: wanted, applied: mix.applied, unavailable: mix.unavailable,
       prediction: prediction, explanation: explanation, hints: hints, flags: flags, intel: shallowWith(intel, { intel: undefined }),
       presets: presetsOf(state), home: homeTroopsOf(state)

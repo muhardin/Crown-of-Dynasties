@@ -16,6 +16,7 @@ namespace CrownOfDynasties.Game
         public string SettingsTab { get; private set; } = "graphics";
         public NotifyResponse LastNotify { get; private set; }
         public PhoneNotices Notices { get; private set; }
+        public PushTokens Push { get; private set; }
         public RecoveryResponse LastRecovery { get; private set; }
         public string ShownRecoveryCode { get; private set; }
         private RectTransform settingsPanel;
@@ -123,6 +124,7 @@ namespace CrownOfDynasties.Game
             SettingsLine(p, next, -225, 24, UIKit.Muted).gameObject.name = "NotifyNext";
             if (Notices.Blocked)
                 SettingsButton(p, "This phone blocks notifications · Open phone settings", PhoneNotices.OpenPhoneSettings, 0, -315, 820, true, "Notify_blocked");
+            else if (Push != null && Push.Registered) SettingsLine(p, "Saved to your account. Attacks, Guild calls and events also reach this phone while the game is closed.", -275, 24, UIKit.Muted);
             else SettingsLine(p, "Saved to your account. Your time zone is taken from this phone.", -275, 24, UIKit.Muted);
         }
 

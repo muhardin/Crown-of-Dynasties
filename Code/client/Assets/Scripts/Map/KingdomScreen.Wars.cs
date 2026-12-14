@@ -202,7 +202,8 @@ namespace CrownOfDynasties.Map
                 var id = ft.id;
                 if (joined && f.phase == "battle") RowButton(panel, ft.mine ? "Reinforce" : "Attack", () => _ = SendToFort(id), top, ref right, 160, "FrontSend_" + ft.id, ft.mine ? UIKit.PanelLight : UIKit.ButtonColor);
                 string holder = string.IsNullOrEmpty(ft.holder) ? $"{UITheme.MutedTag}neutral</color>" : ft.mine ? $"{UITheme.SuccessTag}{ft.holder}</color>" : ft.holder;
-                RowText(panel, $"<b>{ft.name}</b> · {holder} · {ft.power:N0} power · {ft.perMin}/min, capture {ft.capture}", top, right + 20, 18).gameObject.name = "FrontFort_" + ft.id;
+                string sail = string.IsNullOrEmpty(ft.route) ? "" : $"\n{UITheme.MutedTag}{KingdomMapMath.FormatDuration(ft.travelSec)}: {ft.route}</color>";
+                RowText(panel, $"<b>{ft.name}</b> · {holder} · {ft.power:N0} power · {ft.perMin}/min, capture {ft.capture}{sail}", top, right + 20, 18).gameObject.name = "FrontFort_" + ft.id;
                 top += 46;
             }
             if (joined)
@@ -359,7 +360,7 @@ namespace CrownOfDynasties.Models
     [Serializable] public class RoyalResponse : FtueResponse { public RoyalCourtInfo court; public RoyalAppliedInfo applied; public string decided; public string marked, lifted; }
     // 39 and 40
     [Serializable] public class FrontSideInfo { public string id; public string name; public int score; public int prep; public bool mine; }
-    [Serializable] public class FrontFortInfo { public string id; public string name; public int perMin; public int capture; public string holder; public bool mine; public int garrison; public int power; }
+    [Serializable] public class FrontFortInfo { public string id; public string name; public int perMin; public int capture; public string holder; public bool mine; public int garrison; public int power; public int travelSec; public string route; }
     [Serializable] public class FrontMeInfo { public string side; public int contrib; public int captures; public int sent; public int prep; }
     [Serializable] public class FrontMarchInfo { public string fortId; public long arriveAt; public int troops; }
     [Serializable] public class FrontRewardInfo { public string text; public bool claimed; public bool ready; }

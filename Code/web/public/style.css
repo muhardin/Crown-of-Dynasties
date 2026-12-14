@@ -1,0 +1,23 @@
+:root { --bg: #15110d; --card: #231b14; --line: #4a3a28; --gold: #e8b54a; --text: #f3e9d8; --muted: #b6a68f; --error: #ff8a7a; --ok: #8fd18a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(circle at top, #2c2117, var(--bg) 60%); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; }
+header { display: flex; flex-direction: column; align-items: center; padding: 1rem 1rem 0; position: relative; }
+.logo { width: min(320px, 80vw); height: auto; }
+.lang { position: absolute; top: 1rem; right: 1rem; display: flex; gap: .25rem; }
+.lang button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: .2rem .5rem; cursor: pointer; }
+.lang button.on { color: var(--gold); border-color: var(--gold); }
+main { max-width: 640px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+h2 { margin: 0 0 .5rem; color: var(--gold); font-size: 1.15rem; }
+.muted { color: var(--muted); font-size: .9rem; }
+.error { color: var(--error); }
+.who { color: var(--ok); font-weight: 600; }
+form { display: flex; gap: .5rem; flex-wrap: wrap; }
+input { flex: 1; min-width: 160px; font-size: 1.2rem; letter-spacing: .15em; text-transform: uppercase; padding: .6rem .8rem; border-radius: 8px; border: 1px solid var(--line); background: #110d09; color: var(--text); }
+button { font: inherit; padding: .6rem 1rem; border-radius: 8px; border: 0; background: var(--gold); color: #2a1c08; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .75rem; }
+.pack { border: 1px solid var(--line); border-radius: 10px; padding: .9rem; display: flex; flex-direction: column; gap: .4rem; background: #1b150f; }
+.pack b { color: var(--gold); font-size: 1.1rem; }
+.pack .price { font-size: 1.05rem; font-weight: 700; }
+footer { text-align: center; padding: 1rem 1rem 2rem; }

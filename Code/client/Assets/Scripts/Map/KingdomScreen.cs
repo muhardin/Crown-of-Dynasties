@@ -125,6 +125,7 @@ namespace CrownOfDynasties.Map
             BuildProgressionButton();
 
             BuildTools();
+            BuildBlitzBanner(); // package 44: only while inside the Blitz Kingdom
 
             BuildHomePointer();
 
@@ -595,6 +596,10 @@ namespace CrownOfDynasties.Map
             send.GetComponent<RectTransform>().sizeDelta = new Vector2(300, 96);
             send.gameObject.name = "SendButton";
             send.interactable = false;
+            // Package 42: march overland or ride to a harbour and sail round the coast.
+            var sea = PanelButton(panel, MarchBySea ? "By sea" : "By land", () => { MarchBySea = !MarchBySea; BuildGatherPanel(); }, 548, 28, 300, MarchBySea ? UIKit.ButtonColor : UIKit.PanelLight);
+            sea.GetComponent<RectTransform>().sizeDelta = new Vector2(300, 96);
+            sea.gameObject.name = "SeaToggle";
             _ = RefreshPreview(preview, send);
         }
 
@@ -638,7 +643,7 @@ namespace CrownOfDynasties.Map
             }
             try
             {
-                var p = await Net.MarchPreviewAsync(SelectedTile.id, PendingTroops);
+                var p = await Net.MarchPreviewAsync(SelectedTile.id, PendingTroops, MarchBySea);
                 if (this == null || version != previewVersion || text == null) return;
                 LastPreview = p;
                 string res = p.resource == "food" ? "Food" : "Timber";
@@ -648,13 +653,13 @@ namespace CrownOfDynasties.Map
                     string outcome = h.victory ? $"{UITheme.SuccessTag}<b>Victory</b></color>" : $"{UITheme.ErrorTag}<b>Defeat</b></color>";
                     string loot = h.victory ? $"Loot: {h.loot.gold} Gold, {h.loot.bronze_scrap} Bronze Scraps" + (h.forgeTokenGuaranteed ? ", <b>Forge Token (guaranteed)</b>" : $", Forge Token {h.forgeTokenChance}% chance") : "No loot.";
                     text.text = $"Your power <b>{h.power:N0}</b> vs {h.monsterPower:N0} → {outcome} · {h.woundedTotal} wounded (none die)\n{loot}\n" +
-                                $"March {KingdomMapMath.FormatDuration(p.travelSec)} each way · free march slots: {p.slotsFree}";
+                                $"March {KingdomMapMath.FormatDuration(p.travelSec)} each way · free march slots: {p.slotsFree}" + RouteLine(p);
                     if (send != null) send.interactable = p.slotsFree > 0;
                     return;
                 }
                 text.text = $"Route {p.distance} units · march {KingdomMapMath.FormatDuration(p.travelSec)} each way · gather {KingdomMapMath.FormatDuration(p.gatherSec)}\n" +
                             $"Load: <b>{p.amount:N0} {res}</b> (carry {p.capacity:N0}, tile has {p.remaining:N0})\n" +
-                            $"Back home in {KingdomMapMath.FormatDuration(p.totalSec)} · free march slots: {p.slotsFree}";
+                            $"Back home in {KingdomMapMath.FormatDuration(p.totalSec)} · free march slots: {p.slotsFree}" + RouteLine(p);
                 if (send != null) send.interactable = p.slotsFree > 0;
             }
             catch (Exception e)
@@ -663,13 +668,24 @@ namespace CrownOfDynasties.Map
             }
         }
 
+        public bool MarchBySea { get; set; }
+
+        // "land 4m 10s · sea 2m 05s" with the route notes (a broken bridge, a Guild harbour, monsoon winds).
+        private static string RouteLine(MarchPreviewResponse p)
+        {
+            var r = p.routes;
+            if (r == null || r.landSec <= 0) return "";
+            string notes = r.notes != null && r.notes.Length > 0 ? " · " + string.Join(", ", r.notes) : "";
+            return $"\n{UITheme.MutedTag}By land {KingdomMapMath.FormatDuration(r.landSec)} · by sea {KingdomMapMath.FormatDuration(r.seaSec)}{notes}</color>";
+        }
+
         public async Task<bool> SendMarch()
         {
             var tile = SelectedTile;
             var troops = new MarchTroops { infantry = PendingTroops.infantry, ranged = PendingTroops.ranged, cavalry = PendingTroops.cavalry };
             string requestId = CrownOfDynastiesClient.NewRequestId(); // reused by CallWithRetryAsync on retries
             MarchResponse res = null;
-            bool ok = await flow.Run(async () => { res = await Net.MarchDispatchAsync(tile.id, troops, requestId); });
+            bool ok = await flow.Run(async () => { res = await Net.MarchDispatchAsync(tile.id, troops, requestId, MarchBySea); });
             if (!ok || this == null) return false;
             ClosePanel();
             Toast(tile.IsMonster ? $"{troops.Total} troops set out to hunt the {tile.label}." : $"{troops.Total} troops are marching to {tile.label}.");
@@ -1802,6 +1818,9 @@ namespace CrownOfDynasties.Map
             if (item.id == "item_rebirth_scroll") { _ = ShowRebirthPicker(); return; }
             if (item.id == "item_signal_flare") { ShowFlarePicker(); return; }
             if (item.id == "item_tactical_retrain_scroll") { ShowRetrainPicker(); return; }
+            if (item.id == "item_bounty_warrant") { _ = ShowBountyPicker(); return; }
+            if (item.id == "item_chameleon_banner") { ShowChameleonPicker(); return; }
+            if (item.id == "item_tailor_token" || item.id == "item_forge_voucher") { _ = ShowChoicePicker(item.id); return; }
             await UseItem(item.id, 1, null);
         }
 
@@ -1820,19 +1839,8 @@ namespace CrownOfDynasties.Map
         }
 
         // Package 45: items that need a choice before use.
-        public void ShowCharterPicker()
-        {
-            var panel = NewPanel("charter_pick", "Dynasty Charter — new Nation", new Vector2(860, 640));
-            PanelText(panel, "Your castle keeps all progress and flies the new Nation's banners. Bring every march home first.", 80, 70, 20).color = UIKit.Muted;
-            var nations = UITheme.NationIds.Where(n => Net.CurrentKingdom == null || n != Net.CurrentKingdom.nation).ToArray();
-            for (int i = 0; i < nations.Length; i++)
-            {
-                string n = nations[i];
-                var b = PanelButton(panel, char.ToUpper(n[0]) + n.Substring(1), () => _ = UseItemWith("item_dynasty_charter", "nation", n), 28, 440 - i * 86, 804, UIKit.PanelLight);
-                b.gameObject.name = "Charter_" + n;
-            }
-            PanelButton(panel, "Back to Bag", BuildBagPanel, 28, 28, 300, UIKit.PanelLight);
-        }
+        public void ShowCharterPicker() => NationPicker("charter_pick", "Dynasty Charter — new Nation",
+            "Your castle keeps all progress and flies the new Nation's banners. Bring every march home first.", "item_dynasty_charter");
 
         public async Task ShowRebirthPicker()
         {
@@ -1892,7 +1900,8 @@ namespace CrownOfDynasties.Map
             RefreshHud();
             BuildBagPanel();
             Toast($"Used {res.used.name}. {res.used.effect}");
-            if (itemId == "item_signal_flare" || itemId == "item_dynasty_charter" || itemId == "item_tactical_retrain_scroll") await Refresh();
+            if (itemId == "item_signal_flare" || itemId == "item_dynasty_charter" || itemId == "item_tactical_retrain_scroll" ||
+                itemId == "item_bounty_warrant" || itemId == "item_chameleon_banner") await Refresh();
             return true;
         }
 

@@ -15,7 +15,7 @@ namespace CrownOfDynasties.Map
     // caravans), and battle replays. The server decides every rule; one button sends one action.
     public partial class KingdomScreen
     {
-        public static readonly string[] FieldTabs = { "Court", "Guild", "Heroes", "Items", "Tactics", "World", "Replays" };
+        public static readonly string[] FieldTabs = { "Court", "Guild", "Heroes", "Items", "Tactics", "World", "Sea", "Bounty", "Replays" };
         public string FieldTab { get; private set; } = "Court";
         private string creatorDraft = "";
         private string replayOpen = "";
@@ -35,6 +35,8 @@ namespace CrownOfDynasties.Map
                     case "Items": BuildItems(await Net.SignatureItemsAsync(), await Net.CreatorCodeAsync()); break;
                     case "Tactics": BuildTactics(await Net.FieldViewAsync()); break;
                     case "World": await BuildWorld(); break;
+                    case "Sea": await BuildSea(); break;        // the last expansion: bridges and harbours
+                    case "Bounty": await BuildBounty(); break;  // bounties, lantern and fireworks gifts
                     case "Replays": await BuildReplays(); break;
                 }
             }
@@ -44,7 +46,7 @@ namespace CrownOfDynasties.Map
         private RectTransform FieldFrame()
         {
             var panel = NewPanel("field", "Field", new Vector2(1120, 900));
-            float w = (1120 - 56 - 6 * 10) / 7f;
+            float w = (1120 - 56 - (FieldTabs.Length - 1) * 10) / (float)FieldTabs.Length;
             for (int i = 0; i < FieldTabs.Length; i++)
             {
                 string t = FieldTabs[i];

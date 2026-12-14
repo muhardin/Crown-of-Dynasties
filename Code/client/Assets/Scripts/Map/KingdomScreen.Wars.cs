@@ -115,6 +115,7 @@ namespace CrownOfDynasties.Map
             }
             PanelText(panel, "<b>Schedule</b>  " + string.Join("  ·  ", (c.schedule ?? new RoyalSlotInfo[0]).Take(5).Select(s => $"{PostName(s.position)} {s.label} {s.name}{(s.running ? " (now)" : "")}")), top + 4, 60, 17).gameObject.name = "RoyalSchedule";
             PanelText(panel, "<b>Mine</b>  " + string.Join("  ·  ", (c.mine ?? new RoyalMineInfo[0]).Take(4).Select(m => $"{PostName(m.position)} {m.label} {m.status}")), top + 68, 60, 17).gameObject.name = "RoyalMine";
+            BuildRoyalMarks(panel, c, top + 132); // package 45
         }
 
         private string PostName(string id) => (Court?.posts ?? new RoyalPostInfo[0]).FirstOrDefault(p => p.id == id)?.name ?? id;
@@ -352,9 +353,10 @@ namespace CrownOfDynasties.Models
     {
         public string reignId; public RoyalKingInfo king; public string role; public bool canDecide; public RoyalPostInfo[] posts;
         public RoyalSlotInfo[] schedule; public RoyalPendingInfo[] pending; public RoyalMineInfo[] mine; public RoyalActiveInfo[] active; public string[] rules;
+        public RoyalMarkInfo[] marks; public RoyalMarkKind[] markKinds; // package 45
     }
     [Serializable] public class RoyalAppliedInfo { public string id; public string label; }
-    [Serializable] public class RoyalResponse : FtueResponse { public RoyalCourtInfo court; public RoyalAppliedInfo applied; public string decided; }
+    [Serializable] public class RoyalResponse : FtueResponse { public RoyalCourtInfo court; public RoyalAppliedInfo applied; public string decided; public string marked, lifted; }
     // 39 and 40
     [Serializable] public class FrontSideInfo { public string id; public string name; public int score; public int prep; public bool mine; }
     [Serializable] public class FrontFortInfo { public string id; public string name; public int perMin; public int capture; public string holder; public bool mine; public int garrison; public int power; }

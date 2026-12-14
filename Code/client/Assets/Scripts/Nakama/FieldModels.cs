@@ -22,7 +22,7 @@ namespace CrownOfDynasties.Models
     [Serializable] public class SignatureEffect { public string key; public long until; }
     [Serializable] public class PausedBoosts { public long at; }
     [Serializable] public class ChronicleLine { public long at; public string text; }
-    [Serializable] public class SignatureResponse { public SignatureRow[] items; public int enabled, total; public SignatureEffect[] effects; public bool warDrumArmed; public PausedBoosts pausedBoosts; public ChronicleLine[] chronicle; }
+    [Serializable] public class SignatureResponse { public SignatureRow[] items; public int enabled, total; public SignatureEffect[] effects; public bool warDrumArmed; public PausedBoosts pausedBoosts; public ChronicleLine[] chronicle; public SignatureChoices choices; public int wallHp; }
 
     [Serializable] public class CreatorInfo { public string code, name; public bool active, open, already; }
     [Serializable] public class CreatorResponse : FtueResponse { public CreatorInfo creator; }

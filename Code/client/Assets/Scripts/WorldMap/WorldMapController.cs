@@ -144,6 +144,10 @@ namespace CrownOfDynasties.WorldMap
             else if (nation == "china") roofColor = new Color(0.14f, 0.56f, 0.36f);
             else if (nation == "japan") roofColor = new Color(0.65f, 0.16f, 0.24f);
             else if (nation == "germany") roofColor = new Color(0.55f, 0.58f, 0.64f);
+            else if (nation == "thailand") roofColor = new Color(0.9f, 0.72f, 0.25f);
+            else if (nation == "vietnam") roofColor = new Color(0.6f, 0.38f, 0.18f);
+            else if (nation == "turkey") roofColor = new Color(0.7f, 0.12f, 0.2f);
+            else if (nation == "britain") roofColor = new Color(0.18f, 0.26f, 0.48f);
 
             var root = new GameObject($"Castle_{nation}");
             root.transform.SetParent(parent, false);

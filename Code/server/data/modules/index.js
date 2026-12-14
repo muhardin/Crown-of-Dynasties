@@ -581,6 +581,84 @@ var LAUNCH_HEROES = [
         }
     }
 ];
+// Package 44: the roster toward 90 heroes (design §3, Post-Launch Expansion Backlog).
+//   Wave 2 (switch `roster50`): five more heroes for each launch nation, 25 in all.
+//   Wave 3 (switch `nations4`): Thailand, Vietnam, Ottoman/Turkey and Britain, ten heroes each.
+// Both switches are off until the texts pass the cultural and legal review (§4) and the portraits
+// are painted. The quotes are fiction written for the game, not historical quotations.
+// None of these heroes is sold: every one is earned in the campaign, the Tavern or with Guild Merit.
+//
+// One hero per line:
+// id|name|title|rarity|role|way|passive|quote|ultimate|ultimate text|chapter 1|chapter 2|chapter 3
+// rarity: s starter, r rare, e epic. way: s starter, c campaign, g Guild.
+var WAVE2_ROWS = {
+    indonesia: "\nid_hayam_wuruk|Hayam Wuruk|Golden King of Majapahit|e|commander|c|rally_attack|A realm is held together by those who visit it, not by those who tax it.|Royal Progress|All allies gain 18% attack for 8 seconds.|He came to the throne of Majapahit as a young man in 1350.|With Gajah Mada beside him, he led the kingdom to its greatest reach.|His royal tour of East Java was recorded in the poem Nagarakretagama.\nid_diponegoro|Pangeran Diponegoro|Prince of the Java War|e|cavalry|c|cavalry_attack|Move the stakes from my land, or meet me in the hills.|Goa Selarong Raid|Charges the enemy line for 220% damage and slows it.|A prince of Yogyakarta, he preferred a quiet life of study outside the court.|From 1825 he led the Java War, striking from the hills and caves.|The war lasted five years, and Indonesia honours him as a National Hero.\nid_hasanuddin|Sultan Hasanuddin|Rooster of the East|e|infantry|g|infantry_hp|The sea belongs to everyone who sails it.|Somba Opu Stand|Shields the front line and returns 150% damage.|He was the sixteenth ruler of Gowa, in South Sulawesi.|He defended the free trade of Makassar against the Dutch company.|His stubborn defence earned him the name Rooster of the East.\nid_tribhuwana|Tribhuwana Wijayatunggadewi|Queen of Majapahit|r|support|c|construction_speed|Plans first, banners second.|Queen's Mandate|Heals all allies for 16% and raises their defense.|The daughter of Raden Wijaya, she ruled Majapahit in the fourteenth century.|Under her rule Gajah Mada rose to prime minister and swore his famous oath.|She passed a growing kingdom to her son, Hayam Wuruk.\nid_ken_arok|Ken Arok|Founder of Singhasari|r|infantry|c|infantry_attack|Nobody gave me a crown. I went to find one.|Rebel's Blade|Strikes one enemy for 260% damage.|Old chronicles tell of a man of humble birth who rose in the land of Tumapel.|In 1222 he defeated the king of Kediri.|He founded Singhasari, the kingdom that came before Majapahit.",
+    malaysia: "\nmy_mansur_shah|Sultan Mansur Shah|Sultan of the Golden Harbour|e|commander|c|gold_production|Let every ship find a fair price here, and they will all come back.|Harbour of Nations|All allies gain 16% attack and gather energy faster.|He ruled Melaka from 1459, in the city's richest years.|Traders from many lands met in his harbour, and dozens of languages were spoken there.|Stories of his court fill the pages of the Malay Annals.\nmy_tun_fatimah|Tun Fatimah|Lady of Melaka|e|ranged|c|ranged_attack|I have lost a city. I have not lost my courage.|Last Arrow of Melaka|Looses a volley for 230% damage on the strongest enemy.|She was a noblewoman of Melaka, the daughter of the Bendahara.|Tradition remembers her resolve in the years when Melaka fell.|She stands in Malay memory for courage and dignity in hard times.\nmy_hang_jebat|Hang Jebat|The Loyal Rebel|e|infantry|g|infantry_attack|A king who is unjust must hear the word no.|Taming Sari Duel|Strikes three times for 85% damage each.|In the old epic he grew up beside Hang Tuah and three other friends.|When his friend was wrongly condemned, he rose against the palace.|Readers still argue which friend was right: the loyal one or the just one.\nmy_hang_nadim|Laksamana Hang Nadim|Admiral of Johor|r|commander|c|rally_capacity|The harbour fell. The fleet did not.|Fleet Blockade|Slows all enemies and deals 140% damage over time.|He served as a sea commander after the fall of Melaka.|He led the Sultan's ships against the Portuguese more than once.|His voyages kept the hope of the old sultanate alive in Johor.\nmy_bahaman|Dato' Bahaman|Lion of Semantan|r|infantry|c|infantry_hp|This river knows my name.|Semantan Ambush|Strikes from the side for 200% damage and stuns for 1 second.|He was the chief of Semantan, in Pahang.|In 1891 he began a rising against new colonial rules and taxes.|Mat Kilau and Tok Gajah were among those who fought on the same side.",
+    china: "\ncn_cao_cao|Cao Cao|Lord of Wei|e|commander|c|rally_attack|Talent first. I will ask about family names later.|Verse of Command|All allies gain 18% attack and 8% speed for 8 seconds.|He rose as a general while the Han dynasty was breaking apart.|At Guandu he defeated a much larger army.|He was also one of the fine poets of his age.\ncn_sun_tzu|Sun Tzu|Master of Strategy|e|support|c|research_speed|The best wall is the war that never starts.|Thirteen Chapters|Enemies deal 20% less damage for 8 seconds.|Tradition places him in the state of Wu, over two thousand years ago.|The Art of War carries his name.|Leaders around the world still study its short chapters.\ncn_zhao_yun|Zhao Yun|Dragon of Changshan|e|cavalry|g|cavalry_attack|I went in once. I can go in again.|Changban Breakthrough|Rides through the enemy line for 240% damage.|A cavalry officer from Changshan, he followed Liu Bei.|At Changban he is said to have carried his lord's infant son to safety.|Later stories made him a model of calm courage.\ncn_yue_fei|Yue Fei|General of the Song|r|infantry|c|infantry_attack|An army that steals from farmers has already lost.|River of Red|Infantry gain 25% attack for 6 seconds.|He was a general of the Southern Song dynasty.|His troops were known for strict discipline and won back several cities.|He was executed on false charges and later honoured as a model of loyalty.\ncn_diao_chan|Diao Chan|Dancer of the Red Chamber|r|support|c|hospital_healing|Armies failed. I was asked to try.|Moonlit Dance|Confuses the strongest enemy for 4 seconds and heals allies.|She is a character of legend, from the Romance of the Three Kingdoms.|In the story she turns two powerful men against each other to end a tyranny.|Tradition counts her among the Four Beauties of old China.",
+    japan: "\njp_takeda_shingen|Takeda Shingen|Tiger of Kai|e|cavalry|c|cavalry_attack|Men are the castle. Men are the walls.|Furinkazan Charge|Cavalry charge for 230% damage.|He ruled the mountain province of Kai.|His cavalry and his banner of wind, forest, fire and mountain were known everywhere.|He met Uesugi Kenshin at Kawanakajima again and again.\njp_uesugi_kenshin|Uesugi Kenshin|Dragon of Echigo|e|commander|c|rally_attack|I fight my rival with swords, not with salt.|Wheel Formation|All allies gain 18% attack and turn aside the next hit.|He was the lord of Echigo and a devoted Buddhist.|His long rivalry with Takeda Shingen became a legend.|A famous story says he sent salt to his rival's province when others cut it off.\njp_hattori_hanzo|Hattori Hanzo|Shadow of Iga|e|ranged|g|ranged_attack|If you saw me, I let you.|Iga Shadow Strike|Strikes the weakest enemy for 280% damage.|He served the Tokugawa family and was known for bold fighting.|In 1582 he helped Tokugawa Ieyasu cross dangerous country to safety.|A gate of the old Edo Castle, Hanzomon, is said to carry his name.\njp_date_masamune|Date Masamune|One-Eyed Dragon|r|cavalry|c|cavalry_hp|One eye is enough to see an opening.|Crescent Helm Assault|Charges for 190% damage and raises cavalry defense.|He lost an eye as a child and led his clan while still young.|He founded the city of Sendai.|He sent an embassy across the ocean to Spain and Rome.\njp_sanada_yukimura|Sanada Yukimura|Crimson Spear of Osaka|r|infantry|c|infantry_attack|Red, so that they can see us coming.|Crimson Charge|Breaks through the centre for 210% damage.|He was a son of the Sanada clan, famous for clever defences.|At the winter siege of Osaka his small fort threw back strong attacks.|His last charge in 1615 is remembered in plays and stories.",
+    germany: "\nde_frederick_great|Frederick the Great|Philosopher King|e|commander|c|rally_attack|First the flute, then the cannon.|Oblique Order|All allies gain 18% attack; the left flank gains double.|He became King of Prussia in 1740.|His fast marches and slanting attack won battles against larger armies.|He wrote music and letters, and told farmers to plant potatoes.\nde_arminius|Arminius|Victor of the Forest|e|infantry|c|infantry_attack|Let them march in. The forest will do the rest.|Teutoburg Ambush|Strikes the whole enemy line for 160% damage.|A chieftain's son of the Cherusci, he learned war in the Roman army.|In the year 9 he united several tribes and destroyed three legions.|Centuries later he was remembered under the name Hermann.\nde_goetz|G\u00F6tz von Berlichingen|Knight of the Iron Hand|e|infantry|g|infantry_hp|Iron does not get tired.|Iron Fist|Hits one enemy for 250% damage and breaks its armour.|A knight of Franconia, he lost his right hand in battle in 1504.|A smith made him an iron hand with moving fingers.|He wrote the story of his own life, and Goethe made a play of it.\nde_bluecher|Gebhard von Bl\u00FCcher|Marshal Forward|r|cavalry|c|cavalry_attack|Forward! We can rest when we get there.|Forward March|Cavalry gain 20% speed and charge for 180% damage.|He was a hussar officer with a quick temper and great energy.|His soldiers called him Marshal Forward.|In 1815, in his seventies, he brought his army to Waterloo in time.\nde_wallenstein|Albrecht von Wallenstein|Master of Supply|r|support|c|gathering_speed|Count the bread before you count the swords.|War Chest|Heals all allies for 14% and refills energy.|A nobleman from Bohemia, he raised whole armies for the Emperor.|He understood supply and money better than his rivals.|He became so powerful that his own side turned on him in 1634."
+};
+var WAVE3_ROWS = {
+    thailand: "\nth_ramkhamhaeng|King Ramkhamhaeng|King of Sukhothai|s|commander|s|rally_attack|Ring the bell, and I will hear you.|Bell of Justice|All allies gain 15% attack for 8 seconds.|He ruled Sukhothai in the late thirteenth century.|A famous stone inscription describes a land with fish in the water and rice in the fields.|Tradition gives him credit for the early Thai script.\nth_naresuan|King Naresuan|Liberator of Ayutthaya|e|infantry|c|infantry_attack|A free people stands taller than any elephant.|Elephant Duel|Charges the strongest enemy for 240% damage.|As a boy he lived away from home as a royal hostage.|He declared Ayutthaya's independence and led its armies.|The story of his duel on elephant-back is known to every Thai child.\nth_taksin|King Taksin|Restorer of the Realm|e|cavalry|c|cavalry_attack|We broke our pots. Now we must win our dinner.|Breakout Ride|Breaks through the enemy for 230% damage.|A governor of Tak, he broke out of Ayutthaya before it fell.|Within a year he had gathered an army and won back the land.|He made Thonburi his capital and united the kingdom again.\nth_suriyothai|Queen Suriyothai|Queen of Courage|e|commander|c|garrison_defense|Where my king rides, I ride.|Royal Sacrifice|Shields the weakest ally and raises its attack.|She was a queen of Ayutthaya in the sixteenth century.|The chronicles say she rode into battle on an elephant in armour.|She gave her life to protect the king, and is honoured for it.\nth_phichai|Phraya Phichai|Broken Sword General|e|infantry|g|infantry_hp|Half a sword is still a sword.|Broken Sword|Strikes twice for 120% damage and cannot be stunned.|As a young man he was a skilled boxer who joined Taksin's army.|In a fierce fight his sword broke, and he fought on.|People remember him as Phraya Phichai of the Broken Sword.\nth_narai|King Narai|King of Open Doors|r|support|c|research_speed|Bring me your maps, and I will show you mine.|Embassy of Stars|Refills energy for all allies.|He ruled Ayutthaya in the seventeenth century.|He exchanged embassies with distant courts, even France.|He watched the eclipses with astronomers at Lopburi.\nth_suranari|Thao Suranari|Heroine of Korat|e|support|c|hospital_healing|They thought the feast was for them.|Courage of Korat|Heals allies for 18% and slows all enemies.|She was the wife of the deputy governor of Nakhon Ratchasima.|In 1826, by tradition, she led captured townspeople to free themselves.|People of the city lovingly call her Ya Mo, Grandmother Mo.\nth_khanom_tom|Nai Khanom Tom|Father of Muay Thai|r|infantry|c|infantry_attack|I have eight weapons and no sword.|Eight Limbs|Strikes eight times for 30% damage each.|He was a boxer taken captive when Ayutthaya fell in 1767.|The story says he defeated one champion after another and won his freedom.|Boxers honour him every year on 17 March.\nth_bang_rachan|Nai Thaen of Bang Rachan|Village Defender|r|infantry|c|garrison_defense|We are farmers. This is our farm.|Village Stand|Raises the defense of all allies by 20%.|He is remembered as one of the leaders of a small village north of Ayutthaya.|The villagers held their camp for months against a great army.|Their stand became a lasting symbol of unity.\nth_damrong|Prince Damrong|Father of Thai History|r|support|c|construction_speed|A country that forgets its story must learn everything twice.|Archive of the Realm|Shortens the next Ultimate of every ally.|He was a prince of Bangkok in the nineteenth and twentieth centuries.|He helped build modern schools and provincial government.|His many books earned him the name Father of Thai History.",
+    vietnam: "\nvn_le_loi|Le Loi|King of the Returned Sword|s|commander|s|rally_attack|The sword was only lent to me. The land was not.|Returned Sword|All allies gain 15% attack for 8 seconds.|A landowner of Lam Son, he began a rising in 1418.|After ten hard years he won back independence for Dai Viet.|Legend says he returned his magic sword to a turtle in a lake of Hanoi.\nvn_tran_hung_dao|Tran Hung Dao|Grand Commander of Dai Viet|e|commander|c|garrison_defense|Let the river fight beside us.|Stakes of Bach Dang|Stops the enemy line for 3 seconds and deals 150% damage.|A prince of the Tran family, he commanded the armies of Dai Viet.|He faced Mongol invasions and wrote a famous call to his officers.|In 1288 his hidden stakes on the Bach Dang river destroyed an enemy fleet.\nvn_nguyen_hue|Nguyen Hue|Emperor Quang Trung|e|infantry|c|infantry_attack|We will celebrate the new year in the capital.|Lightning March|All allies gain 22% speed for 6 seconds.|He was one of three brothers who led the Tay Son rising.|He marched his army north at great speed during the new year of 1789.|His victory at Dong Da is still celebrated every spring.\nvn_lady_trieu|Lady Trieu|Rider of the Storm|e|cavalry|c|cavalry_attack|I want to ride the strong wind.|Storm of Nua Mountain|Charges for 220% damage and frightens enemies.|In the third century she led a rising while still a young woman.|Legend shows her in golden armour on the back of an elephant.|Her words about riding the storm are known across Vietnam.\nvn_trung_trac|Trung Trac|The Elder Sister|e|commander|g|rally_capacity|Sixty-five towns heard us. So will the empire.|Drums of Me Linh|All allies gain 16% attack while Trung Nhi's people stand.|With her sister she led a great rising in the year 40.|Many towns joined them, and she was named queen.|The Trung sisters are honoured every year in Vietnam.\nvn_trung_nhi|Trung Nhi|The Younger Sister|r|ranged|c|ranged_attack|My sister leads. I clear the road.|Twin Elephants|Looses arrows for 190% damage in a line.|She was the younger of the two Trung sisters.|She led troops from the front during the rising.|Streets and temples all over Vietnam carry the sisters' name.\nvn_ngo_quyen|Ngo Quyen|Victor of Bach Dang|e|infantry|c|infantry_hp|Wait for the tide. Then do not wait at all.|Turning Tide|Pulls enemies together and deals 170% damage.|He was a general in the tenth century.|In 938 he trapped an invading fleet on stakes at the Bach Dang river.|His victory opened a long age of independence.\nvn_ly_thuong_kiet|Ly Thuong Kiet|Guardian of the Southern Land|r|commander|c|garrison_defense|These rivers and hills have an owner.|Southern Rivers|Raises the defense of all allies by 22%.|He was a great general of the Ly dynasty.|He held the line on the Nhu Nguyet river in 1077.|A famous poem about the southern land is linked to his name.\nvn_nguyen_trai|Nguyen Trai|Poet and Strategist|r|support|c|research_speed|Win the heart first. The walls will follow.|Proclamation of Peace|Enemies deal 18% less damage for 8 seconds.|A scholar, he joined Le Loi and became his adviser.|He wrote the great proclamation of victory over the Ming.|His poems are still loved, and UNESCO has honoured his memory.\nvn_dinh_bo_linh|Dinh Bo Linh|Emperor of the Reed Flags|r|cavalry|c|cavalry_hp|We played at war with reeds. It was good practice.|Reed Flag Charge|Charges for 180% damage and shields the rider.|Stories say he led other children in battles with flags made of reeds.|He united twelve quarrelling warlords in 968.|He made Hoa Lu, among the limestone hills, his capital.",
+    turkey: "\ntr_osman|Osman I|Founder of a House|s|cavalry|s|cavalry_attack|Every great tree was once a dream about a tree.|Dream of the Tree|Cavalry gain 15% attack for 8 seconds.|He led a small principality in Anatolia around the year 1300.|A famous story tells of his dream of a tree that shaded the world.|The Ottoman house took its name from him.\ntr_mehmed|Sultan Mehmed II|The Conqueror|e|commander|c|rally_attack|If the sea is closed, we will carry the ships.|Ships over the Hill|All allies gain 18% attack and ignore walls.|He became sultan for the second time at the age of nineteen.|In 1453 he took Constantinople after moving ships over land.|He brought scholars and artists of many faiths to his court.\ntr_suleiman|Suleiman the Magnificent|The Lawgiver|e|commander|c|gold_production|A law that only the weak obey is not a law.|Law of the Realm|All allies gain 12% attack and 12% defense.|He ruled the empire for forty-six years.|In his own lands he was known as Kanuni, the Lawgiver.|His architect Sinan built some of the finest buildings of the age.\ntr_ertugrul|Ertugrul Gazi|Chief of the Kayi|r|cavalry|c|cavalry_hp|My tent is small. My word is not.|Frontier Rider|Charges for 180% damage and shields nearby allies.|Tradition remembers him as a chief of the Kayi tribe.|He settled his people around Sogut in western Anatolia.|His son Osman founded a dynasty.\ntr_barbarossa|Hayreddin Barbarossa|Admiral of the Fleet|e|ranged|g|ranged_attack|Give me wind, and I will give you the coast.|Broadside of Preveza|Fires on all enemies for 150% damage.|Born on the island of Lesbos, he went to sea with his brothers.|He became the Ottoman grand admiral.|In 1538 he won the sea battle of Preveza.\ntr_alp_arslan|Alp Arslan|Lion of Manzikert|e|cavalry|c|cavalry_attack|Today I am a soldier like you.|Crescent Formation|Surrounds the enemy for 210% damage.|He was sultan of the Great Seljuks; his name means Heroic Lion.|In 1071 he won the battle of Manzikert.|The story says he treated the captured emperor with respect.\ntr_hurrem|Hurrem Sultan|Builder and Patron|e|support|c|construction_speed|Walls keep people out. I prefer buildings with doors.|Kitchen of Jerusalem|Heals all allies for 20%.|She came to the palace as a captive and became the sultan's wife.|She wrote letters of state and advised Suleiman.|She founded schools, baths, hospitals and a famous public kitchen.\ntr_kilic_ali|Kilic Ali Pasha|Admiral of the Return|r|ranged|c|ranged_attack|Count the ships we brought home.|Fighting Withdrawal|Looses a volley for 170% damage and raises ally speed.|Born in Calabria, he rose from a galley bench to command.|He saved his part of the fleet at Lepanto in 1571.|As grand admiral he rebuilt the navy within a year.\ntr_kara_fatma|Kara Fatma|Horsewoman of Anatolia|r|cavalry|c|cavalry_attack|Ask who is leading after the ride, not before it.|Volunteer Charge|Charges for 190% damage.|Several brave women of Anatolia have carried this name.|The best known led volunteers in the years after the First World War.|She gave her pension to charity and lived simply.\ntr_piri_reis|Piri Reis|Mapmaker of the Seas|r|support|c|gathering_speed|A good map is a friend who has already been there.|Chart of the World|Shows weak points: allies gain 15% critical rate.|He was a captain, and the nephew of a famous sailor.|In 1513 he drew a world map that still surprises scholars.|His Book of the Sea describes harbours all over the Mediterranean.",
+    britain: "\ngb_king_arthur|King Arthur|King of Camelot|s|commander|s|rally_attack|At a round table, nobody sits at the end.|Excalibur's Light|All allies gain 15% attack for 8 seconds.|Legend says he drew a sword from a stone and became king.|At Camelot his knights sat at a round table as equals.|The stories say he sleeps in Avalon until he is needed.\ngb_richard|Richard the Lionheart|The Lionheart|e|infantry|c|infantry_attack|Walls are patient. I am not.|Lionheart Charge|Charges for 230% damage and cannot be slowed.|He became King of England in 1189 but spent little time there.|He was admired for courage by friends and enemies alike.|His red shield with golden lions is still on the royal arms.\ngb_merlin|Merlin|Wizard of the Old Wood|e|support|c|research_speed|I remember tomorrow. It was raining.|Old Magic|Damages all enemies for 130% and refills energy.|In the old stories he was the adviser of kings.|He helped the young Arthur find his way to the throne.|Some tales say he still lives, asleep under a hawthorn tree.\ngb_robin_hood|Robin Hood|Outlaw of Sherwood|e|ranged|g|ranged_attack|I only borrow from people who never give.|Split the Arrow|Shoots one enemy for 280% damage.|Ballads have told of him for more than six hundred years.|With his Merry Men he lived free in Sherwood Forest.|He took from the greedy and gave to the poor.\ngb_boudica|Boudica|Queen of the Iceni|e|cavalry|c|cavalry_attack|They took our land. They forgot to take our queen.|Chariot Storm|Chariots strike all enemies for 160% damage.|She was the queen of the Iceni in the east of Britain.|After a terrible injustice she led a great rising in the year 60 or 61.|Her statue with a chariot stands beside the Thames.\ngb_lancelot|Sir Lancelot|First Knight|r|cavalry|c|cavalry_hp|I have never lost a joust. I have lost everything else.|Knight of the Lake|Charges for 190% damage and raises cavalry defense.|In the legends he was raised by the Lady of the Lake.|He was the finest fighter of the Round Table.|His love for the queen broke the fellowship he served.\ngb_nelson|Admiral Horatio Nelson|Victor of Trafalgar|e|ranged|c|ranged_attack|I see no signal to stop.|Break the Line|Fires through the enemy line for 220% damage.|He went to sea as a boy of twelve.|He lost an arm and the sight of one eye, and kept his command.|At Trafalgar in 1805 he won his greatest battle and lost his life.\ngb_wellington|Duke of Wellington|The Iron Duke|r|infantry|c|garrison_defense|Stand firm, and let them come up the hill.|Reverse Slope|Raises the defense of all allies by 24%.|Born in Dublin, he learned his trade in India and Spain.|He chose his ground with care and protected his men behind hills.|In 1815 he held the ridge at Waterloo, and later became prime minister.\ngb_elizabeth|Queen Elizabeth I|The Virgin Queen|r|commander|c|gold_production|I have listened to everyone. Now I will decide.|Speech at Tilbury|All allies gain 14% attack and cannot flee.|She became queen in 1558 in a divided country.|In 1588 she spoke to her troops at Tilbury as the Armada came near.|Her reign was also the age of Shakespeare.\ngb_victoria|Queen Victoria|Queen of the Iron Age|r|support|c|construction_speed|Build the railway first. Then tell me it cannot be done.|Age of Steam|Heals all allies for 12% and speeds them up.|She became queen at eighteen, in 1837.|Her reign of more than sixty-three years saw railways, telegraphs and great cities grow.|The whole age is called Victorian after her."
+};
+var WAVE_STATS = {
+    // hp, attack, defense, crit, speed for an epic hero; rare and starter heroes are scaled down
+    infantry: [3350, 335, 290, 0.12, 1.1],
+    cavalry: [3450, 340, 300, 0.12, 1.1],
+    ranged: [2250, 340, 190, 0.17, 1.2],
+    support: [2600, 225, 260, 0.07, 1.0],
+    commander: [2900, 270, 290, 0.08, 1.0]
+};
+function waveHeroes(rows) {
+    var out = [];
+    for (var nation in rows) {
+        var lines = rows[nation].split('\n');
+        var _loop_1 = function (i) {
+            if (!lines[i])
+                return "continue";
+            var c = lines[i].split('|');
+            if (c.length !== 13)
+                throw new Error("Hero row ".concat(c[0], " has ").concat(c.length, " columns."));
+            var k = c[3] === 'e' ? 1 : c[3] === 'r' ? 0.92 : 0.84;
+            var s = WAVE_STATS[c[4]];
+            var ten = function (n) { return Math.round((n * k) / 10) * 10; };
+            out.push({
+                id: c[0], nation: nation, name: c[1], title: c[2],
+                rarity: c[3] === 'e' ? 'epic' : c[3] === 'r' ? 'rare' : 'starter', role: c[4],
+                acquisition: c[5] === 's' ? 'free_starter' : c[5] === 'g' ? 'free_guild' : 'free_campaign',
+                basePower: c[3] === 'e' ? 950 : c[3] === 'r' ? 750 : 500,
+                quote: c[7],
+                stats: { hp: ten(s[0]), attack: ten(s[1]), defense: ten(s[2]), critRate: s[3], attackSpeed: s[4] },
+                skills: { ultimateName: c[8], ultimateDesc: c[9], armyBuffType: c[6], armyBuffPercent: c[3] === 'e' ? 20 : c[3] === 'r' ? 15 : 10 },
+                lore: { chapter1: c[10], chapter2: c[11], chapter3: c[12] }
+            });
+        };
+        for (var i = 0; i < lines.length; i++) {
+            _loop_1(i);
+        }
+    }
+    return out;
+}
+var WAVE2_HEROES = waveHeroes(WAVE2_ROWS);
+var WAVE3_HEROES = waveHeroes(WAVE3_ROWS);
+var ALL_HEROES = LAUNCH_HEROES.concat(WAVE2_HEROES, WAVE3_HEROES);
+var NEW_NATIONS = ['thailand', 'vietnam', 'turkey', 'britain'];
+// The heroes players can see and earn now. A hero somebody already owns always keeps working.
+function heroesOn(flags) {
+    return LAUNCH_HEROES.concat(flags && flags.roster50 ? WAVE2_HEROES : [], flags && flags.nations4 ? WAVE3_HEROES : []);
+}
+function heroesFor(state) {
+    return heroesOn(state.expansionFlags);
+}
+function nationsOn(flags) {
+    return flags && flags.nations4 ? VALID_NATIONS.concat(NEW_NATIONS) : VALID_NATIONS.slice();
+}
+function heroReleased(state, id) {
+    return heroesFor(state).some(function (h) { return h.id === id; });
+}
 var GEAR_CATALOG = [
     {
         id: 'gear_keris_majapahit',
@@ -817,13 +895,13 @@ function starterHeroOf(state) {
         for (var i = 0; i < state.unlockedHeroes.length; i++)
             if (state.unlockedHeroes[i].heroId === lead)
                 return state.unlockedHeroes[i];
-    var _loop_1 = function (i) {
-        var def = LAUNCH_HEROES.filter(function (h) { return h.id === state.unlockedHeroes[i].heroId; })[0];
+    var _loop_2 = function (i) {
+        var def = ALL_HEROES.filter(function (h) { return h.id === state.unlockedHeroes[i].heroId; })[0];
         if (def && def.acquisition === 'free_starter')
             return { value: state.unlockedHeroes[i] };
     };
     for (var i = 0; i < state.unlockedHeroes.length; i++) {
-        var state_1 = _loop_1(i);
+        var state_1 = _loop_2(i);
         if (typeof state_1 === "object")
             return state_1.value;
     }
@@ -843,6 +921,14 @@ function campaignStageIdFor(nation) {
         return 'c1_jp_castle_night';
     if (nation === 'germany')
         return 'c1_de_rhine_ford';
+    if (nation === 'thailand')
+        return 'c1_th_border_town';
+    if (nation === 'vietnam')
+        return 'c1_vn_lam_son';
+    if (nation === 'turkey')
+        return 'c1_tr_frontier';
+    if (nation === 'britain')
+        return 'c1_gb_old_road';
     return null;
 }
 function nextObjective(state) {
@@ -1043,13 +1129,33 @@ var STARTER_ULTIMATES = {
         buffSec: 0
     }
 };
+// Heroes without a hand-made Ultimate fight with one that fits their role, under their own name for it.
+function roleUltimate(def) {
+    var line = def.role === 'cavalry' || def.role === 'infantry';
+    var help = def.role === 'support' || def.role === 'commander';
+    return {
+        name: def.skills.ultimateName,
+        description: def.role === 'cavalry' ? 'Charge along the aimed line and stun every enemy in it.'
+            : def.role === 'infantry' ? 'Strike every enemy along the aimed line.'
+                : def.role === 'ranged' ? 'A volley hits every enemy in the aimed circle.'
+                    : 'Strikes the aimed circle and raises the attack of all towers and allies.',
+        shape: line ? 'line' : 'circle',
+        damageMultiplier: def.role === 'infantry' ? 8.4 : def.role === 'cavalry' ? 7.6 : def.role === 'ranged' ? 8 : 5,
+        radius: line ? 1.1 : def.role === 'ranged' ? 2.2 : 2.4,
+        length: line ? 9 : 0,
+        castRange: 9,
+        cooldownSec: help ? 11 : 9,
+        initialChargeSec: 4,
+        stunSec: def.role === 'cavalry' ? 1.2 : def.role === 'infantry' ? 0.6 : 0,
+        attackBuffPercent: help ? 20 : 0,
+        buffSec: help ? 5 : 0
+    };
+}
 function battleHero(heroId, level, trial) {
-    var def = LAUNCH_HEROES.filter(function (h) { return h.id === heroId; })[0];
+    var def = ALL_HEROES.filter(function (h) { return h.id === heroId; })[0];
     if (!def)
         throw new Error('Unknown hero ' + heroId);
-    var ult = STARTER_ULTIMATES[heroId];
-    if (!ult)
-        throw new Error('Hero ' + heroId + ' has no battle Ultimate yet.');
+    var ult = STARTER_ULTIMATES[heroId] || roleUltimate(def);
     return {
         heroId: def.id,
         name: def.name,
@@ -1293,6 +1399,12 @@ function parsePayload(payload) {
     catch (e) {
         throw new Error('Invalid JSON payload');
     }
+}
+// Calls from the first prototype that no game screen uses. Some pay rewards with no real limit (the
+// old Gem Bank, colosseum and cargo ship), so they only answer on a server with dev tools on.
+function prototypeOnly(ctx) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('This old feature is closed. Please use the current game screens.');
 }
 function requireKingdom(ctx, nk) {
     if (!ctx.userId)
@@ -1848,12 +1960,13 @@ function productionPerSecond(state) {
     var dig = 1 + researchPercent(state, 'eco_stonecutting') / 100;
     var quarry = state.buildings.quarry ? state.buildings.quarry.level : 0;
     var oreMine = state.buildings.oreMine ? state.buildings.oreMine.level : 0;
+    var fast = blitzSpeed(state); // package 44: 5 in a Blitz Kingdom
     return {
-        food: 5 * state.buildings.farm.level * grow,
-        timber: 3 * state.buildings.lumberMill.level * grow,
-        stone: (2 + QUARRY_STONE_PER_LEVEL * quarry) * dig,
-        ore: (2 + ORE_MINE_PER_LEVEL * oreMine) * dig,
-        gold: 1 + governorPercent(state, 'gold_production') / 100
+        food: fast * 5 * state.buildings.farm.level * grow,
+        timber: fast * 3 * state.buildings.lumberMill.level * grow,
+        stone: fast * ((2 + QUARRY_STONE_PER_LEVEL * quarry) * dig),
+        ore: fast * ((2 + ORE_MINE_PER_LEVEL * oreMine) * dig),
+        gold: fast * (1 + governorPercent(state, 'gold_production') / 100)
     };
 }
 function syncPassiveResources(state) {
@@ -1897,17 +2010,15 @@ var rpcChooseNation = function (ctx, logger, nk, payload) {
         throw new Error('Invalid JSON payload');
     }
     var nation = (req.nation || '').toLowerCase();
-    if (VALID_NATIONS.indexOf(nation) === -1) {
-        throw new Error('Invalid nation. Choose: indonesia, malaysia, china, japan, germany');
-    }
-    if (FTUE_NATIONS.indexOf(nation) === -1) {
-        throw new Error('That nation is not playable in this build.');
+    var open = nationsOn(readExpansionFlags(nk));
+    if (open.indexOf(nation) === -1) {
+        throw new Error("Invalid nation. Choose: ".concat(open.join(', ')));
     }
     var existing = loadKingdom(nk, ctx.userId);
     if (existing && existing.nation) {
         return JSON.stringify({ alreadyInitialized: true, kingdom: kingdomView(existing) });
     }
-    var starterHero = LAUNCH_HEROES.filter(function (h) { return h.nation === nation && h.acquisition === 'free_starter'; })[0];
+    var starterHero = ALL_HEROES.filter(function (h) { return h.nation === nation && h.acquisition === 'free_starter'; })[0];
     var castleName = req.castleName || "".concat(nation.toUpperCase(), " Citadel");
     // Place the castle first: the shared map is updated with optimistic locking and the
     // player's tile is reused on repeats, so simultaneous sign-ups never erase each other.
@@ -2022,7 +2133,7 @@ var rpcGetKingdom = function (ctx, _logger, nk) {
     return JSON.stringify({ initialized: true, kingdom: kingdomView(state), objective: nextObjective(state) });
 };
 // RPC: list_heroes
-var rpcListHeroes = function (_ctx, _logger, _nk, payload) {
+var rpcListHeroes = function (_ctx, _logger, nk, payload) {
     var req = {};
     if (payload) {
         try {
@@ -2032,10 +2143,11 @@ var rpcListHeroes = function (_ctx, _logger, _nk, payload) {
             throw new Error('Invalid JSON payload');
         }
     }
+    var released = heroesOn(readExpansionFlags(nk));
     var nationFilter = req.nation ? req.nation.toLowerCase() : null;
     var heroes = nationFilter
-        ? LAUNCH_HEROES.filter(function (h) { return h.nation === nationFilter; })
-        : LAUNCH_HEROES;
+        ? released.filter(function (h) { return h.nation === nationFilter; })
+        : released;
     return JSON.stringify({ count: heroes.length, heroes: heroes });
 };
 // RPC: upgrade_building
@@ -2191,7 +2303,7 @@ var rpcLevelUpHero = function (ctx, _logger, nk, payload) {
     state.resources.gold -= goldCost;
     owned.level += 1;
     state.might += 50;
-    var def = LAUNCH_HEROES.filter(function (h) { return h.id === req.heroId; })[0];
+    var def = ALL_HEROES.filter(function (h) { return h.id === req.heroId; })[0];
     var unlockedLore = {
         chapter1: def ? def.lore.chapter1 : '',
         chapter2: owned.level >= 5 && def ? def.lore.chapter2 : null,
@@ -2212,6 +2324,7 @@ var rpcGetWorldMap = function (ctx, _logger, nk) {
 };
 // RPC: march_to_tile (Monster Hunts & Resource Gathering)
 var rpcMarchToTile = function (ctx, _logger, nk, payload) {
+    prototypeOnly(ctx);
     if (!ctx.userId) {
         throw new Error('Unauthorized');
     }
@@ -2255,6 +2368,7 @@ var rpcMarchToTile = function (ctx, _logger, nk, payload) {
 };
 // RPC: play_dynasty_siege (Hero Defense Stages)
 var rpcPlayDynastySiege = function (ctx, _logger, nk, payload) {
+    prototypeOnly(ctx);
     if (!ctx.userId) {
         throw new Error('Unauthorized');
     }
@@ -2272,13 +2386,13 @@ var rpcPlayDynastySiege = function (ctx, _logger, nk, payload) {
         throw new Error("Clear Stage ".concat(state.siegeStageCleared + 1, " first."));
     }
     var squadPower = 500;
-    var _loop_2 = function (i) {
+    var _loop_3 = function (i) {
         var owned = state.unlockedHeroes[i];
-        var def = LAUNCH_HEROES.filter(function (h) { return h.id === owned.heroId; })[0];
+        var def = ALL_HEROES.filter(function (h) { return h.id === owned.heroId; })[0];
         squadPower += (def ? def.basePower : 500) + owned.level * 100;
     };
     for (var i = 0; i < state.unlockedHeroes.length; i++) {
-        _loop_2(i);
+        _loop_3(i);
     }
     var victory = squadPower >= stageDef.enemyPower;
     if (!victory) {
@@ -2311,6 +2425,7 @@ var rpcPlayDynastySiege = function (ctx, _logger, nk, payload) {
 };
 // RPC: forge_gear
 var rpcForgeGear = function (ctx, _logger, nk, payload) {
+    prototypeOnly(ctx);
     if (!ctx.userId) {
         throw new Error('Unauthorized');
     }
@@ -2339,6 +2454,7 @@ var rpcForgeGear = function (ctx, _logger, nk, payload) {
 };
 // RPC: equip_gear
 var rpcEquipGear = function (ctx, _logger, nk, payload) {
+    prototypeOnly(ctx);
     if (!ctx.userId) {
         throw new Error('Unauthorized');
     }
@@ -2361,6 +2477,7 @@ var rpcEquipGear = function (ctx, _logger, nk, payload) {
 };
 // RPC: use_item
 var rpcUseItem = function (ctx, _logger, nk, payload) {
+    prototypeOnly(ctx);
     if (!ctx.userId) {
         throw new Error('Unauthorized');
     }
@@ -2599,6 +2716,12 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('comeback', rpcComeback);
     initializer.registerRpc('kingdom_gazette', rpcKingdomGazette);
     initializer.registerRpc('gm_expansion', rpcGmExpansion);
+    initializer.registerRpc('gm_blitz', rpcGmBlitz);
+    initializer.registerRpc('blitz_view', rpcBlitzView);
+    initializer.registerRpc('blitz_enter', rpcBlitzEnter);
+    initializer.registerRpc('blitz_claim', rpcBlitzClaim);
+    initializer.registerRpc('throne_room', rpcThroneRoom);
+    initializer.registerRpc('throne_respect', rpcThroneRespect);
     initializer.registerRpc('dev_expansion', rpcDevExpansion);
     initializer.registerRpc('beast', rpcBeast);
     initializer.registerRpc('trial_of_ages', rpcTrial);
@@ -2619,6 +2742,14 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('supply_drop', rpcSupplyDrop);
     initializer.registerRpc('shrine', rpcShrine);
     initializer.registerRpc('tribe_scout', rpcTribeScout);
+    initializer.registerRpc('water_view', rpcWaterView);
+    initializer.registerRpc('bridge', rpcBridge);
+    initializer.registerRpc('harbour', rpcHarbour);
+    initializer.registerRpc('bounties', rpcBounties);
+    initializer.registerRpc('lantern_gift', rpcLanternGift);
+    initializer.registerRpc('fireworks_gift', rpcFireworksGift);
+    initializer.registerRpc('royal_mark', rpcRoyalMark);
+    initializer.registerRpc('dev_items_final', rpcDevItemsFinal);
     initializer.registerRpc('dev_tactics', rpcDevTactics);
     initializer.registerRpc('dev_vip', rpcDevVip);
     initializer.registerRpc('dev_pass', rpcDevPass);
@@ -3199,7 +3330,7 @@ function parseTroops(raw) {
     }
     return t;
 }
-function planMarch(nk, state, tileId, troops, now) {
+function planMarch(nk, state, tileId, troops, now, bySea) {
     var tile = tileById(tileId);
     if (!tile)
         throw new Error('That tile does not exist.');
@@ -3218,7 +3349,7 @@ function planMarch(nk, state, tileId, troops, now) {
     }
     if (s.remaining <= 0)
         throw new Error(isMonster ? 'This monster has been slain. Another appears here later.' : 'This tile is depleted. It regrows later.');
-    var path = routeBetween(state.coords, tile);
+    var path = routeFor(state.coords, tile, bySea);
     var travelSec = tacticalTravel(nk, state, path, Math.max(1, Math.ceil(pathLength(path) / marchSpeed(troops))), now).travelSec; // weather and outposts (package 42)
     var capacity = marchCapacity(troops);
     if (isMonster) {
@@ -3236,7 +3367,7 @@ function planMarch(nk, state, tileId, troops, now) {
         };
     }
     var amount = Math.min(capacity, s.remaining);
-    var gatherSec = Math.max(1, Math.ceil(amount / gatherRate(troops, tile.level)));
+    var gatherSec = Math.max(1, Math.ceil(amount / (gatherRate(troops, tile.level) * gatherBoost(state))));
     return {
         tile: tile,
         path: path,
@@ -3261,7 +3392,7 @@ function playerName(state) {
     return state.castleName || 'Lord';
 }
 // Writes the kingdom, an optional tile state and the public march index in one transaction.
-function commitKingdomAndTile(nk, state, tileId, tileDoc, tileVersion, extraTiles) {
+function commitKingdomAndTile(nk, state, tileId, tileDoc, tileVersion, extraTiles, extraWrites) {
     var kVersion = state._version ? state._version : '*';
     delete state._version;
     bumpRev(state);
@@ -3274,13 +3405,17 @@ function commitKingdomAndTile(nk, state, tileId, tileDoc, tileVersion, extraTile
         var t = _a[_i];
         writes.push({ collection: TILE_COLLECTION, key: realmKey(realmOfState(state), t.tileId), userId: SYSTEM_USER_ID, value: t.doc, version: t.version, permissionRead: 2, permissionWrite: 0 });
     }
+    for (var _b = 0, _c = extraWrites || []; _b < _c.length; _b++) {
+        var w = _c[_b];
+        writes.push(w);
+    } // the map, a bounty's target and so on
     if (tileId && tileDoc) {
         writes.push({ collection: TILE_COLLECTION, key: realmKey(realmOfState(state), tileId), userId: SYSTEM_USER_ID, value: tileDoc, version: tileVersion, permissionRead: 2, permissionWrite: 0 });
     }
     try {
         var acks = nk.storageWrite(writes);
         for (var i = 0; i < acks.length; i++)
-            if (acks[i].collection === KINGDOM_COLLECTION)
+            if (acks[i].collection === KINGDOM_COLLECTION && acks[i].userId === state.userId)
                 state._version = acks[i].version;
     }
     catch (e) {
@@ -3417,7 +3552,7 @@ var rpcMapView = function (ctx, _logger, nk, payload) {
     var states = readTileStates(nk, defs.map(function (d) { return d.id; }), realmOfState(state));
     var tiles = defs.map(function (d) { return tileView(d, effectiveTile(d, states[d.id] ? states[d.id].doc : undefined, now), now); });
     var castles = castleTilesNear(nk, center, radius + 2, realmOfState(state))
-        .map(function (c) { return ({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: c.nation, ownerUserId: c.ownerUserId, might: c.might || 0, mine: c.ownerUserId === state.userId }); });
+        .map(function (c) { return ({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, c.disguise, c.ownerUserId || '', state, now), bountyGold: c.bounty && c.bounty.until > now ? c.bounty.gold : 0, ownerUserId: c.ownerUserId, might: c.might || 0, mine: c.ownerUserId === state.userId }); });
     var tacticsDoc = readTactics(nk, realmOfState(state)).doc;
     var marches = listPublicMarches(nk, realmOfState(state))
         .filter(function (m) { return m.userId !== state.userId && marchPhase(m, now) !== 'done' && segmentNearCircle(m.path, center, radius); })
@@ -3473,12 +3608,13 @@ var rpcMarchPreview = function (ctx, _logger, nk, payload) {
     var req = parsePayload(payload);
     var now = nowSeconds();
     settleMarches(state, now);
-    var plan = planMarch(nk, state, req.tileId, parseTroops(req.troops), now);
+    var plan = planMarch(nk, state, req.tileId, parseTroops(req.troops), now, req.sea);
     return JSON.stringify({
         tileId: plan.tile.id,
         path: plan.path,
         distance: Math.round(pathLength(plan.path)),
         travelSec: plan.travelSec,
+        routes: routeChoices(nk, state, plan.tile, marchSpeed(parseTroops(req.troops)), now), // land or sea (package 42)
         gatherSec: plan.gatherSec,
         totalSec: plan.totalSec,
         capacity: plan.capacity,
@@ -3502,7 +3638,7 @@ var rpcMarchDispatch = function (ctx, _logger, nk, payload) {
     if (marchesInUse(state) >= marchSlots(state))
         throw new Error("All ".concat(marchSlots(state), " march slots are in use").concat(state.rally ? ' (one holds your Dark Citadel rally)' : '', ". Wait for a march to return or recall one."));
     var troops = parseTroops(req.troops);
-    var plan = planMarch(nk, state, req.tileId, troops, now);
+    var plan = planMarch(nk, state, req.tileId, troops, now, req.sea);
     var march = {
         id: nk.uuidv4(),
         userId: state.userId,
@@ -3520,6 +3656,7 @@ var rpcMarchDispatch = function (ctx, _logger, nk, payload) {
         returnFromProgress: 1,
         returnAt: now + plan.totalSec,
         amount: plan.amount,
+        boost: gatherBoost(state),
         recalled: false,
         kind: plan.hunt ? 'hunt' : 'gather',
         hunt: plan.hunt
@@ -3561,7 +3698,7 @@ function recallMarch(nk, m, now, realm) {
     }
     else {
         // gathering: keep what has been gathered so far, give the rest back to the tile
-        var gathered = Math.min(m.amount, Math.floor(gatherRate(m.troops, def ? def.level : 1) * (now - m.arriveAt)));
+        var gathered = Math.min(m.amount, Math.floor(gatherRate(m.troops, def ? def.level : 1) * (m.boost || 1) * (now - m.arriveAt)));
         refund = m.amount - gathered;
         m.amount = gathered;
         m.returnFromProgress = 1;
@@ -4099,6 +4236,8 @@ var rpcGmKingdoms = function (ctx, _logger, nk, payload) {
 function migrationBlock(nk, state, target, reg, now) {
     var rules = reg.migration || MIGRATION_DEFAULTS;
     var mine = realmOfState(state);
+    if (isBlitz(state))
+        return 'A Blitz castle stays in its Blitz Kingdom.';
     if (target === mine)
         return 'You are already in that Kingdom.';
     if (target < 1 || target > highestRealm(reg))
@@ -4417,31 +4556,31 @@ var SIGNATURE_CATALOG = [
     { n: 11, name: '2nd Builder Contract', itemId: 'item_builder_contract_24h' },
     { n: 12, name: 'Royal Ceasefire Pact', itemId: 'item_ceasefire_pact' },
     { n: 13, name: 'Relic Compass', itemId: 'item_relic_compass' },
-    { n: 14, name: 'Bounty Warrant', needs: 'Moderation review: a bounty on a named player needs anti-harassment rules first.' },
+    { n: 14, name: 'Bounty Warrant', itemId: 'item_bounty_warrant' },
     { n: 15, name: 'Sanctuary Bell', itemId: 'item_sanctuary_bell' },
-    { n: 16, name: 'Festival Lantern', needs: 'Guild Hive territory (gift chests spawn around it).' },
+    { n: 16, name: 'Festival Lantern', itemId: 'item_festival_lantern' },
     { n: 17, name: 'Merchant Caravan Permit', itemId: 'item_caravan_permit' },
     { n: 18, name: 'Tactical Retrain Scroll', itemId: 'item_tactical_retrain_scroll' },
     { n: 19, name: "Timekeeper's Hourglass", itemId: 'item_timekeepers_hourglass' },
     { n: 20, name: 'Wall Trap Blueprint', itemId: 'item_wall_trap_blueprint' },
     { n: 21, name: 'Battle Elixir (Fire Oil)', itemId: 'item_battle_elixir' },
     { n: 22, name: 'Signal Flare', itemId: 'item_signal_flare' },
-    { n: 23, name: 'Pardon Decree', needs: 'Negative Royal titles or exile (the Royal Court has only positive posts).' },
+    { n: 23, name: 'Pardon Decree', itemId: 'item_pardon_decree' },
     { n: 24, name: 'Monster Lure', itemId: 'item_monster_lure' },
     { n: 25, name: 'Fortune Incense', itemId: 'item_fortune_incense' },
     { n: 26, name: 'Rebirth Scroll', itemId: 'item_rebirth_scroll' },
     { n: 27, name: 'Kingdom Migration Pass (Border Charter)', itemId: 'item_border_charter' },
     { n: 28, name: 'Outpost Banner', itemId: 'item_outpost_banner' },
     { n: 29, name: 'Royal Vault Lock', itemId: 'item_royal_vault_lock' },
-    { n: 30, name: 'Triumph Fireworks', needs: 'Shared tappable gifts on the map (anti-farming review).' },
+    { n: 30, name: 'Triumph Fireworks', itemId: 'item_triumph_fireworks' },
     { n: 31, name: 'Mercenary Contract', itemId: 'item_mercenary_contract' },
     { n: 32, name: 'Supply Drop Beacon', itemId: 'item_supply_drop_beacon' },
-    { n: 33, name: 'Chameleon Banner', needs: 'Castle nameplate styles (one shared style today).' },
-    { n: 34, name: "Siege Engineer's Kit", needs: 'Castle Wall HP during sieges (combat resolves in one step).' },
-    { n: 35, name: 'Dynasty Tailor Token', needs: 'Hero skins (cosmetics cover castles and march trails).' },
+    { n: 33, name: 'Chameleon Banner', itemId: 'item_chameleon_banner' },
+    { n: 34, name: "Siege Engineer's Kit", itemId: 'item_siege_engineers_kit' },
+    { n: 35, name: 'Dynasty Tailor Token', itemId: 'item_tailor_token' },
     { n: 36, name: 'Siege Practice Writ', itemId: 'item_siege_practice_writ' },
     { n: 37, name: 'Guild Muster Notice', itemId: 'item_guild_muster_notice' },
-    { n: 38, name: 'Forge Pattern Voucher', needs: 'Locked Forge recipes (every starter recipe is open).' },
+    { n: 38, name: 'Forge Pattern Voucher', itemId: 'item_forge_voucher' },
     { n: 39, name: 'Heritage Dossier', itemId: 'item_heritage_dossier' },
     { n: 40, name: 'Wonder Chronicle Seal', itemId: 'item_chronicle_seal' }
 ];
@@ -4467,7 +4606,7 @@ var SIGNATURE_DEFS = [
     { id: 'item_guild_muster_notice', name: 'Guild Muster Notice', category: 'signature', effect: 'Officers: mails every member who has not answered an operation on the Operations Board.', source: 'Guild Shop.' },
     { id: 'item_ceasefire_pact', name: 'Royal Ceasefire Pact', category: 'signature', effect: 'Guild Leaders: offer another Guild 24 hours without attacks or scouts between you. It starts when their Leader accepts.', source: 'Events.' },
     { id: 'item_supply_drop_beacon', name: 'Supply Drop Beacon', category: 'signature', effect: 'Drops a crate for your Guild: 5 members each claim 5,000 Food, 5,000 Timber and 1,000 Stone within 24 hours.', source: 'Guild Shop.' },
-    { id: 'item_kvk_revival_scroll', name: 'KvK Revival Scroll', category: 'signature', effect: 'Your next KvK clash sends every lost troop to the Revival Sanctuary (100% instead of 85%).', source: 'KvK events.' },
+    { id: 'item_kvk_revival_scroll', name: 'KvK Revival Scroll', category: 'signature', effect: 'After your next KvK battle, all of your wounded troops can be revived (100% instead of 85%).', source: 'KvK events.' },
     { id: 'item_soul_link_stone', name: 'Soul Link Stone', category: 'signature', durationSec: 4 * 3600, effect: 'For 4 hours, your lead hero fights at the level of your highest-level hero.', source: 'Events.' },
     { id: 'item_mercenary_contract', name: 'Mercenary Contract', category: 'signature', durationSec: 8 * 3600, effect: 'For 8 hours, 1,000 hired Infantry stand with your castle garrison when it is attacked (they add power and take no wounds).', source: 'Events.' },
     { id: 'item_heritage_dossier', name: 'Heritage Dossier', category: 'signature', effect: "Opens your Nation's Chapter 1 Heritage Dossier in the Codex if you cleared the stage without it.", source: 'Events.' },
@@ -4475,6 +4614,14 @@ var SIGNATURE_DEFS = [
     { id: 'item_wall_trap_blueprint', name: 'Wall Trap Blueprint', category: 'signature', effect: 'Oil Gate and Iron Spikes: the next attack on your castle loses 15% of its power at the gate. Used up by that attack.', source: 'Events.' },
     { id: 'item_siege_practice_writ', name: 'Siege Practice Writ', category: 'signature', effect: "Opens one practice run of tomorrow's Daily Siege with a trial lineup (hero Lv.30). No rewards.", source: 'Early Campaign milestones.' },
     { id: 'item_mentor_summon_token', name: 'Mentor Summon Token', category: 'signature', effect: "The hero you borrowed from a Guildmate fights beside yours in one Daily Siege run.", source: 'Guild Shop.' },
+    { id: 'item_bounty_warrant', name: 'Bounty Warrant', category: 'signature', effect: 'Puts 2,000 to 50,000 of your Gold on a lord who beat your castle in the last 48 hours. The first lord to beat them within 24 hours gets 90%; unclaimed Gold comes back.', source: 'Events.' },
+    { id: 'item_festival_lantern', name: 'Festival Lantern', category: 'signature', effect: 'Lights your Guild Hive for 2 hours: Guildmates gather and heal 10% faster and each takes one gift chest.', source: 'Guild events.' },
+    { id: 'item_pardon_decree', name: 'Pardon Decree', category: 'signature', effect: 'Lifts a Royal Mark the King set on you.', source: 'Events.' },
+    { id: 'item_triumph_fireworks', name: 'Triumph Fireworks', category: 'signature', effect: 'Fireworks over your castle for 30 minutes, with 10 small gifts for other lords. One show a day.', source: 'Events.' },
+    { id: 'item_chameleon_banner', name: 'Chameleon Banner', category: 'signature', effect: 'For 4 hours, lords outside your Guild see the flag of another Nation on your castle.', source: 'Events.' },
+    { id: 'item_siege_engineers_kit', name: "Siege Engineer's Kit", category: 'signature', effect: 'Repairs 50% of your Castle Wall at once. Ready again after 12 hours.', source: 'Guild events.' },
+    { id: 'item_tailor_token', name: 'Dynasty Tailor Token', category: 'signature', effect: 'Unlocks one hero outfit of your choice. No combat effect.', source: 'Events, Battle Pass.' },
+    { id: 'item_forge_voucher', name: 'Forge Pattern Voucher', category: 'signature', effect: 'Opens one locked Forge pattern of your choice. Crafting still needs its materials.', source: 'Your fifth Monster Hunt victory.' },
     { id: 'item_chronicle_seal', name: 'Wonder Chronicle Seal', category: 'signature', effect: 'Writes your current deeds into your personal Chronicle (kept on your castle).', source: 'Events.' }
 ];
 // Items used from their own screen, not from the Bag.
@@ -4536,7 +4683,7 @@ function signatureUnusable(state, def) {
             return 'A retrain is already running.';
     }
     if (def.id === 'item_kvk_revival_scroll' && state.kvkRevivalArmed)
-        return 'A Revival Scroll is already waiting for your next KvK clash.';
+        return 'A Revival Scroll is already waiting for your next KvK battle.';
     if (def.id === 'item_heritage_dossier') {
         var stage = campaignStageIdFor(state.nation);
         var p = stage && state.ftue ? state.ftue.campaign[stage] : null;
@@ -4545,16 +4692,19 @@ function signatureUnusable(state, def) {
         if (p.dossier)
             return 'You already hold this Heritage Dossier.';
     }
-    return null;
+    return finalItemUnusable(state, def.id); // items_final.ts
 }
-// Applies one signature item. Returns the effect text and any tiles to write with the castle.
+// Applies one signature item. Returns the effect text and everything to write with the castle.
 function useSignatureItem(nk, state, def, req, now) {
     var tiles = [];
     var timed = def.durationSec || 0;
+    var last = useFinalItem(nk, state, def.id, req, now);
+    if (last)
+        return { effect: last.effect, tiles: tiles, writes: last.writes };
     switch (def.id) {
         case 'item_dynasty_charter': {
             var nation = String(req.nation || '');
-            if (VALID_NATIONS.indexOf(nation) < 0)
+            if (nationsOn(state.expansionFlags).indexOf(nation) < 0)
                 throw new Error('Choose the new Nation.');
             if (nation === state.nation)
                 throw new Error('That is already your Nation.');
@@ -4622,7 +4772,7 @@ function useSignatureItem(nk, state, def, req, now) {
         }
         case 'item_kvk_revival_scroll':
             state.kvkRevivalArmed = true;
-            return { effect: 'Revival Scroll ready: your next KvK clash revives 100% of the fallen.', tiles: tiles };
+            return { effect: 'Revival Scroll ready: after your next KvK battle, 100% of your wounded troops can be revived.', tiles: tiles };
         case 'item_heritage_dossier': {
             var stage = campaignStageIdFor(state.nation);
             var f = state.ftue;
@@ -4707,6 +4857,8 @@ var rpcSignatureCatalog = function (ctx, _logger, nk, _payload) {
         enabled: SIGNATURE_CATALOG.filter(function (s) { return !!s.itemId; }).length,
         total: SIGNATURE_CATALOG.length,
         effects: effects,
+        choices: finalItemChoices(state, now),
+        wallHp: wallHpPercent(state, now),
         warDrumArmed: !!state.warDrumArmed,
         pausedBoosts: state.pausedBoosts || null,
         chronicle: (state.personalChronicle || []).slice().reverse()
@@ -4888,6 +5040,7 @@ function purchaseCreatorCode(nk, state) {
 }
 var rpcCreatorCode = function (ctx, _logger, nk, payload) {
     var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'The creator code');
     var req = parsePayload(payload);
     var now = nowSeconds();
     var cur = state.creatorCode || '';
@@ -4979,11 +5132,12 @@ var rpcDevWebOrder = function (ctx, _logger, nk, payload) {
 //   replays    Shareable battle replays of castle attacks
 //   comeback   Returning-player event: 7 daily gifts after 14 days away
 //   gazette    Weekly Kingdom Gazette
-// Not built here: Blitz Kingdoms (a second, separate castle per player) and the 90-hero roster
-// (65 new heroes need written and approved content).
+//   roster50   Five more heroes for each launch nation (heroes_waves.ts; draft texts)
+//   nations4   Thailand, Vietnam, Ottoman/Turkey and Britain with ten heroes each (draft texts)
+// Blitz Kingdoms are in blitz.ts with their own GM call (`gm_blitz`).
 var EXPANSION_COLLECTION = 'expansion';
 var EXPANSION_KEY = 'flags';
-var EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette'];
+var EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4'];
 var REPLAY_COLLECTION = 'battle_replays';
 var RANSOM_COLLECTION = 'ransom_credits';
 var CAPTIVE_SEC = 24 * 3600;
@@ -5004,9 +5158,11 @@ function readExpansionFlags(nk) {
 // Copied onto the castle each time it is loaded for its owner, so city and research rules can read it.
 function syncExpansionFlags(nk, state) {
     state.expansionFlags = readExpansionFlags(nk);
+    syncBlitz(nk, state); // a Blitz castle closes with its season
     syncDecree(nk, state); // package 43: the King's decree
     syncShrines(nk, state); // package 42: shrines held by the castle's Guild
     settleRetrain(state, nowSeconds()); // package 45: Tactical Retrain Scroll ends
+    settleBounty(state, nowSeconds()); // package 45: an unclaimed bounty comes home
 }
 function expansionOn(state, part) {
     var f = state.expansionFlags;
@@ -5246,7 +5402,7 @@ var rpcGmExpansion = function (ctx, _logger, nk, payload) {
         nk.storageWrite([{ collection: EXPANSION_COLLECTION, key: EXPANSION_KEY, userId: SYSTEM_USER_ID, value: flags, permissionRead: 0, permissionWrite: 0 }]);
         opsAudit(nk, 'gm', gm.userId, 'expansion_flags', { flags: flags, reason: reason }, nowSeconds());
     }
-    return JSON.stringify({ flags: flags, parts: EXPANSION_PARTS, notBuilt: ['Blitz Kingdoms', '90-hero roster'] });
+    return JSON.stringify({ flags: flags, parts: EXPANSION_PARTS, notBuilt: [] });
 };
 // Local dev only: pretend the player was away (comeback) or release a captive.
 var rpcDevExpansion = function (ctx, _logger, nk, payload) {
@@ -5271,7 +5427,12 @@ var BEASTS = [
     { id: 'naga', nation: 'malaysia', name: 'Naga Tasik Chini', skill: 'Tidal Shield', effect: 'defense', effectText: 'castle garrison defense' },
     { id: 'qinglong', nation: 'china', name: 'Azure Dragon', skill: 'Lightning Storm', effect: 'research', effectText: 'research speed' },
     { id: 'kitsune', nation: 'japan', name: 'Nine-Tailed Kitsune', skill: 'Illusion Strike', effect: 'attack', effectText: 'troop attack power' },
-    { id: 'griffin', nation: 'germany', name: 'Rhine Griffin', skill: 'Iron Dive', effect: 'cavalry', effectText: 'Cavalry power' }
+    { id: 'griffin', nation: 'germany', name: 'Rhine Griffin', skill: 'Iron Dive', effect: 'cavalry', effectText: 'Cavalry power' },
+    // With the nations4 switch (package 44).
+    { id: 'erawan', nation: 'thailand', name: 'White Elephant Erawan', skill: 'Royal Trumpet', effect: 'defense', effectText: 'castle garrison defense' },
+    { id: 'lacbird', nation: 'vietnam', name: 'Lac Bird', skill: 'Bronze Drum Wing', effect: 'research', effectText: 'research speed' },
+    { id: 'anka', nation: 'turkey', name: 'Emerald Anka', skill: 'Mountain Ember', effect: 'attack', effectText: 'troop attack power' },
+    { id: 'whitehart', nation: 'britain', name: 'White Hart', skill: 'Greenwood Charge', effect: 'cavalry', effectText: 'Cavalry power' }
 ];
 var BEAST_SANCTUARY_CASTLE = 15;
 var BEAST_HATCH_COST = { food: 20000, gold: 10000 };
@@ -5297,7 +5458,7 @@ function beastView(state) {
     return {
         sanctuaryOpen: castle >= BEAST_SANCTUARY_CASTLE, sanctuaryCastle: BEAST_SANCTUARY_CASTLE, hatchCost: BEAST_HATCH_COST,
         feed: { food: BEAST_FEED_FOOD, exp: BEAST_FEED_EXP },
-        beasts: BEASTS.map(function (d) { return ({ id: d.id, nation: d.nation, name: d.name, skill: d.skill, effectText: d.effectText, yours: d.nation === state.nation }); }),
+        beasts: BEASTS.filter(function (d) { return nationsOn(state.expansionFlags).indexOf(d.nation) >= 0; }).map(function (d) { return ({ id: d.id, nation: d.nation, name: d.name, skill: d.skill, effectText: d.effectText, yours: d.nation === state.nation }); }),
         mine: b ? (function () {
             var d = BEASTS.filter(function (x) { return x.id === b.id; })[0];
             return { id: b.id, name: d.name, skill: d.skill, level: b.level, exp: b.exp, expToNext: b.level < BEAST_MAX_LEVEL ? beastExpToNext(b.level) : 0, maxLevel: BEAST_MAX_LEVEL, effect: "+".concat(BEAST_PERCENT_PER_LEVEL * b.level, "% ").concat(d.effectText) };
@@ -5579,14 +5740,20 @@ var FESTIVALS = [
     { id: 'merdeka_id', nation: 'indonesia', name: 'Independence Festival', month: 8, from: 15, to: 19, gift: { food: 10000, gold: 2000 } },
     { id: 'merdeka_my', nation: 'malaysia', name: 'National Day Festival', month: 8, from: 28, to: 31, gift: { food: 10000, gold: 2000 } },
     { id: 'mid_autumn', nation: 'china', name: 'Mid-Autumn Festival', month: 9, from: 14, to: 18, gift: { stone: 4000, gold: 2000 } },
-    { id: 'harvest_fair', nation: 'germany', name: 'Autumn Harvest Fair', month: 9, from: 21, to: 30, gift: { food: 10000, timber: 5000 } }
+    { id: 'harvest_fair', nation: 'germany', name: 'Autumn Harvest Fair', month: 9, from: 21, to: 30, gift: { food: 10000, timber: 5000 } },
+    // With the nations4 switch (package 44). The lunar new year moves: a GM sets its window each year.
+    { id: 'tet', nation: 'vietnam', name: 'Lunar New Year', month: 2, from: 5, to: 9, gift: { food: 10000, gold: 2000 } },
+    { id: 'songkran', nation: 'thailand', name: 'Water Festival', month: 4, from: 13, to: 16, gift: { food: 10000, gold: 2000 } },
+    { id: 'may_fair', nation: 'britain', name: 'May Day Fair', month: 4, from: 29, to: 30, gift: { timber: 10000, gold: 2000 } },
+    { id: 'hidirellez', nation: 'turkey', name: 'Spring Festival', month: 5, from: 4, to: 7, gift: { food: 10000, gold: 2000 } }
 ];
 var FESTIVAL_COLLECTION = 'festival_windows';
 function festivalWindows(nk, now) {
     var o = nk.storageRead([{ collection: FESTIVAL_COLLECTION, key: 'windows', userId: SYSTEM_USER_ID }]);
     var over = (o[0] ? o[0].value : {});
     var year = new Date(now * 1000).getUTCFullYear();
-    return FESTIVALS.map(function (f) { return over[f.id] && over[f.id].end > now - 366 * 86400
+    var open = nationsOn(readExpansionFlags(nk));
+    return FESTIVALS.filter(function (f) { return open.indexOf(f.nation) >= 0; }).map(function (f) { return over[f.id] && over[f.id].end > now - 366 * 86400
         ? { def: f, start: over[f.id].start, end: over[f.id].end }
         : { def: f, start: Date.UTC(year, f.month - 1, f.from) / 1000, end: Date.UTC(year, f.month - 1, f.to + 1) / 1000 }; });
 }
@@ -5656,6 +5823,343 @@ var rpcDevPve = function (ctx, _logger, nk, payload) {
     saveKingdom(nk, state.userId, state);
     return JSON.stringify({ ok: true });
 };
+// Package 43: the Living Throne Room. Each castle shows up to five of its heroes round the war
+// table and up to three relics on stands. Guildmates can visit and pay their respects once a day;
+// both sides get a little Gold. It gives no battle power.
+var THRONE_HEROES = 5;
+var THRONE_RELICS = 3;
+var THRONE_RESPECT_GOLD = 500;
+var THRONE_RESPECT_MAX = 10; // respects that pay the host each day
+function throneRoomOf(state, now) {
+    var t = (state.throneRoom || {});
+    var day = dailyDayOf(now);
+    var same = t.day === day;
+    return { heroes: (t.heroes || []).slice(), relics: (t.relics || []).slice(), day: day, respects: same ? t.respects || 0 : 0, total: t.total || 0, paid: same ? (t.paid || []).slice() : [] };
+}
+function throneRoomView(state, now, mine) {
+    var t = throneRoomOf(state, now);
+    var owned = state.unlockedHeroes.slice().sort(function (a, b) { return b.level * 10 + (b.stars || 1) - (a.level * 10 + (a.stars || 1)); });
+    var picked = t.heroes.filter(function (id) { return !!ownedHero(state, id); });
+    var ids = picked.length ? picked : owned.slice(0, THRONE_HEROES).map(function (h) { return h.heroId; });
+    var have = relicsOf(state);
+    var relicIds = t.relics.filter(function (id) { return !!have[id]; });
+    var shown = relicIds.length ? relicIds : RELICS.filter(function (r) { return !!have[r.id]; }).slice(0, THRONE_RELICS).map(function (r) { return r.id; });
+    var hero = function (id) {
+        var d = heroDef(id);
+        var h = ownedHero(state, id);
+        return { id: id, name: d.name, title: d.title, nation: d.nation, role: d.role, quote: d.quote, level: h.level, stars: h.stars || 1, awakened: heroAwakened(h), might: heroMight(d, h) };
+    };
+    var relic = function (id) {
+        var r = RELICS.filter(function (x) { return x.id === id; })[0];
+        return { id: r.id, name: r.name, nation: r.nation, story: r.story };
+    };
+    return {
+        owner: playerName(state), userId: state.userId, nation: state.nation, castle: state.buildings.castle.level, might: state.might, mine: mine,
+        heroes: ids.map(hero), relics: shown.map(relic), heroSeats: THRONE_HEROES, relicStands: THRONE_RELICS,
+        respectsToday: t.respects, respectsTotal: t.total, respectGold: THRONE_RESPECT_GOLD,
+        allHeroes: mine ? owned.map(function (h) { return ({ id: h.heroId, name: heroDef(h.heroId).name, shown: ids.indexOf(h.heroId) >= 0 }); }) : [],
+        allRelics: mine ? RELICS.filter(function (r) { return !!have[r.id]; }).map(function (r) { return ({ id: r.id, name: r.name, shown: shown.indexOf(r.id) >= 0 }); }) : []
+    };
+}
+function throneList(v, max, ok, what) {
+    if (Object.prototype.toString.call(v) !== '[object Array]')
+        throw new Error("Choose the ".concat(what, " to show."));
+    var out = [];
+    for (var i = 0; i < v.length; i++) {
+        var id = String(v[i]);
+        if (out.indexOf(id) >= 0)
+            continue;
+        if (!ok(id))
+            throw new Error("You can only show ".concat(what, " you own."));
+        out.push(id);
+    }
+    if (out.length > max)
+        throw new Error("Show up to ".concat(max, " ").concat(what, "."));
+    return out;
+}
+// { } my room | { heroes: [...], relics: [...] } arrange it | { userId } visit a Guildmate
+var rpcThroneRoom = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    var other = String(req.userId || '');
+    if (other && other !== state.userId) {
+        var host = throneHost(nk, state, other);
+        var view = throneRoomView(host, now, false);
+        view.canRespect = throneRoomOf(state, now).paid.indexOf(other) < 0;
+        return respond(state, { room: view });
+    }
+    if (req.heroes !== undefined || req.relics !== undefined) {
+        var t = throneRoomOf(state, now);
+        var have_1 = relicsOf(state);
+        if (req.heroes !== undefined)
+            t.heroes = throneList(req.heroes, THRONE_HEROES, function (id) { return !!ownedHero(state, id); }, 'heroes');
+        if (req.relics !== undefined)
+            t.relics = throneList(req.relics, THRONE_RELICS, function (id) { return !!have_1[id]; }, 'relics');
+        state.throneRoom = t;
+        saveKingdom(nk, state.userId, state);
+    }
+    return respond(state, { room: throneRoomView(state, now, true) });
+};
+function throneHost(nk, state, userId) {
+    if (!state.guildId)
+        throw new Error('Join a Guild to visit throne rooms.');
+    var host = loadKingdom(nk, userId);
+    var g = loadGuild(nk, state.guildId);
+    if (!host || !g || !memberOf(g, userId))
+        throw new Error('You can visit the throne rooms of your Guildmates.');
+    return host;
+}
+var rpcThroneRespect = function (ctx, _logger, nk, payload) {
+    var req = parsePayload(payload);
+    var other = String(req.userId || '');
+    for (var attempt = 0; attempt < 5; attempt++) {
+        var state = requireKingdom(ctx, nk);
+        var now = nowSeconds();
+        if (!other || other === state.userId)
+            throw new Error('Visit a Guildmate to pay your respects.');
+        var host = throneHost(nk, state, other);
+        var me = throneRoomOf(state, now);
+        if (me.paid.indexOf(other) >= 0)
+            throw new Error('You already paid your respects here today.');
+        var ht = throneRoomOf(host, now);
+        var hostPaid = ht.respects < THRONE_RESPECT_MAX;
+        ht.respects++;
+        ht.total++;
+        if (hostPaid)
+            host.resources.gold += THRONE_RESPECT_GOLD;
+        host.throneRoom = ht;
+        if (me.paid.length < THRONE_RESPECT_MAX)
+            state.resources.gold += THRONE_RESPECT_GOLD;
+        me.paid.push(other);
+        state.throneRoom = me;
+        try {
+            nk.storageWrite([kingdomWrite(state), kingdomWrite(host)]);
+        }
+        catch (e) {
+            continue; // either castle changed meanwhile
+        }
+        var view = throneRoomView(host, now, false);
+        view.canRespect = false;
+        return respond(state, { room: view, gold: me.paid.length <= THRONE_RESPECT_MAX ? THRONE_RESPECT_GOLD : 0 });
+    }
+    throw new Error('The castle is busy. Please try again.');
+};
+// Package 44: Blitz Kingdoms (design: 7-day mini-seasons at 5x speed where everyone starts equal).
+//
+// A player who joins gets a second castle with its own server account, so the main castle is never
+// touched: the same start kit for everyone, no purchases, no items carried in or out. Training,
+// building, research, healing, marches, gathering and production run 5 times faster. The final
+// ranking is by Might; rewards are claimed by the main castle.
+//
+// The Blitz account's sign-in id is random and stays on the server (a guessable id would let anyone
+// sign in to it). `blitz_enter` hands the main account a short session for it.
+var BLITZ_COLLECTION = 'blitz';
+var BLITZ_SEASON_KEY = 'season';
+var BLITZ_ACCOUNTS = 'blitz_accounts';
+var BLITZ_REALM_BASE = 9000; // far above normal Kingdoms, and not in the Kingdom registry
+var BLITZ_SPEED = 5;
+var BLITZ_DAYS = 7;
+var BLITZ_SESSION_SEC = 6 * 3600;
+var BLITZ_MIN_CASTLE = 5; // the main castle must reach this level first
+var BLITZ_REWARD_MIGHT = 1500; // a little real play is needed for any reward
+var BLITZ_REWARDS = [
+    { upTo: 1, name: 'Champion', gems: 500, items: { item_speedup_60m: 10 } },
+    { upTo: 3, name: 'Top 3', gems: 300, items: { item_speedup_60m: 6 } },
+    { upTo: 10, name: 'Top 10', gems: 200, items: { item_speedup_60m: 4 } },
+    { upTo: 50, name: 'Top 50', gems: 100, items: { item_speedup_60m: 2 } },
+    { upTo: 1000000, name: 'Everyone who played', gems: 40, items: { item_speedup_15m: 3 } }
+];
+function blitzRealm(n) {
+    return BLITZ_REALM_BASE + n;
+}
+function readBlitzSeason(nk) {
+    var o = nk.storageRead([{ collection: BLITZ_COLLECTION, key: BLITZ_SEASON_KEY, userId: SYSTEM_USER_ID }]);
+    return o.length ? o[0].value : null;
+}
+function isBlitz(state) {
+    return !!state && !!state.blitz;
+}
+// 5 for a Blitz castle, 1 for every other castle.
+function blitzSpeed(state) {
+    return isBlitz(state) ? BLITZ_SPEED : 1;
+}
+// Called whenever a castle loads for its owner. A Blitz castle closes when its season ends.
+function syncBlitz(nk, state) {
+    var b = state.blitz;
+    if (!b)
+        return;
+    var s = readBlitzSeason(nk);
+    var endAt = s && s.n === b.n ? s.endAt : Math.min(b.endAt, nowSeconds());
+    if (endAt <= nowSeconds())
+        throw new Error('This Blitz Kingdom has ended. Go back to your main castle for your reward.');
+    state.blitz = { n: b.n, endAt: endAt };
+}
+// For everything that is shared by all Kingdoms or that costs real money.
+function refuseBlitz(state, what) {
+    if (isBlitz(state))
+        throw new Error("".concat(what, " is not part of a Blitz Kingdom. Use your main castle."));
+}
+function readBlitzAccount(nk, n, main) {
+    var o = nk.storageRead([{ collection: BLITZ_ACCOUNTS, key: "".concat(n, "_").concat(main), userId: SYSTEM_USER_ID }]);
+    return o.length ? o[0].value : null;
+}
+function blitzReward(rank) {
+    return BLITZ_REWARDS.filter(function (r) { return rank <= r.upTo; })[0];
+}
+function blitzStanding(nk, n, blitzId) {
+    ensureBoards(nk, blitzRealm(n));
+    return boardRows(nk, boardId(BOARD_MIGHT, blitzRealm(n)), blitzId, 20);
+}
+// Seasons the main castle joined and has not been paid for.
+function blitzJoined(state) {
+    return (state.blitzSeasons || []);
+}
+function blitzView(nk, state, now) {
+    var s = readBlitzSeason(nk);
+    var live = !!s && s.startAt <= now && now < s.endAt;
+    var joined = blitzJoined(state);
+    var cur = s ? joined.filter(function (j) { return j.n === s.n; })[0] : null;
+    var board = s ? blitzStanding(nk, s.n, cur ? cur.blitzId : '') : { top: [], mine: null };
+    var due = joined.filter(function (j) { return !j.claimed && (!s || s.n !== j.n || now >= s.endAt); }).map(function (j) {
+        var mine = blitzStanding(nk, j.n, j.blitzId).mine;
+        var ok = !!mine && Number(mine.score) >= BLITZ_REWARD_MIGHT;
+        return { season: j.n, rank: mine ? Number(mine.rank) : 0, might: mine ? Number(mine.score) : 0, reward: ok ? blitzReward(Number(mine.rank)) : null };
+    });
+    return {
+        season: s ? s.n : 0, live: live, startAt: s ? s.startAt : 0, endAt: s ? s.endAt : 0, speed: BLITZ_SPEED,
+        joined: !!cur, minCastle: BLITZ_MIN_CASTLE, canJoin: live && state.buildings.castle.level >= BLITZ_MIN_CASTLE,
+        top: board.top.map(function (r) { return ({ rank: Number(r.rank), name: r.name, might: Number(r.score), nation: r.meta.nation || '', mine: !!cur && r.ownerId === cur.blitzId }); }),
+        myRank: board.mine ? Number(board.mine.rank) : 0, myMight: board.mine ? Number(board.mine.score) : 0,
+        rewards: BLITZ_REWARDS.map(function (r) { return ({ name: r.name, gems: r.gems, items: Object.keys(r.items).map(function (k) { return ({ id: k, count: r.items[k] }); }) }); }),
+        rewardMight: BLITZ_REWARD_MIGHT, due: due
+    };
+}
+var rpcBlitzView = function (ctx, _logger, nk, _payload) {
+    var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'The season page');
+    return respond(state, { blitz: blitzView(nk, state, nowSeconds()) });
+};
+// The same castle for everyone: level 1 buildings, 120 troops, the chosen nation's starter hero.
+function createBlitzCastle(ctx, logger, nk, main, blitzId, s) {
+    var _a;
+    var realm = blitzRealm(s.n);
+    var name = playerName(main);
+    if (!nk.storageRead([{ collection: CASTLE_COLLECTION, key: blitzId, userId: SYSTEM_USER_ID }]).length) {
+        var spot = claimStarterCastleSpot(nk, blitzId, realm);
+        var tile = { id: "castle_".concat(blitzId), type: 'castle', x: spot.x, y: spot.y, label: name, level: 1, ownerUserId: blitzId, nation: main.nation, realm: realm };
+        nk.storageWrite([{ collection: CASTLE_COLLECTION, key: blitzId, userId: SYSTEM_USER_ID, value: tile, permissionRead: 2, permissionWrite: 0 }]);
+    }
+    var sub = {};
+    for (var k in ctx)
+        sub[k] = ctx[k];
+    sub.userId = blitzId;
+    rpcChooseNation(sub, logger, nk, JSON.stringify({ nation: main.nation, castleName: name }));
+    var b = loadKingdom(nk, blitzId);
+    if (b.blitz)
+        return;
+    var now = nowSeconds();
+    // The guided opening is done: production runs and the map is open from the first minute.
+    b.ftue = undefined;
+    migrateKingdomState(b);
+    var f = ftueOf(b);
+    var stage = campaignStageIdFor(b.nation);
+    if (stage)
+        f.campaign = (_a = {}, _a[stage] = { firstClear: true, dossier: false, attempts: 1, victories: 1 }, _a);
+    b.buildings.farm.level = 1;
+    b.buildings.lumberMill.level = 1;
+    b.buildings.barracks.level = 1;
+    b.resources = { food: 5000, timber: 5000, stone: 2000, ore: 500, gold: 5000, gems: 100 };
+    b.troops = { infantry: 40, cavalry: 40, ranged: 40, siege: 0 };
+    b.inventory = { item_peace_shield_4h: 1, item_speedup_15m: 3 };
+    b.protection = { beginnerUntil: now + Math.floor(BEGINNER_PROTECTION_SEC / BLITZ_SPEED), postDefeatUntil: 0 };
+    b.lastResourceSync = now;
+    b.realm = realm;
+    b.blitz = { n: s.n, endAt: s.endAt };
+    saveKingdom(nk, blitzId, b);
+}
+var rpcBlitzEnter = function (ctx, logger, nk, _payload) {
+    var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'Joining again');
+    var now = nowSeconds();
+    var s = readBlitzSeason(nk);
+    if (!s || now < s.startAt || now >= s.endAt)
+        throw new Error('No Blitz Kingdom is open now.');
+    if (state.buildings.castle.level < BLITZ_MIN_CASTLE)
+        throw new Error("Reach Castle Lv.".concat(BLITZ_MIN_CASTLE, " to join a Blitz Kingdom."));
+    var acc = readBlitzAccount(nk, s.n, state.userId);
+    if (!acc) {
+        var secret = "blitz-".concat(nk.uuidv4(), "-").concat(nk.uuidv4());
+        var made = nk.authenticateCustom(secret, undefined, true);
+        acc = { n: s.n, main: state.userId, blitzId: made.userId, secret: secret, username: made.username };
+        try {
+            nk.storageWrite([{ collection: BLITZ_ACCOUNTS, key: "".concat(s.n, "_").concat(state.userId), userId: SYSTEM_USER_ID, value: acc, version: '*', permissionRead: 0, permissionWrite: 0 }]);
+        }
+        catch (e) {
+            acc = readBlitzAccount(nk, s.n, state.userId); // a repeated tap made it first
+        }
+    }
+    createBlitzCastle(ctx, logger, nk, state, acc.blitzId, s);
+    if (!blitzJoined(state).some(function (j) { return j.n === s.n; })) {
+        state.blitzSeasons = blitzJoined(state).slice(-9).concat([{ n: s.n, blitzId: acc.blitzId, claimed: false }]);
+        saveKingdom(nk, state.userId, state);
+    }
+    var t = nk.authenticateTokenGenerate(acc.blitzId, acc.username, Math.min(s.endAt, now + BLITZ_SESSION_SEC));
+    return JSON.stringify({ token: t.token, endAt: s.endAt, season: s.n });
+};
+var rpcBlitzClaim = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'The reward');
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var now = nowSeconds();
+    var n = Math.floor(Number(req.season) || 0);
+    var j = blitzJoined(state).filter(function (x) { return x.n === n; })[0];
+    if (!j)
+        throw new Error('You did not play that season.');
+    if (j.claimed)
+        throw new Error('That reward was already claimed.');
+    var s = readBlitzSeason(nk);
+    if (s && s.n === n && now < s.endAt)
+        throw new Error('Rewards are ready when the season ends.');
+    var mine = blitzStanding(nk, n, j.blitzId).mine;
+    if (!mine || Number(mine.score) < BLITZ_REWARD_MIGHT)
+        throw new Error("Rewards need ".concat(BLITZ_REWARD_MIGHT.toLocaleString(), " Might in the Blitz Kingdom."));
+    var r = blitzReward(Number(mine.rank));
+    state.resources.gems += r.gems;
+    econLog(state, 'gems', r.gems, 'blitz_reward', now, "season_".concat(n));
+    addItems(state, r.items);
+    state.blitzSeasons = blitzJoined(state).map(function (x) { return (x.n === n ? { n: x.n, blitzId: x.blitzId, claimed: true } : x); });
+    var result = { claimed: { season: n, rank: Number(mine.rank), name: r.name, gems: r.gems, items: r.items } };
+    logRequest(state, req.requestId, 'blitz_claim', result);
+    saveKingdom(nk, state.userId, state);
+    return respond(state, shallowWith(result, { blitz: blitzView(nk, state, now) }));
+};
+// GM: { start: true, days? } opens the next season; { end: true } closes it now.
+var rpcGmBlitz = function (ctx, _logger, nk, payload) {
+    var gm = requireGm(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    var s = readBlitzSeason(nk);
+    if (req.start) {
+        if (s && now < s.endAt)
+            throw new Error("Season ".concat(s.n, " is still open."));
+        var days = req.days === undefined ? BLITZ_DAYS : Math.max(1, Math.min(14, Math.floor(Number(req.days) || BLITZ_DAYS)));
+        s = { n: s ? s.n + 1 : 1, startAt: now, endAt: now + days * 86400 };
+    }
+    else if (req.end) {
+        if (!s || now >= s.endAt)
+            throw new Error('No season is open.');
+        s = { n: s.n, startAt: s.startAt, endAt: now };
+    }
+    if (req.start || req.end) {
+        nk.storageWrite([{ collection: BLITZ_COLLECTION, key: BLITZ_SEASON_KEY, userId: SYSTEM_USER_ID, value: s, permissionRead: 0, permissionWrite: 0 }]);
+        opsAudit(nk, 'gm', gm.userId, 'blitz_season', { season: s, reason: gmReason(req) }, now);
+    }
+    return JSON.stringify({ season: s, live: !!s && now < s.endAt, castles: s ? realmCastleCount(nk, blitzRealm(s.n)) : 0 });
+};
 // Package 42: advanced map tactics (first pilot set). The 600x600 map has 36 weather regions
 // (100x100) that change every 2 hours; high ground (hills) in 50x50 cells; Guild outposts on the
 // eight passes; a world boss per Kingdom; lured monsters; and trade caravans between Guildmates.
@@ -5664,7 +6168,7 @@ var rpcDevPve = function (ctx, _logger, nk, payload) {
 //     map (Watchtower 4 sees them; your own Guild always does).
 //   * Hills: a castle on high ground gets +10% garrison defense.
 //   * Outposts: a march through a pass your Guild holds travels 15% faster.
-// Not built yet: repairable bridges, roads, aquatic routes, shrines and neutral tribes.
+// Roads, shrines and tribes are in map_world.ts; bridges, harbours and sea routes in map_water.ts.
 var TACTICS_COLLECTION = 'map_tactics';
 var REGION = 100;
 var WEATHER_PERIOD_SEC = 2 * 3600;
@@ -5681,18 +6185,44 @@ function tacticsKey(realm) {
 function readTactics(nk, realm) {
     var o = nk.storageRead([{ collection: TACTICS_COLLECTION, key: tacticsKey(realm), userId: SYSTEM_USER_ID }]);
     var v = (o[0] ? o[0].value : {});
-    return { doc: { horns: v.horns || [], outposts: v.outposts || {}, lures: v.lures || [], boss: v.boss || null, flares: v.flares || [], shrines: v.shrines || {} }, version: o[0] ? o[0].version : '*' };
+    return { doc: { horns: v.horns || [], outposts: v.outposts || {}, lures: v.lures || [], boss: v.boss || null, flares: v.flares || [], shrines: v.shrines || {}, bridges: v.bridges || {}, harbours: v.harbours || {}, lanterns: v.lanterns || {}, fireworks: v.fireworks || [] }, version: o[0] ? o[0].version : '*' };
 }
-function writeTactics(nk, realm, doc, version) {
-    var now = nowSeconds();
+// Drops everything that ended, so the Kingdom's document stays small.
+function pruneTactics(doc, now) {
     doc.horns = doc.horns.filter(function (h) { return h.until > now; });
     doc.lures = doc.lures.filter(function (l) { return l.until > now - 600; });
     doc.flares = (doc.flares || []).filter(function (f) { return f.until > now; });
     for (var k in doc.outposts)
         if (doc.outposts[k].until <= now)
             delete doc.outposts[k];
+    var alive = function (m) { var out = {}; for (var k in m || {})
+        if (m[k].until > now)
+            out[k] = m[k]; return out; };
+    doc.bridges = alive(doc.bridges);
+    doc.harbours = alive(doc.harbours);
+    doc.lanterns = alive(doc.lanterns);
+    doc.fireworks = (doc.fireworks || []).filter(function (f) { return f.until > now; });
+}
+function tacticsWrite(realm, doc, version) {
+    return { collection: TACTICS_COLLECTION, key: tacticsKey(realm), userId: SYSTEM_USER_ID, value: doc, version: version, permissionRead: 2, permissionWrite: 0 };
+}
+// The map document and the castle in one write: both change or neither does.
+function commitTactics(nk, state, doc, version) {
+    pruneTactics(doc, nowSeconds());
     try {
-        nk.storageWrite([{ collection: TACTICS_COLLECTION, key: tacticsKey(realm), userId: SYSTEM_USER_ID, value: doc, version: version, permissionRead: 2, permissionWrite: 0 }]);
+        var acks = nk.storageWrite([tacticsWrite(realmOfState(state), doc, version), kingdomWrite(state)]);
+        for (var i = 0; i < acks.length; i++)
+            if (acks[i].collection === KINGDOM_COLLECTION)
+                state._version = acks[i].version;
+    }
+    catch (e) {
+        throw new Error('The map changed while you were sending this (another request or player got there first). Retry with the same requestId.');
+    }
+}
+function writeTactics(nk, realm, doc, version) {
+    pruneTactics(doc, nowSeconds());
+    try {
+        nk.storageWrite([tacticsWrite(realm, doc, version)]);
     }
     catch (e) {
         throw new Error('The map changed while you were sending this (another request or player got there first). Retry with the same requestId.');
@@ -5729,14 +6259,24 @@ function marchTactics(doc, realm, state, path, now) {
         f *= 1.25;
         notes.push('Monsoon rain: 25% slower');
     }
+    var br = bridgeEffect(doc, state, path, now); // map_water.ts
+    if (br.note) {
+        f *= br.factor;
+        notes.push(br.note);
+    }
+    var sea = seaFactor(doc, realm, state, path, now);
     var hw = highwayFactor(path); // Royal Highways (map_world.ts)
-    if (hw.roadPercent > 0) {
+    if (sea) {
+        f *= sea.factor;
+        sea.notes.forEach(function (n) { return notes.push(n); });
+    }
+    else if (hw.roadPercent > 0) {
         f *= hw.factor;
         notes.push("Royal Highway on ".concat(hw.roadPercent, "% of the route: 30% faster there"));
     }
     if (state.guildId) {
         var passes = passPoints();
-        var _loop_3 = function (i) {
+        var _loop_4 = function (i) {
             var p = passes.filter(function (x) { return Math.abs(x.x - path[i].x) < 0.5 && Math.abs(x.y - path[i].y) < 0.5; })[0];
             var o = p ? doc.outposts[p.id] : null;
             if (o && o.guildId === state.guildId && o.until > now) {
@@ -5746,7 +6286,7 @@ function marchTactics(doc, realm, state, path, now) {
             }
         };
         for (var i = 1; i < path.length - 1; i++) {
-            var state_2 = _loop_3(i);
+            var state_2 = _loop_4(i);
             if (state_2 === "break")
                 break;
         }
@@ -5755,7 +6295,7 @@ function marchTactics(doc, realm, state, path, now) {
 }
 function tacticalTravel(nk, state, path, baseSec, now) {
     var t = marchTactics(readTactics(nk, realmOfState(state)).doc, realmOfState(state), state, path, now);
-    return { travelSec: Math.max(1, Math.ceil(baseSec * t.factor)), notes: t.notes };
+    return { travelSec: Math.max(1, Math.ceil((baseSec * t.factor) / blitzSpeed(state))), notes: t.notes };
 }
 // Others' marches into fog are hidden unless the viewer has Watchtower 4 or shares the Guild.
 function fogHides(doc, realm, viewer, m, now) {
@@ -5790,6 +6330,9 @@ function tacticsOverlay(nk, state, now) {
         }),
         lures: doc.lures.filter(function (l) { return l.until > now && !l.slainBy && (l.ownerId === state.userId || (!!state.guildId && l.guildId === state.guildId)); }).map(function (l) { return ({ id: l.id, x: l.x, y: l.y, level: l.level, hp: l.hp, maxHp: l.maxHp, until: l.until }); }),
         shrines: shrinesView(doc, state, now),
+        water: waterOverlay(doc, state, now), // bridges and harbours
+        lanterns: lanternsOverlay(doc, state, now), // items_final.ts
+        fireworks: fireworksOverlay(doc, state, now),
         tribes: tribesView(state).found.map(function (t) { return ({ id: t.id, name: t.name, kind: t.kind, x: t.x, y: t.y }); }),
         flares: (doc.flares || []).filter(function (f) { return f.until > now && !!state.guildId && f.guildId === state.guildId; }).map(function (f) { return ({ x: f.x, y: f.y, by: f.by, label: f.label, until: f.until }); }),
         boss: doc.boss && !doc.boss.killedAt ? { id: doc.boss.id, level: doc.boss.level, hp: doc.boss.hp, maxHp: doc.boss.maxHp, x: MAP_CENTER, y: MAP_CENTER - 120 } : null
@@ -6000,7 +6543,7 @@ var rpcCaravan = function (ctx, _logger, nk, payload) {
     for (var k in res)
         state.resources[k] -= res[k];
     addItems(state, { item_caravan_permit: -1 });
-    var path = routeBetween(state.coords, to.coords);
+    var path = routeFor(state.coords, to.coords, req.sea);
     var travel = tacticalTravel(nk, state, path, Math.ceil(pathLength(path) / 0.5), now).travelSec;
     var id = "caravan_".concat(now, "_").concat(state.userId.slice(0, 6));
     var doc = { id: id, from: playerName(state), fromId: state.userId, resources: res, departAt: now, arriveAt: now + travel };
@@ -6064,8 +6607,13 @@ var rpcDevTactics = function (ctx, _logger, nk, payload) {
     }
     if (req.route) {
         // The road share of a route between two points (Royal Highways), for tests.
-        var path = routeBetween(req.route.from, req.route.to);
-        return JSON.stringify({ ok: true, path: path, highway: highwayFactor(path) });
+        var path = routeFor(req.route.from, req.route.to, req.route.sea);
+        var tactics = null;
+        if (req.tactics) {
+            tactics = marchTactics(readTactics(nk, realmOfState(state)).doc, realmOfState(state), state, path, now);
+            tactics.sec = Math.ceil((pathLength(path) / (Number(req.speed) || 1)) * tactics.factor);
+        }
+        return JSON.stringify({ ok: true, path: path, highway: highwayFactor(path), tactics: tactics });
     }
     if (req.borrowHero) {
         // A borrowed hero for one hour (package 41 lending), for client tests of the Mentor Summon Token.
@@ -6226,7 +6774,7 @@ var rpcSupplyDrop = function (ctx, _logger, nk, payload) {
 //     shrine's spirits at first, then the holder's winning strike) and holds it for 8 hours.
 //   Neutral Tribes: six villages per Kingdom, hidden until a player's scouts find them. Each village
 //     gives its finder once: Tech (research notes, 4 Speedups), Troops (300 Infantry) or Lore (Gold).
-// Not built here: repairable bridges and aquatic routes (the server map has no rivers yet).
+// Repairable bridges, harbours and sea routes are in map_water.ts.
 var HIGHWAY_SPEED = 1.3;
 var SHRINE_SEC = 8 * 3600;
 var SHRINE_SPIRITS = 20000;
@@ -6272,7 +6820,10 @@ function liveShrines(doc, now) {
 // Copied onto the castle when it loads (with the expansion switches), like the King's decree.
 function syncShrines(nk, state) {
     var now = nowSeconds();
-    var held = liveShrines(readTactics(nk, realmOfState(state)).doc, now);
+    var doc = readTactics(nk, realmOfState(state)).doc;
+    var lantern = state.guildId ? (doc.lanterns || {})[state.guildId] : null;
+    state.lanternUntil = lantern && lantern.until > now ? lantern.until : 0; // items_final.ts
+    var held = liveShrines(doc, now);
     var mine = {};
     for (var k in held)
         if (state.guildId && held[k].guildId === state.guildId)
@@ -6406,6 +6957,690 @@ var rpcTribeScout = function (ctx, _logger, nk, payload) {
     saveKingdom(nk, state.userId, state);
     return respond(state, { result: result, tribes: tribesView(state), scoutsLeft: TRIBE_SCOUTS_PER_DAY - used - 1 });
 };
+// Package 42, third set (design §16.6, §17): repairable bridges, coastal harbours and sea routes.
+//   Bridges: one before each Imperial gate. Every route through that gate crosses it. A Guild member
+//     can break a bridge (a strike stronger than its guard): routes over it are 40% slower for 6 hours
+//     or until someone repairs it. Repairing (Timber and Stone) gives the repairer's Guild a 15%
+//     shortcut there for 12 hours. One sabotage per player every 4 hours.
+//   Harbours: four on the coast. A march sent "by sea" rides to the nearest useful harbour, sails
+//     round the coast at 3x speed and lands at another. The Guild holding either harbour sails 20%
+//     faster; a harbour is taken by a strike (like a shrine) and held for 8 hours.
+//   Monsoon winds at either harbour make the sailing part 25% faster (design: monsoon buffs Naval).
+// Travel time is fixed when a march leaves, so later changes never move marches already out.
+var BRIDGE_BROKEN_SEC = 6 * 3600;
+var BRIDGE_SHORTCUT_SEC = 12 * 3600;
+var BRIDGE_SABOTAGE_WAIT_SEC = 4 * 3600;
+var BRIDGE_GUARD = 10000;
+var BRIDGE_REPAIR = { timber: 5000, stone: 3000 };
+var BRIDGE_RADIUS = 105;
+var HARBOUR_SEC = 8 * 3600;
+var HARBOUR_GUARD = 15000;
+var HARBOUR_RADIUS = 285;
+var SEA_LANE_RADIUS = 296;
+var SEA_SPEED = 3;
+var WATER_SIDES = ['East', 'North', 'West', 'South'];
+function sidePoint(i, radius) {
+    var a = (90 * i * Math.PI) / 180;
+    return { x: round1(MAP_CENTER + radius * Math.cos(a)), y: round1(MAP_CENTER + radius * Math.sin(a)) };
+}
+function bridgeList() {
+    return WATER_SIDES.map(function (s, i) { var p = sidePoint(i, BRIDGE_RADIUS); return { id: 'bridge_' + i, name: "".concat(s, " Bridge"), gate: 'pass_inner_' + i, x: p.x, y: p.y }; });
+}
+function harbourList() {
+    return WATER_SIDES.map(function (s, i) { var p = sidePoint(i, HARBOUR_RADIUS); return { id: 'harbour_' + i, name: "".concat(s, " Harbour"), x: p.x, y: p.y }; });
+}
+function liveBridge(doc, id, now) {
+    var b = (doc.bridges || {})[id];
+    return b && b.until > now ? b : null;
+}
+function liveHarbour(doc, id, now) {
+    var h = (doc.harbours || {})[id];
+    return h && h.until > now ? h : null;
+}
+// The bridge a route crosses (a route passes at most one Imperial gate) and what it does to the trip.
+function bridgeEffect(doc, state, path, now) {
+    var gates = passPoints().filter(function (p) { return p.wall === 90; });
+    var _loop_5 = function (i) {
+        var gate = gates.filter(function (g) { return Math.abs(g.x - path[i].x) < 0.5 && Math.abs(g.y - path[i].y) < 0.5; })[0];
+        if (!gate)
+            return "continue";
+        var def = bridgeList().filter(function (b) { return b.gate === gate.id; })[0];
+        var b = liveBridge(doc, def.id, now);
+        if (b && b.status === 'broken')
+            return { value: { factor: 1.4, note: "".concat(def.name, " is broken: 40% slower") } };
+        if (b && state.guildId && b.guildId === state.guildId)
+            return { value: { factor: 0.85, note: "".concat(def.name, " shortcut: 15% faster") } };
+        return { value: { factor: 1, note: '' } };
+    };
+    for (var i = 1; i < path.length - 1; i++) {
+        var state_3 = _loop_5(i);
+        if (typeof state_3 === "object")
+            return state_3.value;
+    }
+    return { factor: 1, note: '' };
+}
+// ---------------------------------------------------------------- sea routes
+function atSea(p) {
+    return distance(p, { x: MAP_CENTER, y: MAP_CENTER }) >= HARBOUR_RADIUS - 1;
+}
+function atHarbour(p) {
+    var list = harbourList();
+    for (var i = 0; i < list.length; i++)
+        if (Math.abs(list[i].x - p.x) < 0.5 && Math.abs(list[i].y - p.y) < 0.5)
+            return i;
+    return -1;
+}
+// Points of the sea lane from harbour a to harbour b, the short way round (45 degree steps).
+function seaLane(a, b) {
+    var steps = ((b - a + 4) % 4) * 2;
+    var dir = steps <= 4 ? 1 : -1;
+    var n = steps <= 4 ? steps : 8 - steps;
+    var out = [sidePoint(a, HARBOUR_RADIUS)];
+    for (var i = 0; i <= n; i++)
+        out.push(sidePoint(a + (dir * i) / 2, SEA_LANE_RADIUS));
+    out.push(sidePoint(b, HARBOUR_RADIUS));
+    return out;
+}
+// The harbour-to-harbour part of a path: [first index, last index], or null for a land route.
+// Marches only use two harbours as waypoints when they sail, and never start or end on one.
+function seaSpan(path) {
+    var first = -1, last = -1;
+    for (var i = 1; i < path.length - 1; i++)
+        if (atHarbour(path[i]) >= 0) {
+            if (first < 0)
+                first = i;
+            last = i;
+        }
+    if (first < 0 || last === first)
+        return null;
+    for (var i = first; i <= last; i++)
+        if (!atSea(path[i]))
+            return null;
+    return { from: first, to: last, a: atHarbour(path[first]), b: atHarbour(path[last]) };
+}
+function seaSpeedOf(doc, realm, state, a, b, now) {
+    var list = harbourList();
+    var speed = SEA_SPEED;
+    var notes = [];
+    var held = [a, b].map(function (i) { return ({ i: i, h: liveHarbour(doc, list[i].id, now) }); }).filter(function (x) { return x.h && state.guildId && x.h.guildId === state.guildId; })[0];
+    if (held) {
+        speed *= 1.2;
+        notes.push("Your Guild holds the ".concat(list[held.i].name, ": 20% faster at sea"));
+    }
+    if (weatherAt(doc, realm, list[a], now) === 'monsoon' || weatherAt(doc, realm, list[b], now) === 'monsoon') {
+        speed *= 1.25;
+        notes.push('Monsoon winds: 25% faster at sea');
+    }
+    return { speed: speed, notes: notes };
+}
+// Factor for the sea and highway parts of a route that sails.
+function seaFactor(doc, realm, state, path, now) {
+    var span = seaSpan(path);
+    if (!span)
+        return null;
+    var s = seaSpeedOf(doc, realm, state, span.a, span.b, now);
+    var total = 0, cost = 0;
+    for (var i = 1; i < path.length; i++) {
+        var d = distance(path[i - 1], path[i]);
+        total += d;
+        if (i - 1 >= span.from && i <= span.to)
+            cost += d / s.speed;
+        else
+            cost += onHighwayPoint(path[i - 1]) && onHighwayPoint(path[i]) ? d / HIGHWAY_SPEED : d;
+    }
+    var list = harbourList();
+    return { factor: total > 0 ? cost / total : 1, notes: ["By sea: ".concat(list[span.a].name, " to ").concat(list[span.b].name)].concat(s.notes) };
+}
+// The fastest route that sails between two harbours.
+function seaRouteBetween(from, to) {
+    var best = [];
+    var bestCost = Infinity;
+    for (var a = 0; a < 4; a++)
+        for (var b = 0; b < 4; b++) {
+            if (a === b)
+                continue;
+            var inLeg = routeBetween(from, sidePoint(a, HARBOUR_RADIUS));
+            var lane = seaLane(a, b);
+            var outLeg = routeBetween(sidePoint(b, HARBOUR_RADIUS), to);
+            var cost = pathLength(inLeg) + pathLength(lane) / SEA_SPEED + pathLength(outLeg);
+            if (cost < bestCost) {
+                bestCost = cost;
+                best = inLeg.concat(lane.slice(1)).concat(outLeg.slice(1));
+            }
+        }
+    return best;
+}
+// The route a march takes: by land, or by sea when the player asks for it.
+function routeFor(from, to, bySea) {
+    return bySea ? seaRouteBetween(from, to) : routeBetween(from, to);
+}
+// Both choices for the same march, for the preview and the Harbours page.
+function routeChoices(nk, state, to, speed, now) {
+    var doc = readTactics(nk, realmOfState(state)).doc;
+    var one = function (path) { var t = marchTactics(doc, realmOfState(state), state, path, now); return { sec: Math.max(1, Math.ceil(Math.max(1, Math.ceil(pathLength(path) / speed)) * t.factor)), notes: t.notes }; };
+    var land = one(routeBetween(state.coords, to));
+    var sea = one(seaRouteBetween(state.coords, to));
+    return { landSec: land.sec, seaSec: sea.sec, notes: sea.notes };
+}
+// ---------------------------------------------------------------- views and actions
+function waterOverlay(doc, state, now) {
+    return {
+        bridges: bridgeList().map(function (d) {
+            var b = liveBridge(doc, d.id, now);
+            return { id: d.id, name: d.name, x: d.x, y: d.y, status: b ? b.status : 'open', tag: b ? b.tag : '', mine: !!(b && state.guildId && b.guildId === state.guildId), until: b ? b.until : 0 };
+        }),
+        harbours: harbourList().map(function (d) {
+            var h = liveHarbour(doc, d.id, now);
+            return { id: d.id, name: d.name, x: d.x, y: d.y, tag: h ? h.tag : '', mine: !!(h && state.guildId && h.guildId === state.guildId), until: h ? h.until : 0, guard: h ? h.guard : HARBOUR_GUARD };
+        })
+    };
+}
+function waterView(doc, state, now) {
+    var v = waterOverlay(doc, state, now);
+    v.repairCost = BRIDGE_REPAIR;
+    v.bridgeGuard = BRIDGE_GUARD;
+    v.sabotageReadyAt = Number(state.sabotageReadyAt || 0);
+    return v;
+}
+var rpcWaterView = function (ctx, _logger, nk, _payload) {
+    var state = requireKingdom(ctx, nk);
+    return respond(state, { water: waterView(readTactics(nk, realmOfState(state)).doc, state, nowSeconds()) });
+};
+// { bridgeId, action: 'sabotage' | 'repair', troops?, requestId }
+var rpcBridge = function (ctx, _logger, nk, payload) {
+    var _a, _b;
+    var state = requireKingdom(ctx, nk);
+    requireMapUnlocked(state);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var now = nowSeconds();
+    var realm = realmOfState(state);
+    var d = bridgeList().filter(function (b) { return b.id === String(req.bridgeId || ''); })[0];
+    if (!d)
+        throw new Error('Choose one of the bridges.');
+    var g = state.guildId ? loadGuild(nk, state.guildId) : null;
+    if (!g)
+        throw new Error('Join a Guild to fight over the bridges.');
+    var t = readTactics(nk, realm);
+    var cur = liveBridge(t.doc, d.id, now);
+    var result;
+    if (req.action === 'sabotage') {
+        if (cur && cur.status === 'broken')
+            throw new Error("The ".concat(d.name, " is already broken."));
+        if (cur && cur.guildId === g.id)
+            throw new Error('Your own Guild repaired this bridge.');
+        var ready = Number(state.sabotageReadyAt || 0);
+        if (ready > now)
+            throw new Error("Your saboteurs are ready again in ".concat(formatDuration(ready - now), "."));
+        var s = strikeWith(state, parseMix(req.troops), now, d.name);
+        state.sabotageReadyAt = now + BRIDGE_SABOTAGE_WAIT_SEC;
+        var broken = s.power > BRIDGE_GUARD;
+        result = { action: 'sabotage', done: broken, power: s.power, guard: BRIDGE_GUARD, wounded: totalTroops(s.wounded) };
+        if (broken) {
+            t.doc.bridges = shallowWith(t.doc.bridges || {}, (_a = {}, _a[d.id] = { status: 'broken', guildId: g.id, tag: g.tag, by: playerName(state), until: now + BRIDGE_BROKEN_SEC }, _a));
+            chronicleAdd(nk, realm, { key: "".concat(d.id, "_").concat(now), kind: 'kingdom', text: "[".concat(g.tag, "] broke the ").concat(d.name, ".") }, now);
+        }
+    }
+    else if (req.action === 'repair') {
+        if (!cur || cur.status !== 'broken')
+            throw new Error("The ".concat(d.name, " needs no repair."));
+        if (state.resources.timber < BRIDGE_REPAIR.timber || state.resources.stone < BRIDGE_REPAIR.stone)
+            throw new Error("Repairs cost ".concat(BRIDGE_REPAIR.timber.toLocaleString(), " Timber and ").concat(BRIDGE_REPAIR.stone.toLocaleString(), " Stone."));
+        state.resources.timber -= BRIDGE_REPAIR.timber;
+        state.resources.stone -= BRIDGE_REPAIR.stone;
+        t.doc.bridges = shallowWith(t.doc.bridges || {}, (_b = {}, _b[d.id] = { status: 'shortcut', guildId: g.id, tag: g.tag, by: playerName(state), until: now + BRIDGE_SHORTCUT_SEC }, _b));
+        result = { action: 'repair', done: true };
+    }
+    else
+        throw new Error('Choose sabotage or repair.');
+    logRequest(state, req.requestId, 'bridge', { result: result });
+    commitTactics(nk, state, t.doc, t.version);
+    return respond(state, { result: result, water: waterView(t.doc, state, now) });
+};
+// { harbourId, troops, requestId }
+var rpcHarbour = function (ctx, _logger, nk, payload) {
+    var _a;
+    var state = requireKingdom(ctx, nk);
+    requireMapUnlocked(state);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var now = nowSeconds();
+    var realm = realmOfState(state);
+    var d = harbourList().filter(function (h) { return h.id === String(req.harbourId || ''); })[0];
+    if (!d)
+        throw new Error('Choose one of the harbours.');
+    var g = state.guildId ? loadGuild(nk, state.guildId) : null;
+    if (!g)
+        throw new Error('Join a Guild to take a harbour.');
+    var t = readTactics(nk, realm);
+    var held = liveHarbour(t.doc, d.id, now);
+    if (held && held.guildId === g.id)
+        throw new Error("Your Guild already holds the ".concat(d.name, "."));
+    var guard = held ? held.guard : HARBOUR_GUARD;
+    var s = strikeWith(state, parseMix(req.troops), now, d.name);
+    var taken = s.power > guard;
+    if (taken) {
+        t.doc.harbours = shallowWith(t.doc.harbours || {}, (_a = {}, _a[d.id] = { guildId: g.id, tag: g.tag, guard: s.power, until: now + HARBOUR_SEC, by: playerName(state) }, _a));
+        chronicleAdd(nk, realm, { key: "".concat(d.id, "_").concat(now), kind: 'kingdom', text: "[".concat(g.tag, "] took the ").concat(d.name).concat(held ? " from [".concat(held.tag, "]") : '', ".") }, now);
+    }
+    var result = { taken: taken, power: s.power, guard: guard, until: taken ? now + HARBOUR_SEC : 0, wounded: totalTroops(s.wounded) };
+    logRequest(state, req.requestId, 'harbour', { result: result });
+    commitTactics(nk, state, t.doc, t.version);
+    return respond(state, { result: result, water: waterView(t.doc, state, now) });
+};
+// Package 45, last item set: the eight items that waited for another system, and those systems.
+//   #14 Bounty Warrant: Gold on a lord who beat your castle in the last 48 hours. The Gold leaves
+//       your castle at once; the first lord to beat the target within 24 hours gets 90% of it, or it
+//       comes back. Anti-harassment rules: only against a recent raider, no own words, one bounty
+//       per target, 48 hours of rest for the target after it ends, never through a protection.
+//   #16 Festival Lantern: lights the Guild Hive (the land around your castle) for 2 hours: Guildmates
+//       gather and heal 10% faster and each takes one gift chest.
+//   #23 Pardon Decree: lifts a Royal Mark. The King can mark a lord for 24 hours (Outlaw: gathering
+//       10% slower; Idle Captain: training 10% slower), two at a time, once a week per lord.
+//   #30 Triumph Fireworks: a 30-minute show over your castle with 10 gifts for other lords.
+//   #33 Chameleon Banner: other lords see another Nation's flag on your castle for 4 hours.
+//   #34 Siege Engineer's Kit: castle attacks damage the Wall, which repairs itself 10% an hour; the
+//       kit gives 50% back at once (12-hour cooldown).
+//   #35 Dynasty Tailor Token: unlocks one hero outfit of your choice. No combat effect.
+//   #38 Forge Pattern Voucher: unlocks one locked Forge pattern (materials still needed).
+var BOUNTY_SEC = 24 * 3600;
+var BOUNTY_RAID_WINDOW = 48 * 3600;
+var BOUNTY_REST_SEC = 48 * 3600;
+var BOUNTY_MIN = 2000;
+var BOUNTY_MAX = 50000;
+var LANTERN_SEC = 2 * 3600;
+var LANTERN_PERCENT = 10;
+var LANTERN_GIFT = { food: 3000, speedups: 2 };
+var FIREWORK_SEC = 1800;
+var FIREWORK_GIFTS = 10;
+var FIREWORK_DAILY = 5;
+var FIREWORK_MIN_CASTLE = 5;
+var WALL_REPAIR_PER_HOUR = 10;
+var SIEGE_KIT_WAIT_SEC = 12 * 3600;
+var ROYAL_MARK_SEC = 24 * 3600;
+var ROYAL_MARK_REST_SEC = 7 * 86400;
+var ROYAL_MARKS_MAX = 2;
+var ROYAL_MARK_MIN_CASTLE = 8;
+var VOUCHER_HUNTS = 5;
+var ROYAL_MARKS = {
+    outlaw: { name: 'Outlaw', effect: 'Gathering 10% slower' },
+    idle_captain: { name: 'Idle Captain', effect: 'Training 10% slower' }
+};
+function finalItemUnusable(state, id) {
+    var now = nowSeconds();
+    switch (id) {
+        case 'item_bounty_warrant':
+            if (bountyPlacedOf(state))
+                return 'Your last bounty is still open.';
+            return recentRaiders(state, now).length ? null : 'A bounty needs a lord who beat your castle in the last 48 hours.';
+        case 'item_festival_lantern':
+            return state.guildId ? null : 'Join a Guild to light its Hive.';
+        case 'item_pardon_decree':
+            return royalMarkOf(state, now) ? null : 'You carry no Royal Mark.';
+        case 'item_triumph_fireworks': {
+            var wait = Number(state.fireworksAt || 0) + 86400 - now;
+            return wait > 0 ? "One show a day: the next in ".concat(formatDuration(wait), ".") : null;
+        }
+        case 'item_siege_engineers_kit': {
+            var ready = Number(state.siegeKitReadyAt || 0);
+            if (ready > now)
+                return "The engineers are ready again in ".concat(formatDuration(ready - now), ".");
+            return wallHpPercent(state, now) < 100 ? null : 'Your Wall is whole.';
+        }
+        case 'item_tailor_token':
+            return COSMETICS.some(function (c) { return c.slot === 'hero' && !ownsCosmetic(state, c.id); }) ? null : 'You own every hero outfit.';
+        case 'item_forge_voucher':
+            return FORGE_RECIPES.some(function (r) { return !!r.pattern && !patternOpen(state, r); }) ? null : 'Every Forge pattern is already open.';
+        default:
+            return null;
+    }
+}
+// Returns null when the item is not one of this set.
+function useFinalItem(nk, state, id, req, now) {
+    switch (id) {
+        case 'item_bounty_warrant': return placeBounty(nk, state, String(req.targetUserId || ''), Number(req.gold), now);
+        case 'item_festival_lantern': return lightLantern(nk, state, now);
+        case 'item_pardon_decree': {
+            var m = royalMarkOf(state, now);
+            delete state.royalMark;
+            var c = readCourt(nk, realmOfState(state));
+            c.court.marks = (c.court.marks || []).filter(function (x) { return x.userId !== state.userId; });
+            return { effect: "Pardoned: the mark of the ".concat(ROYAL_MARKS[m.mark].name, " is lifted."), writes: [{ collection: EVENTS_COLLECTION, key: realmKey(realmOfState(state), ROYAL_KEY), userId: SYSTEM_USER_ID, value: c.court, version: c.version, permissionRead: 0, permissionWrite: 0 }] };
+        }
+        case 'item_triumph_fireworks': return launchFireworks(nk, state, now);
+        case 'item_chameleon_banner': {
+            var nation = String(req.nation || '');
+            if (nationsOn(state.expansionFlags).indexOf(nation) < 0)
+                throw new Error('Choose the flag to fly.');
+            if (nation === state.nation)
+                throw new Error('That is already your flag.');
+            var until = now + 4 * 3600;
+            state.disguise = { nation: nation, until: until };
+            setItemEffect(state, 'chameleon_banner', until, now);
+            return { effect: "Other lords see the flag of ".concat(nationName(nation), " on your castle for 4 hours."), writes: castleTileWrites(nk, state.userId, { disguise: { nation: nation, until: until, guildId: state.guildId || '' } }) };
+        }
+        case 'item_siege_engineers_kit': {
+            var before = wallHpPercent(state, now);
+            state.wallDamage = { percent: Math.max(0, 100 - before - 50), at: now };
+            state.siegeKitReadyAt = now + SIEGE_KIT_WAIT_SEC;
+            return { effect: "Wall repaired from ".concat(before, "% to ").concat(wallHpPercent(state, now), "%."), writes: [] };
+        }
+        case 'item_tailor_token': {
+            var c = cosmeticById(String(req.cosmeticId || ''));
+            if (!c || c.slot !== 'hero')
+                throw new Error('Choose a hero outfit.');
+            if (ownsCosmetic(state, c.id))
+                throw new Error('You already own that outfit.');
+            state.cosmetics = (state.cosmetics || []).concat([c.id]);
+            return { effect: "".concat(c.name, " is yours. Wear it from the Shop."), writes: [] };
+        }
+        case 'item_forge_voucher': {
+            var r = FORGE_RECIPES.filter(function (x) { return x.id === String(req.recipeId || '') && !!x.pattern; })[0];
+            if (!r)
+                throw new Error('Choose a Forge pattern.');
+            if (patternOpen(state, r))
+                throw new Error('That pattern is already open.');
+            state.forgePatterns = (state.forgePatterns || []).concat([r.id]);
+            return { effect: "The ".concat(r.name, " pattern is open in your Forge."), writes: [] };
+        }
+        default:
+            return null;
+    }
+}
+// What the Bag needs to offer a choice for an item of this set.
+function finalItemChoices(state, now) {
+    return {
+        raiders: bountyPlacedOf(state) ? [] : recentRaiders(state, now),
+        bountyMin: BOUNTY_MIN, bountyMax: BOUNTY_MAX,
+        outfits: COSMETICS.filter(function (c) { return c.slot === 'hero' && !ownsCosmetic(state, c.id); }).map(function (c) { return ({ id: c.id, name: c.name }); }),
+        patterns: FORGE_RECIPES.filter(function (r) { return !!r.pattern && !patternOpen(state, r); }).map(function (r) { return ({ id: r.id, name: r.name }); })
+    };
+}
+// A write that adds fields to a castle's public map entry (none when the castle has no entry).
+function castleTileWrites(nk, userId, add) {
+    var o = nk.storageRead([{ collection: CASTLE_COLLECTION, key: userId, userId: SYSTEM_USER_ID }]);
+    if (!o.length)
+        return [];
+    return [{ collection: CASTLE_COLLECTION, key: userId, userId: SYSTEM_USER_ID, value: shallowWith(o[0].value, add), version: o[0].version, permissionRead: 2, permissionWrite: 0 }];
+}
+// ---------------------------------------------------------------- Bounty Warrant
+function recentRaiders(state, now) {
+    return (state.raidedBy || []).filter(function (r) { return r.at > now - BOUNTY_RAID_WINDOW; }).map(function (r) { return ({ userId: r.userId, name: r.name, at: r.at }); });
+}
+function bountyPlacedOf(state) {
+    return state.bountyPlaced || null;
+}
+function bountyOn(state, at) {
+    var b = state.bounty;
+    return b && b.until > at ? b : null;
+}
+function placeBounty(nk, state, targetId, goldRaw, now) {
+    if (!recentRaiders(state, now).some(function (r) { return r.userId === targetId; }))
+        throw new Error('Choose a lord who beat your castle in the last 48 hours.');
+    var gold = Math.floor(goldRaw);
+    if (!isFinite(gold) || gold < BOUNTY_MIN || gold > BOUNTY_MAX)
+        throw new Error("A bounty is ".concat(BOUNTY_MIN.toLocaleString(), " to ").concat(BOUNTY_MAX.toLocaleString(), " Gold."));
+    if (state.resources.gold < gold)
+        throw new Error("You do not have ".concat(gold.toLocaleString(), " Gold."));
+    var t = loadKingdom(nk, targetId);
+    if (!t || !t.nation || realmOfState(t) !== realmOfState(state))
+        throw new Error('That castle is not in this Kingdom.');
+    if (state.guildId && t.guildId === state.guildId)
+        throw new Error('You cannot put a bounty on a Guildmate.');
+    if (bountyOn(t, now))
+        throw new Error('There is already a bounty on that lord.');
+    var rest = Number(t.bountyRestUntil || 0);
+    if (rest > now)
+        throw new Error("That lord cannot be named again for ".concat(formatDuration(rest - now), "."));
+    var prot = castleProtection(t, now);
+    if (prot)
+        throw new Error("That castle is under ".concat(prot, "."));
+    var b = { id: nk.uuidv4(), gold: gold, byId: state.userId, until: now + BOUNTY_SEC };
+    state.resources.gold -= gold;
+    state.bountyPlaced = { id: b.id, targetId: t.userId, targetName: playerName(t), gold: gold, until: b.until };
+    t.bounty = b;
+    t.bountyRestUntil = b.until + BOUNTY_REST_SEC;
+    addMail(t, { category: 'system', title: 'A bounty on your castle', body: "A lord you raided offers ".concat(gold.toLocaleString(), " Gold to whoever beats your castle in the next 24 hours. A Peace Shield still protects you.") }, now);
+    var writes = castleTileWrites(nk, t.userId, { bounty: { gold: gold, until: b.until } });
+    writes.push(kingdomWrite(t));
+    return { effect: "Bounty of ".concat(gold.toLocaleString(), " Gold on ").concat(playerName(t), " for 24 hours."), writes: writes };
+}
+// Runs when the castle loads: an unclaimed bounty's Gold comes home.
+function settleBounty(state, now) {
+    var p = bountyPlacedOf(state);
+    if (!p || p.until > now)
+        return;
+    state.resources.gold += p.gold;
+    delete state.bountyPlaced;
+}
+// Called when an attack wins. The issuer's castle still holding the same bounty proves it was not
+// paid back or claimed before. Returns a report line, or ''.
+function bountyAfterVictory(nk, c, sender, defender, at) {
+    var raids = (defender.raidedBy || []).filter(function (r) { return r.userId !== sender.userId && r.at > at - BOUNTY_RAID_WINDOW; });
+    defender.raidedBy = raids.concat([{ userId: sender.userId, name: playerName(sender), at: at }]).slice(-5);
+    var b = bountyOn(defender, at);
+    if (!b || b.byId === sender.userId)
+        return '';
+    var issuer = cached(nk, c, b.byId);
+    var p = issuer ? bountyPlacedOf(issuer) : null;
+    delete defender.bounty;
+    if (!issuer || !p || p.id !== b.id)
+        return '';
+    var paid = Math.floor(b.gold * 0.9);
+    sender.resources.gold += paid;
+    delete issuer.bountyPlaced;
+    addMail(issuer, { category: 'system', title: 'Your bounty was claimed', body: "".concat(playerName(sender), " beat ").concat(playerName(defender), " and took the bounty of ").concat(b.gold.toLocaleString(), " Gold (10% went to the Crown).") }, at);
+    try {
+        nk.storageWrite(castleTileWrites(nk, defender.userId, { bounty: null }));
+    }
+    catch (e) { /* the map label only; it ends by itself */ }
+    return "Bounty claimed: ".concat(paid.toLocaleString(), " Gold.");
+}
+var rpcBounties = function (ctx, _logger, nk, _payload) {
+    var state = requireKingdom(ctx, nk);
+    var now = nowSeconds();
+    var rows = nk.sqlQuery("SELECT value::text AS value FROM storage WHERE collection = $1 AND user_id = $2 AND COALESCE((value->>'realm')::int, 1) = $3 AND (value->'bounty'->>'until')::bigint > $4 LIMIT 50", [CASTLE_COLLECTION, SYSTEM_USER_ID, realmOfState(state), now]);
+    var list = rows.map(function (r) { return sqlJson(r.value); }).map(function (t) { return ({ userId: t.ownerUserId, name: t.label, x: t.x, y: t.y, gold: t.bounty.gold, until: t.bounty.until, mine: t.ownerUserId === state.userId }); });
+    return respond(state, { bounties: list, placed: bountyPlacedOf(state), raiders: recentRaiders(state, now) });
+};
+// ---------------------------------------------------------------- Festival Lantern
+function lanternActive(state) {
+    return Number(state.lanternUntil || 0) > nowSeconds();
+}
+function lightLantern(nk, state, now) {
+    var _a;
+    var g = state.guildId ? loadGuild(nk, state.guildId) : null;
+    if (!g || !memberOf(g, state.userId))
+        throw new Error('Join a Guild to light its Hive.');
+    var realm = realmOfState(state);
+    var t = readTactics(nk, realm);
+    var cur = (t.doc.lanterns || {})[g.id];
+    if (cur && cur.until > now)
+        throw new Error("".concat(cur.by, "'s lantern still burns for ").concat(formatDuration(cur.until - now), "."));
+    t.doc.lanterns = shallowWith(t.doc.lanterns || {}, (_a = {}, _a[g.id] = { until: now + LANTERN_SEC, by: playerName(state), x: state.coords.x, y: state.coords.y, claims: {} }, _a));
+    state.lanternUntil = now + LANTERN_SEC;
+    pruneTactics(t.doc, now);
+    return { effect: 'The Guild Hive is lit for 2 hours: Guildmates gather and heal 10% faster, and each can take one gift chest.', writes: [tacticsWrite(realm, t.doc, t.version)] };
+}
+function lanternsOverlay(doc, state, now) {
+    var l = doc.lanterns || {};
+    return Object.keys(l).filter(function (k) { return l[k].until > now; }).map(function (k) { return ({ x: l[k].x, y: l[k].y, by: l[k].by, until: l[k].until, mine: k === state.guildId, claimed: k === state.guildId && !!l[k].claims[state.userId] }); });
+}
+var rpcLanternGift = function (ctx, _logger, nk, _payload) {
+    var _a, _b;
+    var state = requireKingdom(ctx, nk);
+    var now = nowSeconds();
+    var g = state.guildId ? loadGuild(nk, state.guildId) : null;
+    if (!g || !memberOf(g, state.userId))
+        throw new Error('Join a Guild first.');
+    var t = readTactics(nk, realmOfState(state));
+    var l = (t.doc.lanterns || {})[g.id];
+    if (!l || l.until <= now)
+        throw new Error('No Festival Lantern is burning for your Guild.');
+    // The castle keeps the mark too, so leaving and joining again in one show gives nothing more.
+    if (l.claims[state.userId] || Number(state.lanternGiftUntil || 0) > now)
+        throw new Error('You already took your gift chest.');
+    t.doc.lanterns = shallowWith(t.doc.lanterns || {}, (_a = {}, _a[g.id] = shallowWith(l, { claims: shallowWith(l.claims, (_b = {}, _b[state.userId] = now, _b)) }), _a));
+    state.lanternGiftUntil = l.until;
+    state.resources.food += LANTERN_GIFT.food;
+    addItems(state, { item_speedup_15m: LANTERN_GIFT.speedups });
+    commitTactics(nk, state, t.doc, t.version);
+    return respond(state, { gift: "".concat(LANTERN_GIFT.food.toLocaleString(), " Food and ").concat(LANTERN_GIFT.speedups, " Speedups (15m)") });
+};
+// ---------------------------------------------------------------- Triumph Fireworks
+function launchFireworks(nk, state, now) {
+    var realm = realmOfState(state);
+    var t = readTactics(nk, realm);
+    var show = { id: "fw_".concat(state.userId.slice(0, 8), "_").concat(now), ownerId: state.userId, by: playerName(state), x: state.coords.x, y: state.coords.y, until: now + FIREWORK_SEC, claims: {} };
+    t.doc.fireworks = (t.doc.fireworks || []).concat([show]);
+    state.fireworksAt = now;
+    pruneTactics(t.doc, now);
+    return { effect: "Fireworks over your castle for 30 minutes, with ".concat(FIREWORK_GIFTS, " gifts for other lords."), writes: [tacticsWrite(realm, t.doc, t.version)] };
+}
+function fireworksOverlay(doc, state, now) {
+    return (doc.fireworks || []).filter(function (f) { return f.until > now; }).map(function (f) { return ({ id: f.id, x: f.x, y: f.y, by: f.by, until: f.until, left: FIREWORK_GIFTS - Object.keys(f.claims).length, mine: f.ownerId === state.userId, claimed: !!f.claims[state.userId] }); });
+}
+var rpcFireworksGift = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    var t = readTactics(nk, realmOfState(state));
+    var f = (t.doc.fireworks || []).filter(function (x) { return x.id === String(req.id || '') && x.until > now; })[0];
+    if (!f)
+        throw new Error('That show is over.');
+    if (f.ownerId === state.userId)
+        throw new Error('These gifts are for other lords.');
+    if (state.buildings.castle.level < FIREWORK_MIN_CASTLE)
+        throw new Error("Firework gifts need Castle Lv.".concat(FIREWORK_MIN_CASTLE, "."));
+    if (f.claims[state.userId])
+        throw new Error('You already caught a gift from this show.');
+    if (Object.keys(f.claims).length >= FIREWORK_GIFTS)
+        throw new Error('Every gift of this show was caught.');
+    var day = dailyDayOf(now);
+    var used = state.fireworkDay === day ? Number(state.fireworkGifts || 0) : 0;
+    if (used >= FIREWORK_DAILY)
+        throw new Error("You can catch ".concat(FIREWORK_DAILY, " firework gifts a day."));
+    state.fireworkDay = day;
+    state.fireworkGifts = used + 1;
+    var gems = Object.keys(f.claims).length % 2 === 0;
+    if (gems) {
+        state.resources.gems += 5;
+        econLog(state, 'gems', 5, 'fireworks', now);
+    }
+    else
+        addItems(state, { item_speedup_15m: 1 });
+    t.doc.fireworks = (t.doc.fireworks || []).map(function (x) {
+        var _a;
+        return (x.id === f.id ? shallowWith(x, { claims: shallowWith(x.claims, (_a = {}, _a[state.userId] = now, _a)) }) : x);
+    });
+    commitTactics(nk, state, t.doc, t.version);
+    return respond(state, { gift: gems ? '5 Gems' : '1 Speedup (15m)', leftToday: FIREWORK_DAILY - used - 1 });
+};
+// ---------------------------------------------------------------- Chameleon Banner
+// The flag a viewer sees: the owner and their Guild always see the real one.
+function shownNation(nation, disguise, ownerId, viewer, now) {
+    if (!disguise || disguise.until <= now || ownerId === viewer.userId)
+        return nation || '';
+    if (viewer.guildId && disguise.guildId === viewer.guildId)
+        return nation || '';
+    return disguise.nation;
+}
+// ---------------------------------------------------------------- Wall condition
+function wallHpPercent(state, at) {
+    var d = state.wallDamage;
+    if (!d)
+        return 100;
+    return Math.min(100, Math.round(100 - Math.max(0, d.percent - ((at - d.at) / 3600) * WALL_REPAIR_PER_HOUR)));
+}
+function damageWall(state, percent, at) {
+    state.wallDamage = { percent: Math.min(100, 100 - wallHpPercent(state, at) + percent), at: at };
+}
+// ---------------------------------------------------------------- Royal Marks
+function royalMarkOf(state, now) {
+    var m = state.royalMark;
+    return m && m.until > now && ROYAL_MARKS[m.mark] ? m : null;
+}
+function hasRoyalMark(state, mark) {
+    var m = royalMarkOf(state, nowSeconds());
+    return !!m && m.mark === mark;
+}
+function royalMarksView(court, now) {
+    return (court.marks || []).filter(function (m) { return m.until > now; }).map(function (m) { return ({ userId: m.userId, name: m.name, mark: m.mark, markName: ROYAL_MARKS[m.mark].name, effect: ROYAL_MARKS[m.mark].effect, until: m.until }); });
+}
+// { userId, mark } sets a mark; { userId, lift: true } takes it away. King only.
+var rpcRoyalMark = function (ctx, _logger, nk, payload) {
+    return withCourt(ctx, nk, payload, function (state, court, req, now) {
+        if (royalRole(court, state.userId) !== 'king')
+            throw new Error('Only the King sets or lifts a Royal Mark.');
+        var uid = String(req.userId || '');
+        var live = (court.marks || []).filter(function (m) { return m.until > now; });
+        var t = uid && uid !== state.userId ? loadKingdom(nk, uid) : null;
+        if (!t || realmOfState(t) !== realmOfState(state))
+            throw new Error('Choose another lord of this Kingdom.');
+        if (req.lift) {
+            if (!live.some(function (m) { return m.userId === uid; }))
+                throw new Error('That lord carries no mark.');
+            court.marks = live.filter(function (m) { return m.userId !== uid; });
+            delete t.royalMark;
+            addMail(t, { category: 'system', title: 'Royal Mark lifted', body: 'The King lifted your Royal Mark.' }, now);
+            return { kingdoms: [state, t], result: { lifted: uid } };
+        }
+        var def = ROYAL_MARKS[String(req.mark || '')];
+        if (!def)
+            throw new Error('Choose a Royal Mark.');
+        if (live.length >= ROYAL_MARKS_MAX)
+            throw new Error("The King can mark ".concat(ROYAL_MARKS_MAX, " lords at a time."));
+        if (t.buildings.castle.level < ROYAL_MARK_MIN_CASTLE)
+            throw new Error("Lords below Castle Lv.".concat(ROYAL_MARK_MIN_CASTLE, " cannot be marked."));
+        var last = Number(t.royalMarkAt || 0);
+        if (last && now - last < ROYAL_MARK_REST_SEC)
+            throw new Error('A lord can be marked once a week.');
+        var until = now + ROYAL_MARK_SEC;
+        t.royalMark = { mark: String(req.mark), until: until, by: playerName(state), at: now };
+        t.royalMarkAt = now;
+        court.marks = live.concat([{ userId: uid, name: playerName(t), mark: String(req.mark), until: until }]);
+        addMail(t, { category: 'system', title: "Royal Mark: ".concat(def.name), body: "The King marked you for 24 hours. ".concat(def.effect, ". A Pardon Decree lifts it at once.") }, now);
+        return { kingdoms: [state, t], result: { marked: uid } };
+    });
+};
+// Gathering speed from the Festival Lantern and the Outlaw mark (fixed when the march leaves).
+function gatherBoost(state) {
+    return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0)) / 100);
+}
+// ---------------------------------------------------------------- Forge patterns
+function patternOpen(state, r) {
+    return !r.pattern || (state.forgePatterns || []).indexOf(r.id) >= 0;
+}
+// Monster Hunt milestone: the fifth victory brings a Forge Pattern Voucher, once.
+function countHuntVictory(state) {
+    var n = Number(state.huntVictories || 0) + 1;
+    state.huntVictories = n;
+    if (n === VOUCHER_HUNTS)
+        addItems(state, { item_forge_voucher: 1 });
+}
+// Local dev only: end the timers of this file for the caller's castle.
+var rpcDevItemsFinal = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Dev tools are off.');
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    if (req.bountyEnds && state.bountyPlaced)
+        state.bountyPlaced = shallowWith(state.bountyPlaced, { until: now - 1 });
+    if (req.sabotageReady)
+        state.sabotageReadyAt = 0;
+    if (req.siegeKitReady)
+        state.siegeKitReadyAt = 0;
+    if (req.wallDamage !== undefined)
+        state.wallDamage = { percent: Number(req.wallDamage), at: now };
+    settleBounty(state, now);
+    saveKingdom(nk, state.userId, state);
+    return respond(state, { wallHp: wallHpPercent(state, now) });
+};
 // Milestone B — package 10 (Monster Hunt and Forge).
 //
 // Monsters sit on map cells that have no resource tile. A hunt is a march (same slots, routes,
@@ -6458,7 +7693,12 @@ var FORGE_RECIPES = [
     { id: 'architect_signet', name: "Architect's Signet", slot: 'ring', items: { bronze_scrap: 10 }, gold: 400, attackPercent: 0, stat: 'construction', statPercent: 4, forge: 1,
         description: '4% faster construction while your lead hero wears it.' },
     { id: 'scholar_signet', name: "Scholar's Signet", slot: 'ring', items: { bronze_scrap: 10 }, gold: 400, attackPercent: 0, stat: 'research', statPercent: 4, forge: 1,
-        description: '4% faster research while your lead hero wears it.' }
+        description: '4% faster research while your lead hero wears it.' },
+    // Patterns: the same strength as the open gear, for the bracer slot (a choice, not more power).
+    { id: 'mason_bracer', name: "Mason's Bracer", slot: 'bracer', items: { forge_token: 1, bronze_scrap: 8 }, gold: 500, attackPercent: 0, stat: 'construction', statPercent: 3, forge: 1, pattern: true,
+        description: '3% faster construction while your lead hero wears it.' },
+    { id: 'sage_bracer', name: "Sage's Bracer", slot: 'bracer', items: { forge_token: 1, bronze_scrap: 8 }, gold: 500, attackPercent: 0, stat: 'research', statPercent: 3, forge: 1, pattern: true,
+        description: '3% faster research while your lead hero wears it.' }
 ];
 var ITEM_NAMES = {
     forge_token: 'Forge Token',
@@ -6470,7 +7710,7 @@ function itemName(id) {
     if (id === 'guild_merit')
         return 'Guild Merit';
     if (id.indexOf('shard_') === 0) {
-        var h = LAUNCH_HEROES.filter(function (x) { return x.id === id.slice(6); })[0];
+        var h = ALL_HEROES.filter(function (x) { return x.id === id.slice(6); })[0];
         if (h)
             return "".concat(h.name, " Shard");
     }
@@ -6659,6 +7899,7 @@ function applyHuntResult(state, hunt, now) {
         return admitted;
     state.resources.gold += hunt.loot.gold;
     trackQuest(state, 'hunt', 1);
+    countHuntVictory(state); // fifth victory: Forge Pattern Voucher
     var incense = itemEffectActive(state, 'fortune_incense', now) ? 2 : 1; // Fortune Incense (package 45)
     addItems(state, { bronze_scrap: hunt.loot.bronze_scrap * incense, forge_token: hunt.loot.forge_token });
     state.might += 20 * hunt.level;
@@ -6715,7 +7956,7 @@ var rpcHospitalHeal = function (ctx, _logger, nk, payload) {
 // Forge and gear
 // ---------------------------------------------------------------------------
 function heroName(heroId) {
-    var d = LAUNCH_HEROES.filter(function (h) { return h.id === heroId; })[0];
+    var d = ALL_HEROES.filter(function (h) { return h.id === heroId; })[0];
     return d ? d.name : heroId;
 }
 function armoryView(state) {
@@ -6728,7 +7969,7 @@ function armoryView(state) {
     return {
         items: items,
         recipes: FORGE_RECIPES.map(function (r) {
-            var missing = [];
+            var missing = patternOpen(state, r) ? [] : ['a Forge Pattern Voucher'];
             for (var k in r.items)
                 if ((inv[k] || 0) < r.items[k])
                     missing.push("".concat(r.items[k] - (inv[k] || 0), " ").concat(ITEM_NAMES[k] || k));
@@ -6737,7 +7978,7 @@ function armoryView(state) {
             var costs = [];
             for (var k in r.items)
                 costs.push({ id: k, name: ITEM_NAMES[k] || k, count: r.items[k], have: inv[k] || 0 });
-            return { id: r.id, name: r.name, slot: r.slot, gold: r.gold, costs: costs, attackPercent: r.attackPercent, description: r.description, canForge: missing.length === 0, missing: missing };
+            return { id: r.id, name: r.name, slot: r.slot, gold: r.gold, costs: costs, attackPercent: r.attackPercent, description: r.description, canForge: missing.length === 0, missing: missing, locked: !patternOpen(state, r) };
         }),
         gear: (state.gearItems || []).map(function (g) {
             var r = FORGE_RECIPES.filter(function (x) { return x.id === g.recipeId; })[0];
@@ -6767,6 +8008,8 @@ var rpcForgeCraft = function (ctx, _logger, nk, payload) {
     var recipe = FORGE_RECIPES.filter(function (r) { return r.id === req.recipeId; })[0];
     if (!recipe)
         throw new Error('Unknown recipe.');
+    if (!patternOpen(state, recipe))
+        throw new Error("Open the ".concat(recipe.name, " pattern with a Forge Pattern Voucher first."));
     var forgeLevel = state.buildings.forge ? state.buildings.forge.level : 0;
     if ((recipe.forge || 0) > forgeLevel)
         throw new Error("".concat(recipe.name, " needs the Forge at Lv.").concat(recipe.forge, "."));
@@ -6803,14 +8046,14 @@ function setGearOwner(state, uid, heroId) {
         throw new Error('You do not own that item.');
     if (heroId) {
         var recipe = FORGE_RECIPES.filter(function (r) { return r.id === item.recipeId; })[0];
-        var _loop_4 = function (i) {
+        var _loop_6 = function (i) {
             var r = FORGE_RECIPES.filter(function (x) { return x.id === list[i].recipeId; })[0];
             if (list[i].uid !== uid && list[i].heroId === heroId && r && recipe && r.slot === recipe.slot)
                 list[i].heroId = null;
         };
         // One item per slot per hero: the old one goes back to the armory.
         for (var i = 0; i < list.length; i++) {
-            _loop_4(i);
+            _loop_6(i);
         }
     }
     item.heroId = heroId;
@@ -7061,10 +8304,12 @@ var rpcItemUse = function (ctx, _logger, nk, payload) {
     var effect = '';
     var tile = null;
     var extraTiles = [];
+    var extraWrites = [];
     if (def.category === 'signature') {
         var r = useSignatureItem(nk, state, def, req, now);
         effect = r.effect;
         extraTiles = r.tiles;
+        extraWrites = r.writes || [];
     }
     else if (def.category === 'protection') {
         var until = Math.max(now, shieldUntil(state)) + (def.durationSec || 0);
@@ -7112,7 +8357,7 @@ var rpcItemUse = function (ctx, _logger, nk, payload) {
     settleDueTraining(state, now);
     var result = { used: { itemId: def.id, name: def.name, quantity: qty, effect: effect } };
     logRequest(state, req.requestId, 'item_use', result);
-    commitKingdomAndTile(nk, state, tile ? tile.tileId : null, tile ? tile.doc : null, tile ? tile.version : '*', extraTiles);
+    commitKingdomAndTile(nk, state, tile ? tile.tileId : null, tile ? tile.doc : null, tile ? tile.version : '*', extraTiles, extraWrites);
     return respond(state, { used: result.used, inventory: inventoryView(state, now) });
 };
 // Milestone B package 15: Recovery and reports.
@@ -7677,6 +8922,10 @@ function timerBreakdown(state, queue, base) {
         if (gv > 0)
             parts.push({ source: 'hero', label: governorLabel(state), percent: gv });
     }
+    if (queue === 'recovery' && lanternActive(state))
+        parts.push({ source: 'lantern', label: 'Festival Lantern', percent: LANTERN_PERCENT }); // items_final.ts
+    if (queue === 'training' && hasRoyalMark(state, 'idle_captain'))
+        parts.push({ source: 'mark', label: 'Royal Mark: Idle Captain', percent: -10 });
     var royal = royalPercent(state, queue, nowSeconds()); // package 48: a royal post held this hour
     if (royal.percent > 0)
         parts.push({ source: 'royal', label: royal.label, percent: royal.percent });
@@ -7702,6 +8951,8 @@ function timerBreakdown(state, queue, base) {
 // Saves the breakdown for a queue that starts now and returns its duration.
 function startTimer(state, key, queue, label, base, now) {
     var b = timerBreakdown(state, queue, base);
+    if (isBlitz(state))
+        b.reducedSeconds = Math.max(1, Math.ceil(b.reducedSeconds / BLITZ_SPEED)); // package 44
     var map = {};
     var cur = state.timers || {};
     for (var k in cur)
@@ -8879,6 +10130,7 @@ var rpcGuildHelpAll = function (ctx, _logger, nk, _payload) {
 };
 // The older single-target call (package 19 and the e2e suite): helps one guildmate's building.
 var rpcGuildHelp = function (ctx, _logger, nk, payload) {
+    prototypeOnly(ctx);
     var state = requireKingdom(ctx, nk);
     var req = parsePayload(payload);
     var now = nowSeconds();
@@ -9621,15 +10873,16 @@ function castleProtection(state, at) {
 function defensePower(defender, embassy) {
     // Package 22: Fortification adds to the Wall; Shield Craft and Bulwark strengthen the garrison.
     var wallPercent = WALL_BONUS_PERCENT * Math.max(0, defender.buildings.wall.level - 1) + researchPercent(defender, 'siege_walls');
+    var wallNow = Math.round(wallPercent * wallHpPercent(defender, nowSeconds())) / 100; // a damaged Wall protects less (items_final.ts)
     var guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
     var home = homeTroopsOf(defender);
     // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
     var hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
-    var garrison = Math.round(powerWith(huntConditions(defender), hired) * guard * (1 + wallPercent / 100));
+    var garrison = Math.round(powerWith(huntConditions(defender), hired) * guard * (1 + wallNow / 100));
     var reinforcement = 0;
     for (var i = 0; i < embassy.length; i++)
         reinforcement += embassy[i].power;
-    return { garrison: garrison, wallPercent: wallPercent, reinforcement: reinforcement, total: garrison + reinforcement };
+    return { garrison: garrison, wallPercent: wallNow, reinforcement: reinforcement, total: garrison + reinforcement };
 }
 // What a scout learns, by the scout's Watchtower level. Anti-Scout hides everything.
 function castleScoutIntel(attacker, defender, embassy, at) {
@@ -9801,6 +11054,8 @@ function resolveEntry(nk, c, defender, doc, e) {
             defender.activeBuffs = { shieldUntil: Math.max(shieldUntil(defender), at + GUARDIAN_SHIELD_SEC), antiScoutUntil: defender.activeBuffs.antiScoutUntil, guardiansSealArmed: false };
         }
     }
+    damageWall(defender, win ? 30 : 10, at);
+    var bountyLine = win ? bountyAfterVictory(nk, c, sender, defender, at) : ''; // Bounty Warrant (45)
     var captureLine = win ? captureAfterVictory(sender, defender, at) : ''; // package 44
     var factors = { targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win };
     var replayId = saveReplay(nk, sender, defender, m.id, factors, at); // package 44
@@ -9810,7 +11065,7 @@ function resolveEntry(nk, c, defender, doc, e) {
     var summary = "".concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(e.power, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ".");
     addPvpReport(sender, {
         kind: 'attack', title: "".concat(win ? 'Victory' : 'Defeat', " at ").concat(dName),
-        lines: [summary, "Your wounded: ".concat(totalTroops(atkWounded), " (they come home with the march)."), "Defenders wounded: ".concat(totalTroops(garrisonWounded), " garrison").concat(reinLines.length ? ', ' + reinLines.join(', ') : '', "."), win ? "Loot: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'No loot.'].concat(captureLine ? [captureLine] : []),
+        lines: [summary, "Your wounded: ".concat(totalTroops(atkWounded), " (they come home with the march)."), "Defenders wounded: ".concat(totalTroops(garrisonWounded), " garrison").concat(reinLines.length ? ', ' + reinLines.join(', ') : '', "."), win ? "Loot: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'No loot.'].concat(captureLine ? [captureLine] : [], bountyLine ? [bountyLine] : []),
         outcome: win ? 'victory' : 'defeat',
         factors: factors,
         replayId: replayId
@@ -9928,7 +11183,10 @@ function pvpMapMarches(nk, state, now) {
         if (m.targetX === undefined || m.targetY === undefined)
             continue;
         var from = { x: m.fromX !== undefined ? m.fromX : state.coords.x, y: m.fromY !== undefined ? m.fromY : state.coords.y };
-        out.push(pvpLine(m.id, state.userId, name, state.nation || '', m.kind, m.targetName, from, { x: m.targetX, y: m.targetY }, totalTroops(m.troops), m.departAt, m.arriveAt, m.status, m.returnAt, m.travelSec, now));
+        var line = pvpLine(m.id, state.userId, name, state.nation || '', m.kind, m.targetName, from, { x: m.targetX, y: m.targetY }, totalTroops(m.troops), m.departAt, m.arriveAt, m.status, m.returnAt, m.travelSec, now);
+        if (m.path)
+            line.path = m.path;
+        out.push(line);
     }
     var w = watchtowerLevel(state);
     var ib = readInbound(nk, state.userId).doc;
@@ -9975,6 +11233,7 @@ function pvpStatusView(nk, state, now) {
         shieldUntil: shieldUntil(state),
         antiScoutUntil: state.activeBuffs ? state.activeBuffs.antiScoutUntil : 0,
         guardiansSealArmed: state.activeBuffs ? !!state.activeBuffs.guardiansSealArmed : false,
+        wallHp: wallHpPercent(state, now),
         reports: state.pvpReports || [],
         slotsFree: marchSlots(state) - marchesInUse(state),
         now: now
@@ -10006,11 +11265,12 @@ var rpcCastleView = function (ctx, _logger, nk, payload) {
         held += totalTroops(ib.embassy[i].troops);
     return respond(state, {
         castle: {
-            userId: t.userId, name: t.castleName || playerName(t), nation: t.nation, might: t.might, x: t.coords.x, y: t.coords.y,
+            userId: t.userId, name: t.castleName || playerName(t), nation: shownNation(t.nation, t.disguise ? shallowWith(t.disguise, { guildId: t.guildId || '' }) : null, t.userId, state, now), might: t.might, x: t.coords.x, y: t.coords.y,
             guildTag: g && memberOf(g, t.userId) ? g.tag : '', guildmate: guildmate, self: t.userId === state.userId,
             protected: !!prot, protection: prot, distance: Math.round(dist),
             scoutSec: Math.max(MIN_TRAVEL_SEC, Math.ceil(dist / SCOUT_SPEED)), scoutFood: PVP_SCOUT_FOOD,
             embassyUsed: guildmate ? held : -1, embassyCapacity: guildmate ? embassyCapacity(t) : -1,
+            seaSec: routeChoices(nk, state, t.coords, TROOP_SPEED.infantry, now).seaSec, landSec: routeChoices(nk, state, t.coords, TROOP_SPEED.infantry, now).landSec, bountyGold: bountyOn(t, now) ? bountyOn(t, now).gold : 0,
             attacksLeft: REPEAT_ATTACK_LIMIT - (state.pvpHistory || []).filter(function (h) { return h.targetId === t.userId && h.at > now - REPEAT_ATTACK_WINDOW; }).length
         }
     });
@@ -10096,14 +11356,17 @@ var rpcPvpDispatch = function (ctx, _logger, nk, payload) {
         if (held + totalTroops(troops) > embassyCapacity(t))
             throw new Error("".concat(tName, "'s Embassy is full: ").concat(held, "/").concat(embassyCapacity(t), " with reinforcements on the way."));
     }
-    var dist = pathLength(routeBetween(state.coords, t.coords));
-    var travel = Math.max(MIN_TRAVEL_SEC, tacticalTravel(nk, state, routeBetween(state.coords, t.coords), Math.ceil(dist / (kind === 'scout' ? SCOUT_SPEED : marchSpeed(troops))), now).travelSec); // package 42
+    var path = routeFor(state.coords, t.coords, req.sea); // land or sea (package 42)
+    var dist = pathLength(path);
+    var travel = Math.max(MIN_TRAVEL_SEC, tacticalTravel(nk, state, path, Math.ceil(dist / (kind === 'scout' ? SCOUT_SPEED : marchSpeed(troops))), now).travelSec); // package 42
     var seq = ib.doc.seq + 1;
     var id = "pm_".concat(state.userId.slice(0, 8), "_").concat(targetId.slice(0, 8), "_").concat(now, "_").concat(seq); // the target in the id: the seq counts per target, so two castles attacked in one second gave one id
     var power = kind === 'scout' ? 0
         : kind === 'attack' ? Math.round(huntPower(state, troops) * (1 + siegeAttackPercent(state) / 100) * (itemEffectActive(state, 'battle_elixir', now) ? 1.15 : 1)) // Siege Engineers (package 22), Battle Elixir (45)
             : huntPower(state, troops);
     var march = { id: id, kind: kind, targetId: targetId, targetName: tName, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: t.coords.x, targetY: t.coords.y };
+    if (req.sea)
+        march.path = path;
     if (kind === 'attack') {
         march.cond = huntConditions(state);
         march.siegePercent = siegeAttackPercent(state);
@@ -11199,7 +12462,7 @@ function groupReports(all, includeResolved, nk) {
     var page = list.slice(0, MOD_LIST_LIMIT);
     // Whether the message is still in chat, and hidden.
     var guilds = {};
-    var _loop_5 = function (i) {
+    var _loop_7 = function (i) {
         var e = page[i];
         if (!(e.guildId in guilds))
             guilds[e.guildId] = loadGuild(nk, e.guildId);
@@ -11211,7 +12474,7 @@ function groupReports(all, includeResolved, nk) {
         e.authorMutedUntil = m ? m.mutedUntil || 0 : 0;
     };
     for (var i = 0; i < page.length; i++) {
-        _loop_5(i);
+        _loop_7(i);
     }
     return page;
 }
@@ -11297,6 +12560,14 @@ function getHeritageForNation(nation) {
         return 'Bushido Vanguard (+10% Infantry & Rally)';
     if (nation === 'germany')
         return 'Iron Fortress (+10% Cavalry & Armor)';
+    if (nation === 'thailand')
+        return 'Siam Guard (+10% Infantry & Garrison)';
+    if (nation === 'vietnam')
+        return 'River Defenders (+10% Garrison & March)';
+    if (nation === 'turkey')
+        return 'Frontier Riders (+10% Cavalry & Siege)';
+    if (nation === 'britain')
+        return 'Longbow Watch (+10% Ranged & Armor)';
     return 'Unclaimed';
 }
 // RPC: start_research / complete_research / upgrade_talent (prototype names, package 22 rules)
@@ -11329,6 +12600,7 @@ var rpcUpgradeTalent = function (ctx, logger, nk, payload) {
 };
 // RPC: deposit_gem_bank (Treasure Trove)
 var rpcDepositGemBank = function (ctx, _logger, nk, payload) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11354,6 +12626,7 @@ var rpcDepositGemBank = function (ctx, _logger, nk, payload) {
 };
 // RPC: claim_gem_bank
 var rpcClaimGemBank = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11374,6 +12647,7 @@ var rpcClaimGemBank = function (ctx, _logger, nk) {
 };
 // RPC: trigger_hunting_trap (Guild Bear-Hunt Style Event)
 var rpcTriggerHuntingTrap = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var trap = {
@@ -11397,6 +12671,7 @@ var rpcTriggerHuntingTrap = function (ctx, _logger, nk) {
 };
 // RPC: rally_hunting_trap
 var rpcRallyHuntingTrap = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11451,6 +12726,7 @@ var rpcGetWonderStatus = function (ctx, _logger, nk) {
 };
 // RPC: attack_wonder (Throne War)
 var rpcAttackWonder = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11538,6 +12814,7 @@ var rpcGetKvkStatus = function (ctx, _logger, nk) {
 };
 // RPC: submit_kvk_prep
 var rpcSubmitKvkPrep = function (ctx, _logger, nk, payload) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var req = payload ? JSON.parse(payload) : {};
@@ -11549,6 +12826,7 @@ var rpcSubmitKvkPrep = function (ctx, _logger, nk, payload) {
 };
 // RPC: kvk_battle_clash (Battle Day + 85% Revival Pool)
 var rpcKvkBattleClash = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11580,6 +12858,7 @@ var rpcKvkBattleClash = function (ctx, _logger, nk) {
 };
 // RPC: revive_kvk_troops
 var rpcReviveKvkTroops = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11603,6 +12882,7 @@ var rpcGetMailInbox = function (ctx, _logger, nk) {
 };
 // RPC: claim_daily_quest
 var rpcClaimDailyQuest = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11623,6 +12903,7 @@ var rpcClaimDailyQuest = function (ctx, _logger, nk) {
 };
 // RPC: play_colosseum (5v5 Hero Arena)
 var rpcPlayColosseum = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11636,6 +12917,7 @@ var rpcPlayColosseum = function (ctx, _logger, nk) {
 };
 // RPC: trade_cargo_ship (Merchant Harbor)
 var rpcTradeCargoShip = function (ctx, _logger, nk) {
+    prototypeOnly(ctx);
     if (!ctx.userId)
         throw new Error('Unauthorized');
     var state = loadKingdom(nk, ctx.userId);
@@ -11908,13 +13190,13 @@ function rewardText(r) {
     if (r.gems)
         parts.push("+".concat(fmt(r.gems), " Gems"));
     if (r.items) {
-        var _loop_6 = function (k) {
+        var _loop_8 = function (k) {
             var def = INVENTORY_DEFS.filter(function (d) { return d.id === k; })[0];
             if (r.items[k] > 0)
                 parts.push("".concat(r.items[k], "\u00D7 ").concat(def ? def.name : k));
         };
         for (var k in r.items) {
-            _loop_6(k);
+            _loop_8(k);
         }
     }
     return parts.join(' · ');
@@ -12240,6 +13522,78 @@ var NEW_NATION_STAGES = [
     nationStage('c2_de_kaiserburg', 2, 'germany', 'Chapter 2-3 — Storm on the Kaiserburg', 'Gates of the imperial castle', 'Rebel dukes storm the imperial castle. Break the assault and the Rhine is yours.', { spear: 'Duke\'s Pike', raider: 'Duke\'s Knight', shield: 'Tower Shield', boss: 'Rebel Duke' }, CH2_FORTRESS_ROADS, 3, [
         { speaker: 'Rebel Duke', line: 'The crown goes to the strongest duke.' },
         { speaker: 'Siegfried', line: 'Then come and see who is strongest.' }
+    ]),
+    // ----- Package 44, switch nations4 (draft texts). Thailand (King Ramkhamhaeng)
+    nationStage('c1_th_border_town', 1, 'thailand', 'Chapter 1 — The Border Town', 'Market gate on the Ping river', 'A rival lord sends raiders against the border town. Hold the gate until the elephants arrive.', { spear: 'Border Raider', raider: 'River Scout', shield: 'Rattan Shield', boss: 'Rival Lord' }, CH2_TWO_ROADS, 0, [
+        { speaker: 'King Ramkhamhaeng', line: 'The bell at the gate is ringing. Somebody needs us.' },
+        { speaker: 'Advisor', line: 'Two roads lead to the market. Towers where they meet.' },
+        { speaker: 'King Ramkhamhaeng', line: 'Then let them find the gate closed.' }
+    ]),
+    nationStage('c2_th_rice', 2, 'thailand', 'Chapter 2-1 — Rice in the Fields', 'Flooded paddies below the town', 'Bandits come for the harvest by boat. Guard the three dikes.', { spear: 'Paddy Bandit', raider: 'Boat Runner', shield: 'Reed Shield', boss: 'Bandit Chief' }, CH2_RIVER_ROADS, 1, [
+        { speaker: 'Farmer', line: 'There is fish in the water and rice in the fields, my lord. And bandits on the dike.' },
+        { speaker: 'King Ramkhamhaeng', line: 'Two of those three may stay.' }
+    ]),
+    nationStage('c2_th_pass', 2, 'thailand', 'Chapter 2-2 — The Teak Pass', 'Forest road in the western hills', 'An army marches through the teak forest. Stop it before it reaches the plain.', { spear: 'Hill Spear', raider: 'Forest Rider', shield: 'Teak Shield', boss: 'War Captain' }, CH2_TWO_ROADS, 2, [
+        { speaker: 'Advisor', line: 'They bring war elephants through the pass.' },
+        { speaker: 'King Ramkhamhaeng', line: 'So do we. Ours know the way.' }
+    ]),
+    nationStage('c2_th_city', 2, 'thailand', 'Chapter 2-3 — Dawn at the City Gate', 'Brick walls of the old city', 'The rival lord brings his whole army to the city gate. Break him at dawn.', { spear: 'Royal Spear', raider: 'Elephant Guard', shield: 'Brass Shield', boss: 'Rival Lord' }, CH2_FORTRESS_ROADS, 3, [
+        { speaker: 'Rival Lord', line: 'Open the gate, and I will be a kind master.' },
+        { speaker: 'King Ramkhamhaeng', line: 'This city has no master. It has a king who listens.' }
+    ]),
+    // ----- Vietnam (Le Loi)
+    nationStage('c1_vn_lam_son', 1, 'vietnam', 'Chapter 1 — The Hills of Lam Son', 'Bamboo stockade in the hills', 'An army comes to end the rising before it begins. Hold the stockade.', { spear: 'Garrison Spear', raider: 'Patrol Rider', shield: 'Lacquer Shield', boss: 'Garrison General' }, CH2_TWO_ROADS, 0, [
+        { speaker: 'Le Loi', line: 'They have an army. We have hills, and friends.' },
+        { speaker: 'Advisor', line: 'Two paths climb to the stockade. Put towers at the bends.' },
+        { speaker: 'Le Loi', line: 'Nobody takes Lam Son today.' }
+    ]),
+    nationStage('c2_vn_river', 2, 'vietnam', 'Chapter 2-1 — Stakes in the River', 'Tidal river mouth', 'A supply fleet lands on the mud banks. Hold the three landing places until the tide turns.', { spear: 'Fleet Spear', raider: 'Landing Runner', shield: 'Deck Shield', boss: 'Fleet Captain' }, CH2_RIVER_ROADS, 1, [
+        { speaker: 'Fisherman', line: 'The water goes out fast here. Ships do not like that.' },
+        { speaker: 'Le Loi', line: 'Then we will wait for the tide, together.' }
+    ]),
+    nationStage('c2_vn_road', 2, 'vietnam', 'Chapter 2-2 — The Mountain Gate', 'Narrow pass on the northern road', 'A relief army rides for the pass. Close it.', { spear: 'Relief Spear', raider: 'Relief Rider', shield: 'Iron Shield', boss: 'Relief General' }, CH2_TWO_ROADS, 2, [
+        { speaker: 'Advisor', line: 'If they get through, the siege is over.' },
+        { speaker: 'Le Loi', line: 'They will not get through.' }
+    ]),
+    nationStage('c2_vn_capital', 2, 'vietnam', 'Chapter 2-3 — The Last Garrison', 'Walls of the eastern capital', 'The last garrison breaks out with all its strength. Win here and the long war is over.', { spear: 'Wall Guard', raider: 'Wall Rider', shield: 'Great Shield', boss: 'Grand General' }, CH2_FORTRESS_ROADS, 3, [
+        { speaker: 'Grand General', line: 'Ten years, and you are still here.' },
+        { speaker: 'Le Loi', line: 'We live here. Go home in peace, and we will give you the boats.' }
+    ]),
+    // ----- Ottoman / Turkey (Osman I)
+    nationStage('c1_tr_frontier', 1, 'turkey', 'Chapter 1 — The Frontier Camp', 'Summer camp below the hill fort', 'Raiders from the hill fort attack the summer camp. Hold the camp gate.', { spear: 'Fort Raider', raider: 'Hill Rider', shield: 'Wicker Shield', boss: 'Fort Captain' }, CH2_TWO_ROADS, 0, [
+        { speaker: 'Osman I', line: 'We came here for grass and water, not for a quarrel.' },
+        { speaker: 'Advisor', line: 'They are bringing the quarrel on two roads, my bey.' },
+        { speaker: 'Osman I', line: 'Then we will return it to them.' }
+    ]),
+    nationStage('c2_tr_caravan', 2, 'turkey', 'Chapter 2-1 — The Caravan Road', 'Stone inn on the silk road', 'Robbers hunt the caravans. Protect the inn and everyone in it.', { spear: 'Road Robber', raider: 'Dust Rider', shield: 'Hide Shield', boss: 'Robber Chief' }, CH2_RIVER_ROADS, 1, [
+        { speaker: 'Merchant', line: 'Silk, saffron and forty tired camels. Please keep the gate shut.' },
+        { speaker: 'Osman I', line: 'Sleep well. A guest is safe here.' }
+    ]),
+    nationStage('c2_tr_bridge', 2, 'turkey', 'Chapter 2-2 — The River Bridge', 'Old stone bridge in the valley', 'A neighbouring lord wants the bridge and its toll. Keep it open for all.', { spear: 'Toll Spear', raider: 'Valley Rider', shield: 'Iron Shield', boss: 'Valley Lord' }, CH2_TWO_ROADS, 2, [
+        { speaker: 'Valley Lord', line: 'Everyone who crosses will pay me.' },
+        { speaker: 'Osman I', line: 'Start with us. You may try to collect.' }
+    ]),
+    nationStage('c2_tr_city', 2, 'turkey', 'Chapter 2-3 — The Green City', 'Gates under the great mountain', 'The city under the mountain is the last prize. Defeat its champion before the gate.', { spear: 'City Guard', raider: 'City Knight', shield: 'Tower Shield', boss: 'City Champion' }, CH2_FORTRESS_ROADS, 3, [
+        { speaker: 'City Champion', line: 'You lived in tents. What will you do with a city?' },
+        { speaker: 'Osman I', line: 'Plant a tree in it.' }
+    ]),
+    // ----- Britain (King Arthur)
+    nationStage('c1_gb_old_road', 1, 'britain', 'Chapter 1 — The Old Roman Road', 'Ruined fort on the old road', 'Sea raiders march up the old road. Hold the ruined fort through the night.', { spear: 'Sea Raider', raider: 'Moor Runner', shield: 'Round Shield', boss: 'Raider Chief' }, CH2_TWO_ROADS, 0, [
+        { speaker: 'King Arthur', line: 'The walls are broken. The men behind them are not.' },
+        { speaker: 'Advisor', line: 'Two roads meet at the gate, sire. Towers there.' },
+        { speaker: 'King Arthur', line: 'Light the fires. Let them see we are home.' }
+    ]),
+    nationStage('c2_gb_forest', 2, 'britain', 'Chapter 2-1 — The Deep Wood', 'Three tracks through the old wood', 'Outlaws in the pay of a false king block the wood. Clear the tracks.', { spear: 'Wood Outlaw', raider: 'Track Runner', shield: 'Oak Shield', boss: 'Outlaw Knight' }, CH2_RIVER_ROADS, 1, [
+        { speaker: 'Villager', line: 'They take the flour, my lord, and then they take the mill.' },
+        { speaker: 'King Arthur', line: 'Today they will give both back.' }
+    ]),
+    nationStage('c2_gb_tor', 2, 'britain', 'Chapter 2-2 — The Misty Hill', 'Causeway through the marsh', 'The enemy crosses the marsh in the morning mist. Hold the causeway.', { spear: 'Marsh Spear', raider: 'Mist Rider', shield: 'Bog Shield', boss: 'Black Knight' }, CH2_TWO_ROADS, 2, [
+        { speaker: 'Black Knight', line: 'None shall pass.' },
+        { speaker: 'King Arthur', line: 'You have that the wrong way round.' }
+    ]),
+    nationStage('c2_gb_camelot', 2, 'britain', 'Chapter 2-3 — The Gates of Camelot', 'White walls on the hill', 'The false king brings every sword he could buy. Defend Camelot.', { spear: 'Hired Spear', raider: 'Hired Knight', shield: 'Kite Shield', boss: 'False King' }, CH2_FORTRESS_ROADS, 3, [
+        { speaker: 'False King', line: 'A sword in a stone does not make a king.' },
+        { speaker: 'King Arthur', line: 'No. What he does afterwards does.' }
     ])
 ];
 for (var i = 0; i < NEW_NATION_STAGES.length; i++)
@@ -13115,8 +14469,6 @@ function armMentor(state, variantId) {
     var b = state.borrowedHero;
     if (!b || b.until <= nowSeconds())
         throw new Error('Borrow a Guildmate\'s hero first (Guild → Hero Lending).');
-    if (!STARTER_ULTIMATES[b.heroId])
-        throw new Error("".concat(heroName(b.heroId), " does not fight in sieges yet."));
     addItems(state, { item_mentor_summon_token: -1 });
     state.mentorRun = { heroId: b.heroId, level: b.level || 1, lenderName: b.lenderName, variantId: variantId };
 }
@@ -13184,6 +14536,7 @@ function siegeStars(config, report) {
 }
 var rpcEndlessSiegeStart = function (ctx, logger, nk, _payload) {
     var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'The Endless Siege');
     requireSiegeUnlocked(state);
     var live = liveSiegeVariants(nk);
     var sm = siegeModeOf(state, nowSeconds(), live.variants);
@@ -13967,7 +15320,7 @@ var PASSIVE_TEXT = {
     garrison_defense: 'castle garrison defense while Governor'
 };
 function heroDef(id) {
-    return LAUNCH_HEROES.filter(function (h) { return h.id === id; })[0] || null;
+    return ALL_HEROES.filter(function (h) { return h.id === id; })[0] || null;
 }
 function ownedHero(state, id) {
     return state.unlockedHeroes.filter(function (h) { return h.heroId === id; })[0] || null;
@@ -14075,7 +15428,7 @@ function earnable(def) {
 function rosterOf(state, now) {
     var cur = state.heroRoster;
     var day = dailyDayOf(now);
-    var own = LAUNCH_HEROES.filter(function (h) { return h.nation === state.nation && h.acquisition === 'free_campaign'; })[0];
+    var own = ALL_HEROES.filter(function (h) { return h.nation === state.nation && h.acquisition === 'free_campaign'; })[0];
     var fallback = own ? own.id : LAUNCH_HEROES.filter(function (h) { return h.acquisition === 'free_campaign'; })[0].id;
     if (!cur || cur.day !== day) {
         return { day: day, dailyPickDone: false, goldShardsToday: 0, campaignShardsToday: 0, campaignTarget: cur ? cur.campaignTarget || fallback : fallback };
@@ -14137,14 +15490,15 @@ function heroCard(state, def) {
 }
 function heroRosterView(state, now) {
     var r = rosterOf(state, now);
-    var nations = ['indonesia', 'malaysia', 'china', 'japan', 'germany'];
-    var names = { indonesia: 'Indonesia', malaysia: 'Malaysia', china: 'China', japan: 'Japan', germany: 'Germany' };
+    var nations = nationsOn(state.expansionFlags);
+    // Released heroes, and any other hero this castle already owns.
+    var pool = ALL_HEROES.filter(function (h) { return heroReleased(state, h.id) || !!ownedHero(state, h.id); });
     var tavern = state.buildings.tavern ? state.buildings.tavern.level : 0;
     return {
-        nations: nations.map(function (n) { return ({ id: n, name: names[n], heroes: LAUNCH_HEROES.filter(function (h) { return h.nation === n; }).map(function (h) { return heroCard(state, h); }) }); }),
+        nations: nations.map(function (n) { return ({ id: n, name: NATION_NAMES[n], heroes: pool.filter(function (h) { return h.nation === n; }).map(function (h) { return heroCard(state, h); }) }); }),
         owned: state.unlockedHeroes.length,
-        total: LAUNCH_HEROES.length,
-        earnableTotal: LAUNCH_HEROES.filter(earnable).length,
+        total: pool.length,
+        earnableTotal: pool.filter(earnable).length,
         heroMight: rosterMight(state),
         leadHeroId: (starterHeroOf(state) || { heroId: '' }).heroId,
         governorHeroId: state.governorHeroId || '',
@@ -14175,7 +15529,7 @@ var rpcHeroRecruit = function (ctx, _logger, nk, payload) {
     var state = requireKingdom(ctx, nk);
     var req = parsePayload(payload);
     var def = heroDef(req.heroId || '');
-    if (!def)
+    if (!def || !heroReleased(state, def.id))
         throw new Error('Unknown hero.');
     if (ownedHero(state, def.id))
         throw new Error("".concat(def.name, " already serves you."));
@@ -14256,7 +15610,7 @@ var rpcTavernExchange = function (ctx, _logger, nk, payload) {
         return replayResponse(state, logged);
     var now = nowSeconds();
     var def = heroDef(req.heroId || '');
-    if (!def)
+    if (!def || !heroReleased(state, def.id))
         throw new Error('Unknown hero.');
     if (!earnable(def))
         throw new Error("".concat(def.name, " is a proposed premium hero and is not on sale."));
@@ -14306,7 +15660,7 @@ var rpcHeroCampaignTarget = function (ctx, _logger, nk, payload) {
     var state = requireKingdom(ctx, nk);
     var req = parsePayload(payload);
     var def = heroDef(req.heroId || '');
-    if (!def || def.acquisition !== 'free_campaign')
+    if (!def || def.acquisition !== 'free_campaign' || !heroReleased(state, def.id))
         throw new Error('Choose a campaign hero.');
     var now = nowSeconds();
     var r = rosterOf(state, now);
@@ -14397,14 +15751,14 @@ function notifyDue(state, now) {
     var n = notifyOf(state);
     var raw = [];
     var b = state.buildings;
-    var _loop_7 = function (k) {
+    var _loop_9 = function (k) {
         if (b[k] && b[k].upgradeFinishAt > now) {
             var def = CITY_BUILDINGS.filter(function (x) { return x.key === k; })[0];
             raw.push({ category: 'construction', title: "".concat(def ? def.name : k, " Lv.").concat(b[k].level + 1, " is finished."), at: b[k].upgradeFinishAt });
         }
     };
     for (var k in b) {
-        _loop_7(k);
+        _loop_9(k);
     }
     if (state.activeResearch && state.activeResearch.finishAt > now) {
         var r = researchNode(state.activeResearch.researchId);
@@ -14533,6 +15887,7 @@ var rpcRecoveryStatus = function (ctx, _logger, nk, _payload) {
 // Shows the code once. A new code replaces (and retires) the previous one.
 var rpcRecoveryCreate = function (ctx, logger, nk, _payload) {
     var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'The recovery code');
     var now = nowSeconds();
     var rec = state.recovery || {};
     if (rec.createdAt && now - rec.createdAt < RECOVERY_COOLDOWN_SEC)
@@ -15194,6 +16549,10 @@ var COSMETICS = [
     { id: 'skin_castle_jade_palace', slot: 'castle', name: 'Jade Palace', preview: 'Green-tiled roofs and jade lanterns.' },
     { id: 'skin_castle_iron_keep', slot: 'castle', name: 'Iron Keep', preview: 'Black stone walls and iron gates.' },
     { id: 'skin_hero_admiral', slot: 'hero', name: 'Admiral of the Straits', preview: 'A naval coat for your lead hero.' },
+    // Opened with a Dynasty Tailor Token (package 45).
+    { id: 'skin_hero_batik_regalia', slot: 'hero', name: 'Batik Regalia', preview: 'A court coat in deep indigo batik.' },
+    { id: 'skin_hero_moon_silk', slot: 'hero', name: 'Moon Silk', preview: 'Pale silk with silver thread.' },
+    { id: 'skin_hero_amber_mail', slot: 'hero', name: 'Amber Mail', preview: 'Warm lacquered armor plates.' },
     { id: 'trail_golden_sparks', slot: 'trail', name: 'Golden Sparks', preview: 'Marches leave a line of gold sparks.' },
     { id: 'trail_cherry_petals', slot: 'trail', name: 'Cherry Petals', preview: 'Marches leave falling petals.' },
     // Earned in the Throne War (package 16); shown here so they can be equipped.
@@ -15523,6 +16882,7 @@ var rpcShopBuy = function (ctx, _logger, nk, payload) {
 // Store purchases: validate, record the transaction once, grant, and send the Guild a gift.
 var rpcShopPurchase = function (ctx, logger, nk, payload) {
     var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'The store');
     var req = parsePayload(payload);
     var now = nowSeconds();
     var o = offerById(String(req.offerId || ''));
@@ -15590,6 +16950,7 @@ function myPurchases(nk, userId) {
 // kingdom that lost them). Gems are consumable and are never restored.
 var rpcShopRestore = function (ctx, _logger, nk, _payload) {
     var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'The store');
     var now = nowSeconds();
     var list = myPurchases(nk, state.userId);
     var restored = [];
@@ -16403,7 +17764,7 @@ function acGuard(ctx, nk, rpc) {
     var refused = null;
     var doc = updateRateDoc(nk, ctx.userId, function (d) {
         refused = null;
-        var _loop_8 = function (i) {
+        var _loop_10 = function (i) {
             var b = g.buckets[i];
             var lim = AC_LIMITS[b];
             var list = (d.b[b] || []).filter(function (t) { return t > now - lim.windowSec; });
@@ -16412,7 +17773,7 @@ function acGuard(ctx, nk, rpc) {
             d.b[b] = list;
         };
         for (var i = 0; i < g.buckets.length; i++) {
-            _loop_8(i);
+            _loop_10(i);
         }
         if (refused) {
             d.hits = pruneTimes(d.hits.concat([now]), now - 3600, 50);
@@ -16630,7 +17991,7 @@ var rpcGmAcAppealResolve = function (ctx, _logger, nk, payload) {
 function detectorStats(nk) {
     var all = allAlerts(nk);
     var out = [];
-    var _loop_9 = function (kind) {
+    var _loop_11 = function (kind) {
         var list = all.filter(function (a) { return a.kind === kind; });
         var confirmed = list.filter(function (a) { return a.status === 'confirmed'; }).length;
         var dismissed = list.filter(function (a) { return a.status === 'dismissed'; }).length;
@@ -16644,7 +18005,7 @@ function detectorStats(nk) {
         });
     };
     for (var kind in AC_DETECTORS) {
-        _loop_9(kind);
+        _loop_11(kind);
     }
     return out;
 }
@@ -16890,7 +18251,7 @@ function findOpponent(nk, state, a, mine, seed) {
         return true;
     });
     var bands = [100, 200, 400];
-    var _loop_10 = function (b) {
+    var _loop_12 = function (b) {
         var fit = candidates.filter(function (r) { return Math.abs(r.score - a.rating) <= bands[b]; });
         if (fit.length > 0) {
             var r = fit[seed % fit.length];
@@ -16898,9 +18259,9 @@ function findOpponent(nk, state, a, mine, seed) {
         }
     };
     for (var b = 0; b < bands.length; b++) {
-        var state_3 = _loop_10(b);
-        if (typeof state_3 === "object")
-            return state_3.value;
+        var state_4 = _loop_12(b);
+        if (typeof state_4 === "object")
+            return state_4.value;
     }
     return sparringTeam(mine, seed);
 }
@@ -16917,7 +18278,7 @@ function simulateArena(mine, theirs, seed) {
         round++;
         // Faster heroes act first; ties alternate by slot, attacker first.
         var order = fighters.filter(function (f) { return f.hp > 0; }).sort(function (x, y) { return (y.spd - x.spd) || (x.slot - y.slot) || (x.side - y.side); });
-        var _loop_11 = function (i) {
+        var _loop_13 = function (i) {
             var f = order[i];
             if (f.hp <= 0)
                 return "continue";
@@ -16963,8 +18324,8 @@ function simulateArena(mine, theirs, seed) {
             }
         };
         for (var i = 0; i < order.length; i++) {
-            var state_4 = _loop_11(i);
-            if (state_4 === "break")
+            var state_5 = _loop_13(i);
+            if (state_5 === "break")
                 break;
         }
     }
@@ -17090,6 +18451,7 @@ function arenaRespond(nk, state, a, now, extra) {
 }
 // ------------------------------------------------------------------ RPCs
 function requireArena(state) {
+    refuseBlitz(state, 'The Arena');
     if (!state.unlockedHeroes || state.unlockedHeroes.length === 0)
         throw new Error('Recruit a hero first.');
 }
@@ -17115,7 +18477,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
     var ids = (req.heroIds || []).map(function (x) { return String(x); });
     if (ids.length < 1 || ids.length > ARENA_TEAM_SIZE)
         throw new Error("Choose 1 to ".concat(ARENA_TEAM_SIZE, " heroes."));
-    var _loop_12 = function (i) {
+    var _loop_14 = function (i) {
         if (ids.indexOf(ids[i]) !== i)
             throw new Error('Each hero can stand in one place only.');
         var lent = borrowedHeroOf(state, now);
@@ -17123,7 +18485,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
             throw new Error('You can only field heroes you own or have borrowed.');
     };
     for (var i = 0; i < ids.length; i++) {
-        _loop_12(i);
+        _loop_14(i);
     }
     a.team = ids;
     saveArena(state, a);
@@ -18029,6 +19391,7 @@ function referralView(ctx, nk, state, now) {
 var rpcReferralView = function (ctx, _logger, nk, _payload) {
     var now = nowSeconds();
     var first = requireKingdom(ctx, nk);
+    refuseBlitz(first, 'The referral program');
     // Settle what is due on both sides: my own record as an invitee, and my invitees.
     settleReferral(nk, first.userId, now);
     var r = nk.storageRead([{ collection: REFERRERS, key: first.userId, userId: SYSTEM_USER_ID }]);
@@ -18040,6 +19403,7 @@ var rpcReferralView = function (ctx, _logger, nk, _payload) {
 };
 var rpcReferralRedeem = function (ctx, _logger, nk, payload) {
     var state = requireKingdom(ctx, nk);
+    refuseBlitz(state, 'The referral program');
     var req = parsePayload(payload);
     var now = nowSeconds();
     var code = String(req.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -18155,7 +19519,7 @@ function syncCourt(nk, now, realm) {
         var cleared = court.bookings.filter(function (b) { return b.status === 'pending' || (b.status === 'approved' && b.start > now); });
         var writes = [];
         var touched = {};
-        var _loop_13 = function (i) {
+        var _loop_15 = function (i) {
             var b = cleared[i];
             var wasApproved = b.status === 'approved';
             b.status = 'cleared';
@@ -18173,7 +19537,7 @@ function syncCourt(nk, now, realm) {
             addMail(k, { category: 'system', title: 'Royal appointment cleared', body: "A new reign began, so your ".concat(ROYAL_POSTS[b.position].name, " slot that had not started was cleared.") }, now);
         };
         for (var i = 0; i < cleared.length; i++) {
-            _loop_13(i);
+            _loop_15(i);
         }
         for (var u in touched)
             writes.push(kingdomWrite(touched[u]));
@@ -18212,6 +19576,8 @@ function courtView(court, state, now, tzOffsetMin) {
         schedule: live.filter(function (b) { return b.status === 'approved'; }).sort(function (a, b) { return a.start - b.start; }).map(function (b) { return ({ id: b.id, position: b.position, start: b.start, end: b.end, name: b.name, label: slotLabel(b.start, tzOffsetMin), running: b.start <= now }); }),
         pending: role === 'subject' ? [] : live.filter(function (b) { return b.status === 'pending'; }).map(function (b) { return ({ id: b.id, position: b.position, start: b.start, name: b.name, label: slotLabel(b.start, tzOffsetMin), applicantLabel: slotLabel(b.start, b.tzOffsetMin) }); }),
         mine: mine.map(function (b) { return ({ id: b.id, position: b.position, start: b.start, end: b.end, status: b.status, label: slotLabel(b.start, tzOffsetMin) }); }),
+        marks: royalMarksView(court, now),
+        markKinds: Object.keys(ROYAL_MARKS).map(function (id) { return ({ id: id, name: ROYAL_MARKS[id].name, effect: ROYAL_MARKS[id].effect }); }),
         active: royalHolds(state).filter(function (h) { return h.start <= now && now < h.end; }).map(function (h) { return ({ position: h.position, name: ROYAL_POSTS[h.position].name, endsAt: h.end }); }),
         rules: [
             'Slots are whole hours, shown in your time; up to 72 hours ahead.',
@@ -18705,6 +20071,7 @@ function withFront(ctx, nk, payload, act) {
     for (var attempt = 0; attempt < 8; attempt++) {
         var now = nowSeconds();
         var state = requireKingdom(ctx, nk);
+        refuseBlitz(state, 'The war events');
         var _a = readFront(nk, kind, String(req.eventId || ''), now, realmOfState(state)), ev = _a.ev, version = _a.version;
         if (ev && ev.kind === 'fortress' && Math.max(1, Number(ev.realm) || 1) !== realmOfState(state))
             throw new Error('That Fortress War is in another Kingdom.');
@@ -18822,7 +20189,10 @@ var rpcFrontRevive = function (ctx, _logger, nk, payload) {
             throw new Error('None of your troops were wounded.');
         if (ev.revivePercent === 0)
             throw new Error('There is no revival in this mode.');
-        var back = scaleTroops(w, (ev.aborted ? 100 : ev.revivePercent || FRONT_REVIVE_PERCENT) / 100);
+        var scroll = !ev.aborted && ev.kind === 'kvk' && !!state.kvkRevivalArmed; // KvK Revival Scroll (package 45)
+        if (scroll)
+            delete state.kvkRevivalArmed;
+        var back = scaleTroops(w, (ev.aborted || scroll ? 100 : ev.revivePercent || FRONT_REVIVE_PERCENT) / 100);
         state.troops.infantry += back.infantry;
         state.troops.ranged += back.ranged;
         state.troops.cavalry += back.cavalry;
@@ -19096,7 +20466,7 @@ function settleSocial(s, now) {
 // Runs an action, then copies the perks to the caller (and to every member when they changed).
 function withSocial(ctx, nk, payload, act) {
     var req = parsePayload(payload);
-    var _loop_14 = function (attempt) {
+    var _loop_16 = function (attempt) {
         var now = nowSeconds();
         var state = requireKingdom(ctx, nk);
         var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
@@ -19111,7 +20481,7 @@ function withSocial(ctx, nk, payload, act) {
         var perks = perksFor(g, s);
         state.guildPerks = perks;
         if (s.perkVersion !== before) {
-            var _loop_15 = function (m) {
+            var _loop_17 = function (m) {
                 if (m.userId === state.userId)
                     return "continue";
                 var k = others.filter(function (o) { return o.userId === m.userId; })[0];
@@ -19126,7 +20496,7 @@ function withSocial(ctx, nk, payload, act) {
             };
             for (var _i = 0, _b = g.members; _i < _b.length; _i++) {
                 var m = _b[_i];
-                _loop_15(m);
+                _loop_17(m);
             }
         }
         try {
@@ -19138,9 +20508,9 @@ function withSocial(ctx, nk, payload, act) {
         return { value: respond(state, shallowWith(out.result || {}, { social: socialView(nk, g, me, s, state, now) })) };
     };
     for (var attempt = 0; attempt < 6; attempt++) {
-        var state_5 = _loop_14(attempt);
-        if (typeof state_5 === "object")
-            return state_5.value;
+        var state_6 = _loop_16(attempt);
+        if (typeof state_6 === "object")
+            return state_6.value;
     }
     throw new Error('Your Guild is busy. Try again.');
 }
@@ -19166,7 +20536,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
     return withSocial(ctx, nk, payload, function (state, g, me, s, _req, now) {
         // Mentorship milestones are settled here, for whichever side looks first.
         var paidTo = [];
-        var _loop_16 = function (m) {
+        var _loop_18 = function (m) {
             if (m.ended || m.pendingAccept)
                 return "continue";
             var mentee = m.menteeId === state.userId ? state : loadKingdom(nk, m.menteeId);
@@ -19195,7 +20565,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
         };
         for (var _i = 0, _a = s.mentors; _i < _a.length; _i++) {
             var m = _a[_i];
-            _loop_16(m);
+            _loop_18(m);
         }
         return { kingdoms: paidTo };
     });
@@ -19260,7 +20630,7 @@ function translateText(text, from, to) {
     var words = text.split(/(\s+|[.,!?;:])/);
     var unknown = 0;
     var out = [];
-    var _loop_17 = function (i) {
+    var _loop_19 = function (i) {
         var w = words[i];
         if (!w || /^\s+$/.test(w) || /^[.,!?;:]$/.test(w)) {
             out.push(w);
@@ -19289,7 +20659,7 @@ function translateText(text, from, to) {
     };
     var out_i_1;
     for (var i = 0; i < words.length; i++) {
-        _loop_17(i);
+        _loop_19(i);
         i = out_i_1;
     }
     return { text: out.join('').replace(/\s+/g, ' ').trim(), unknown: unknown };
@@ -19549,7 +20919,7 @@ var WAR_MODES = {
     blood_moon: { name: 'Blood Moon', sideType: 'realm', travelSec: 120, revivePercent: 0, minSides: 1, forts: FRONT_FORTS.map(function (f) { return ({ id: f.id, name: f.name, perMin: f.perMin * 2, capture: f.capture * 2, guard: f.guard * 3 }); }) },
     imperial_invasion: { name: 'Imperial Invasion', sideType: 'all', forts: FRONT_FORTS, travelSec: 120, npc: true, minSides: 0 }
 };
-var NATION_NAMES = { indonesia: 'Indonesia', malaysia: 'Malaysia', china: 'China', japan: 'Japan', germany: 'Germany' };
+var NATION_NAMES = { indonesia: 'Indonesia', malaysia: 'Malaysia', china: 'China', japan: 'Japan', germany: 'Germany', thailand: 'Thailand', vietnam: 'Vietnam', turkey: 'Turkey', britain: 'Britain' };
 // The NPC empire: from the start, then every `every` seconds, it retakes each player-held fort whose
 // garrison is weaker than the wave. Each wave is stronger than the last.
 function npcWaves(nk, c, ev, until) {
@@ -19612,7 +20982,7 @@ var rpcGmWarModeStart = function (ctx, _logger, nk, payload) {
         sides = realms.map(function (r) { return ({ id: 'realm_' + r, name: "Kingdom ".concat(r), score: 0, prep: 0 }); });
     }
     else if (mode.sideType === 'nation') {
-        var nations = (req.nations || Object.keys(NATION_NAMES)).map(function (x) { return String(x); }).filter(function (n) { return !!NATION_NAMES[n]; });
+        var nations = (req.nations || nationsOn(readExpansionFlags(nk))).map(function (x) { return String(x); }).filter(function (n) { return !!NATION_NAMES[n]; });
         if (nations.length < 2)
             throw new Error('The Nations Cup needs at least two nations.');
         sides = nations.map(function (n) { return ({ id: 'nation_' + n, name: NATION_NAMES[n], score: 0, prep: 0 }); });

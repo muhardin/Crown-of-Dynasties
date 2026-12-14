@@ -46,6 +46,18 @@ namespace CrownOfDynasties.UI
                 case "germany": // heraldic chevrons
                     for (int i = 0; i < 4; i++) { float x = 0.125f + i * 0.25f; c.Fill(p => Mathf.Min(Segment(p, x - 0.1f, 0.34f, x, 0.62f, 0.03f), Segment(p, x, 0.62f, x + 0.1f, 0.34f, 0.03f)), line); }
                     break;
+                case "thailand": // kranok flames: pointed arches
+                    for (int i = 0; i < 4; i++) { float x = 0.125f + i * 0.25f; c.Fill(p => Mathf.Abs(Poly(p, new[] { V(x - 0.1f, 0.3f), V(x + 0.1f, 0.3f), V(x, 0.7f) })) - 0.018f, line); }
+                    break;
+                case "vietnam": // drum-face sun rays
+                    for (int i = 0; i < 4; i++) { float x = 0.125f + i * 0.25f; c.Fill(p => Circle(p, x, 0.5f, 0.05f), line); for (int k = 0; k < 6; k++) { float a = k * Mathf.PI / 3; float ex = x + Mathf.Cos(a) * 0.1f, ey = 0.5f + Mathf.Sin(a) * 0.14f; c.Fill(p => Segment(p, x, 0.5f, ex, ey, 0.012f), line); } }
+                    break;
+                case "turkey": // tulips: crescents in a row
+                    for (int i = 0; i < 4; i++) { float x = 0.125f + i * 0.25f; c.Fill(p => Mathf.Max(Circle(p, x, 0.5f, 0.13f), -Circle(p, x + 0.05f, 0.53f, 0.11f)), line); }
+                    break;
+                case "britain": // Round Table rings with a cross
+                    for (int i = 0; i < 4; i++) { float x = 0.125f + i * 0.25f; c.Fill(p => Ring(p, x, 0.5f, 0.12f, 0.02f), line); c.Fill(p => Mathf.Min(Segment(p, x - 0.06f, 0.5f, x + 0.06f, 0.5f, 0.015f), Segment(p, x, 0.42f, x, 0.58f, 0.015f)), line); }
+                    break;
                 default:
                     c.Fill(p => Mathf.Abs(p.y - 0.5f) - 0.012f, line);
                     break;

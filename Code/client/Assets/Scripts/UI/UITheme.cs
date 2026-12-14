@@ -86,7 +86,7 @@ namespace CrownOfDynasties.UI
         public const int MaxAlertBadges = 2;
 
         // ------------------------------------------------------------------ nation tokens (§22.8)
-        public static readonly string[] NationIds = { "indonesia", "malaysia", "china", "japan", "germany" };
+        public static readonly string[] NationIds = { "indonesia", "malaysia", "china", "japan", "germany", "thailand", "vietnam", "turkey", "britain" };
 
         public static Color AccentOf(string nation)
         {
@@ -97,6 +97,10 @@ namespace CrownOfDynasties.UI
                 case "china": return Hex(0x2E7D5B);     // Jade
                 case "japan": return Hex(0x3F4E8C);     // Indigo
                 case "germany": return Hex(0x8FA0B3);   // Steel
+                case "thailand": return Hex(0xC9962B);  // Temple Gold
+                case "vietnam": return Hex(0x8E5A2E);   // Bronze
+                case "turkey": return Hex(0xA31F34);    // Ottoman Red
+                case "britain": return Hex(0x23395B);   // Navy
                 default: return Frame;
             }
         }
@@ -111,6 +115,10 @@ namespace CrownOfDynasties.UI
                 case "china": return "lantern";
                 case "japan": return "torii";
                 case "germany": return "tower";
+                case "thailand": return "chedi";
+                case "vietnam": return "drum";
+                case "turkey": return "crescent";
+                case "britain": return "excalibur";
                 default: return "crown";
             }
         }

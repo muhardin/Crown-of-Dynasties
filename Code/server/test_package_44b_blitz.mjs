@@ -48,11 +48,11 @@ async function main() {
     pass(`Season ${season.n}: both players start at Castle Lv.1 with the same kit in their own Kingdom, earning 5x`);
 
     // 5x timers and marches
-    const up = await call(a, 'upgrade_building', { building: 'wall' });
+    const up = await call(a, 'upgrade_building', { building: 'castle' });
     const q = (await call(a, 'get_kingdom', {})).kingdom;
-    const t = q.timers && q.timers['construction:wall'];
+    const t = q.timers && q.timers['construction:castle'];
     if (up && t) assert.equal(t.reducedSeconds, Math.max(1, Math.ceil((t.base * (100 - t.percent)) / 100 / 5)), JSON.stringify(t));
-    assert.ok(up && t, 'the Wall upgrade started');
+    assert.ok(up && t, 'the Castle upgrade started');
     const food = (await call(a, 'map_search', { kind: 'food' })).results[0];
     const troops = { infantry: 10, ranged: 0, cavalry: 0 };
     const p = await call(a, 'march_preview', { tileId: food.id, troops });

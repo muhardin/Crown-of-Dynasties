@@ -114,6 +114,10 @@ namespace CrownOfDynasties.Networking
             // Mac to the online server) the old one would be refused, so sign in again.
             string server = $"{host}:{port}";
             if (PlayerPrefs.GetString(PrefTokenServer, server) != server) auth = refresh = "";
+            bool wasInBlitz = InBlitz;
+            InBlitz = false; // the saved sign-in is always the main castle (package 44)
+            BlitzEndAt = 0;
+            if (wasInBlitz) Session = null;
             if (!string.IsNullOrEmpty(auth))
             {
                 var restored = Nakama.Session.Restore(auth, refresh);
@@ -136,6 +140,7 @@ namespace CrownOfDynasties.Networking
             PlayerPrefs.SetString(PrefTokenServer, server);
             PlayerPrefs.Save();
             Debug.Log($"[Nakama] Signed in. UserId: {Session.UserId}");
+            if (wasInBlitz) OnBlitzLeft?.Invoke();
         }
 
         // Test hook: forget the saved session so the next SignInAsync behaves like a fresh app launch.
@@ -359,6 +364,11 @@ namespace CrownOfDynasties.Networking
                     // The Nakama SDK wraps the server's answer when its own retries are used up
                     // (e.g. TaskCanceledException "Exceeded max retry attempts"); find the real one.
                     var api = ApiError(raw);
+                    if (InBlitz && BlitzEnded(api, raw))
+                    {
+                        await SignInAsync(); // back to the main castle; OnBlitzLeft tells the screens
+                        throw new Exception("This Blitz Kingdom has ended. You are back at your main castle; claim your reward on the Blitz page.");
+                    }
                     if (api != null && !IsRetryable(api)) throw api; // the server said no: do not retry
                     last = (Exception)api ?? raw; // conflict, network error or timeout
                 }
@@ -569,6 +579,85 @@ namespace CrownOfDynasties.Networking
         // Weather Horn, Outpost Banner, Monster Lure and caravans answer with the castle; the panel re-reads field_view.
         public async Task<FtueResponse> FieldActionAsync(string rpc, params object[] fields)
             => Apply<FtueResponse>(await CallWithRetryAsync(rpc, Json(fields)));
+
+        // Package 42 (third set) — bridges, harbours and sea routes.
+        public async Task<WaterResponse> WaterViewAsync() => Apply<WaterResponse>(await CallWithRetryAsync("water_view", "{}"));
+
+        // action: "sabotage" (sends `infantry` against the bridge guard) or "repair" (Timber and Stone).
+        public async Task<WaterResponse> BridgeAsync(string bridgeId, string action, int infantry = 0)
+            => Apply<WaterResponse>(await CallWithRetryAsync("bridge", Json("bridgeId", bridgeId, "action", action,
+                "troops", action == "sabotage" ? new RawJson(Json("infantry", infantry, "ranged", 0, "cavalry", 0)) : (object)null, "requestId", NewRequestId())));
+
+        public async Task<WaterResponse> HarbourAsync(string harbourId, int infantry)
+            => Apply<WaterResponse>(await CallWithRetryAsync("harbour", Json("harbourId", harbourId, "troops", new RawJson(Json("infantry", infantry, "ranged", 0, "cavalry", 0)), "requestId", NewRequestId())));
+
+        // Package 43 — the Living Throne Room. userId null: your own room; a Guildmate's id: visit theirs.
+        public async Task<ThroneRoomResponse> ThroneRoomAsync(string userId = null)
+            => Apply<ThroneRoomResponse>(await CallWithRetryAsync("throne_room", userId == null ? "{}" : Json("userId", userId)));
+
+        // Chooses the heroes (up to 5) and relics (up to 3) shown in your own room.
+        public async Task<ThroneRoomResponse> ThroneArrangeAsync(string[] heroes, string[] relics)
+            => Apply<ThroneRoomResponse>(await CallWithRetryAsync("throne_room", Json("heroes", new RawJson(JsonArray(heroes)), "relics", new RawJson(JsonArray(relics)))));
+
+        public async Task<ThroneRoomResponse> ThroneRespectAsync(string userId)
+            => Apply<ThroneRoomResponse>(await CallWithRetryAsync("throne_respect", Json("userId", userId)));
+
+        // Package 45 (last set) — bounties, Festival Lanterns, Triumph Fireworks and Royal Marks.
+        public async Task<BountiesResponse> BountiesAsync() => Apply<BountiesResponse>(await CallWithRetryAsync("bounties", "{}"));
+
+        public async Task<GiftResponse> LanternGiftAsync() => Apply<GiftResponse>(await CallWithRetryAsync("lantern_gift", "{}"));
+
+        public async Task<GiftResponse> FireworksGiftAsync(string id) => Apply<GiftResponse>(await CallWithRetryAsync("fireworks_gift", Json("id", id)));
+
+        // Package 44 — Blitz Kingdoms. The Blitz castle is a separate server account: blitz_enter hands
+        // this account a short session for it. That session is never saved, so closing the app, the
+        // session running out or the season ending always brings the player back to the main castle.
+        public bool InBlitz { get; private set; }
+        public long BlitzEndAt { get; private set; }
+        public event Action OnBlitzLeft;
+
+        public async Task<BlitzResponse> BlitzViewAsync() => Apply<BlitzResponse>(await CallWithRetryAsync("blitz_view", "{}"));
+
+        public async Task<BlitzResponse> BlitzClaimAsync(int season)
+            => Apply<BlitzResponse>(await CallWithRetryAsync("blitz_claim", Json("season", season, "requestId", NewRequestId())));
+
+        // Switches this client to the Blitz castle. Call GetKingdomAsync afterwards to load it.
+        public async Task<BlitzEnterResponse> BlitzEnterAsync()
+        {
+            if (InBlitz) throw new Exception("You are already in the Blitz Kingdom.");
+            var res = JsonUtility.FromJson<BlitzEnterResponse>(await CallWithRetryAsync("blitz_enter", "{}"));
+            var blitz = Nakama.Session.Restore(res.token);
+            if (blitz == null) throw new Exception("Could not open the Blitz Kingdom. Please try again.");
+            Session = blitz;
+            InBlitz = true;
+            BlitzEndAt = res.endAt;
+            return res;
+        }
+
+        // Back to the main castle (its saved sign-in). Call GetKingdomAsync afterwards, or GameFlow.Boot.
+        public async Task LeaveBlitzAsync()
+        {
+            if (!InBlitz) return;
+            await SignInAsync();
+        }
+
+        private static bool BlitzEnded(ApiResponseException api, Exception raw)
+        {
+            string msg = api != null ? api.Message : raw.Message;
+            if (msg != null && msg.Contains("Blitz Kingdom has ended")) return true;
+            return api != null && api.StatusCode == 401; // the short Blitz session ran out
+        }
+
+        private static string JsonArray(string[] items)
+        {
+            var sb = new System.Text.StringBuilder("[");
+            for (int i = 0; i < (items ?? new string[0]).Length; i++)
+            {
+                if (i > 0) sb.Append(',');
+                sb.Append('"').Append(Escape(items[i] ?? "")).Append('"');
+            }
+            return sb.Append(']').ToString();
+        }
 
         // Package 46 — Kingdoms, the Border Charter, and accounts on more than one platform.
         public async Task<KingdomRealmsResponse> KingdomInfoAsync() => Apply<KingdomRealmsResponse>(await CallWithRetryAsync("kingdom_info", "{}"));
@@ -869,11 +958,12 @@ namespace CrownOfDynasties.Networking
         public async Task<HealResponse> HospitalHealAsync(string requestId)
             => Apply<HealResponse>(await CallWithRetryAsync("hospital_heal", JsonUtility.ToJson(new RequestOnly { requestId = requestId })));
 
-        public async Task<MarchPreviewResponse> MarchPreviewAsync(string tileId, MarchTroops troops)
-            => JsonUtility.FromJson<MarchPreviewResponse>(await CallWithRetryAsync("march_preview", JsonUtility.ToJson(new MarchRequest { tileId = tileId, troops = troops })));
+        // sea (package 42): ride to a harbour and sail round the coast instead of marching overland.
+        public async Task<MarchPreviewResponse> MarchPreviewAsync(string tileId, MarchTroops troops, bool sea = false)
+            => JsonUtility.FromJson<MarchPreviewResponse>(await CallWithRetryAsync("march_preview", JsonUtility.ToJson(new MarchRequest { tileId = tileId, troops = troops, sea = sea })));
 
-        public async Task<MarchResponse> MarchDispatchAsync(string tileId, MarchTroops troops, string requestId)
-            => Apply<MarchResponse>(await CallWithRetryAsync("march_dispatch", JsonUtility.ToJson(new MarchRequest { tileId = tileId, troops = troops, requestId = requestId })));
+        public async Task<MarchResponse> MarchDispatchAsync(string tileId, MarchTroops troops, string requestId, bool sea = false)
+            => Apply<MarchResponse>(await CallWithRetryAsync("march_dispatch", JsonUtility.ToJson(new MarchRequest { tileId = tileId, troops = troops, requestId = requestId, sea = sea })));
 
         public async Task<MarchResponse> MarchRecallAsync(string marchId, string requestId)
             => Apply<MarchResponse>(await CallWithRetryAsync("march_recall", JsonUtility.ToJson(new RecallRequest { marchId = marchId, requestId = requestId })));
@@ -899,7 +989,7 @@ namespace CrownOfDynasties.Networking
         [Serializable] private class ReportRequest { public string reportId; public string ownerId; }
         [Serializable] private class ScoutRequest { public string tileId; public string requestId; }
         [Serializable] private class ItemUseRequest { public string itemId; public int quantity; public string marchId; public string requestId; public string target; }
-        [Serializable] private class MarchRequest { public string tileId; public MarchTroops troops; public string requestId; }
+        [Serializable] private class MarchRequest { public string tileId; public MarchTroops troops; public string requestId; public bool sea; }
         [Serializable] private class RecallRequest { public string marchId; public string requestId; }
         [Serializable] private class BookmarkRequest { public string id; public float x; public float y; public string label; }
 

@@ -48,14 +48,24 @@ namespace CrownOfDynasties.Game
                 var heroes = await Net.ListHeroesAsync();
                 welcomeStarters = new List<HeroDefinition>();
                 foreach (var h in heroes.heroes) if (h.acquisition == "free_starter") welcomeStarters.Add(h);
+                // The server lists a free starter only for nations that are open (the four of the
+                // last expansion open with their release flag), so a starter opens its card.
+                OpenNationsWithStarters(welcomeStarters.ConvertAll(h => h.nation));
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"[GameFlow] Could not load heroes: {e.Message}");
             }
             if (CurrentScreen != "nation_select") return;
+            if (welcomeContent != null)
+            {
+                UIKit.Clear(welcomeContent);
+                BuildNationCards(welcomeContent);
+            }
             SelectWelcomeNation(welcomeNation);
         }
+
+        private RectTransform welcomeContent;
 
         private static Text Serif(Transform parent, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter, bool outline = true)
         {
@@ -114,6 +124,7 @@ namespace CrownOfDynasties.Game
 
             var content = UIKit.Rect(welcomeLayout, "WelcomeContent");
             UIKit.Stretch(content, 48, 168, 48, 196);
+            welcomeContent = content;
             BuildNationCards(content);
             BuildWelcomeFooter(welcomeLayout);
             SelectWelcomeNation(welcomeNation);
@@ -217,15 +228,21 @@ namespace CrownOfDynasties.Game
                 case "malaysia": return "Guard the straits and turn trade winds into a dynasty.";
                 case "china": return "Raise the Great Wall and unite the warring states.";
                 case "japan": return "Unify the clans, castle by castle.";
+                case "thailand": return "Raise golden spires from the river kingdom of Sukhothai.";
+                case "vietnam": return "Return the sword to the lake and drive out every invader.";
+                case "turkey": return "Found a house that will rule three continents.";
+                case "britain": return "Gather a fellowship of knights around the Round Table.";
                 default: return "Hold the Rhine with steel and oath.";
             }
         }
 
         private static string StarterNameOf(string id) =>
-            id == "indonesia" ? "Pattimura" : id == "malaysia" ? "Parameswara" : id == "china" ? "Qin Shi Huang" : id == "japan" ? "Toyotomi Hideyoshi" : "Siegfried";
+            id == "indonesia" ? "Pattimura" : id == "malaysia" ? "Parameswara" : id == "china" ? "Qin Shi Huang" : id == "japan" ? "Toyotomi Hideyoshi" :
+            id == "thailand" ? "King Ramkhamhaeng" : id == "vietnam" ? "Le Loi" : id == "turkey" ? "Osman I" : id == "britain" ? "King Arthur" : "Siegfried";
 
         private static string StarterTitleOf(string id) =>
-            id == "indonesia" ? "Defender of Maluku" : id == "malaysia" ? "Founder of Melaka" : id == "china" ? "First Emperor" : id == "japan" ? "The Great Unifier" : "The Dragon Slayer";
+            id == "indonesia" ? "Defender of Maluku" : id == "malaysia" ? "Founder of Melaka" : id == "china" ? "First Emperor" : id == "japan" ? "The Great Unifier" :
+            id == "thailand" ? "King of Sukhothai" : id == "vietnam" ? "King of the Returned Sword" : id == "turkey" ? "Founder of a House" : id == "britain" ? "King of Camelot" : "The Dragon Slayer";
 
         // Footer: policy consent on the left, Begin on the right, inside the 48 px safe margin.
         private void BuildWelcomeFooter(RectTransform layout)
@@ -376,6 +393,7 @@ namespace CrownOfDynasties.Game
             if (welcomeHeaderCrest != null) welcomeHeaderCrest.sprite = UITheme.Crest;
             if (welcomeHeaderMotif != null) welcomeHeaderMotif.sprite = UITheme.HeaderMotif;
             NationSelectView.Select(welcomeCards, id);
+            NationSelectView.Reveal(welcomeCards, id);
             RefreshBegin();
         }
     }

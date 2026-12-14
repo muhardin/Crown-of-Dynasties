@@ -31,7 +31,7 @@ namespace CrownOfDynasties.Models
     [Serializable] public class MapFlare { public float x, y; public string by, label; public long until; }
     [Serializable] public class MapShrine { public string id, name, effect, tag; public float x, y; public bool mine; public long until, guard; }
     [Serializable] public class MapTribe { public string id, name, kind; public float x, y; }
-    [Serializable] public class MapTactics { public MapWeather[] weather; public long weatherChangesAt; public bool highGround; public MapOutpost[] outposts; public MapLure[] lures; public MapBoss boss; public MapFlare[] flares; public MapShrine[] shrines; public MapTribe[] tribes; }
+    [Serializable] public class MapTactics { public MapWeather[] weather; public long weatherChangesAt; public bool highGround; public MapOutpost[] outposts; public MapLure[] lures; public MapBoss boss; public MapFlare[] flares; public MapShrine[] shrines; public MapTribe[] tribes; public MapWater water; public MapLantern[] lanterns; public MapFirework[] fireworks; }
     [Serializable] public class MapOverlays { public MapPin[] pins; public MapCitadel[] citadels; public MapTactics tactics; }
 
     [Serializable]
@@ -82,6 +82,7 @@ namespace CrownOfDynasties.Models
         public string ownerUserId;
         public int might;
         public bool mine;
+        public int bountyGold; // package 45: a Bounty Warrant on this castle
         public Vector2 V => new Vector2(x, y);
     }
 
@@ -205,6 +206,7 @@ namespace CrownOfDynasties.Models
         public int remaining;
         public int slotsFree;
         public HuntPreview hunt;
+        public SeaRoutes routes; // package 42: the land march and the sea route
         public bool IsHunt => hunt != null && hunt.monsterPower > 0;
     }
 
@@ -811,6 +813,9 @@ namespace CrownOfDynasties.Models
         public int embassyUsed;
         public int embassyCapacity;
         public int attacksLeft;
+        public int seaSec;     // package 42: 0 when no sea route reaches this castle
+        public int landSec;
+        public int bountyGold; // package 45
     }
 
     // Milestone C package 16: First Throne War in the Event Hub.

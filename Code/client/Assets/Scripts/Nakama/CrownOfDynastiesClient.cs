@@ -489,6 +489,11 @@ namespace CrownOfDynasties.Networking
         // Packages 27 + 38 — notifications, quiet hours, account recovery.
         public async Task<NotifyResponse> NotifyGetAsync() => Apply<NotifyResponse>(await CallWithRetryAsync("notify_get", "{}"));
         public async Task<NotifyResponse> NotifySetAsync(string json) => Apply<NotifyResponse>(await CallWithRetryAsync("notify_set", json));
+        // Package 50 — push notifications: the phone's Firebase token, and the language the server writes in.
+        public async Task<PushResponse> PushRegisterAsync(string token, string platform, string lang)
+            => JsonUtility.FromJson<PushResponse>(await CallWithRetryAsync("push_register", Json("token", token, "platform", platform, "lang", lang)));
+        public async Task<PushResponse> PushUnregisterAsync(string token)
+            => JsonUtility.FromJson<PushResponse>(await CallWithRetryAsync("push_unregister", Json("token", token ?? "")));
         public async Task<RecoveryResponse> RecoveryStatusAsync() => Apply<RecoveryResponse>(await CallWithRetryAsync("recovery_status", "{}"));
         public async Task<RecoveryResponse> CreateRecoveryCodeAsync() => Apply<RecoveryResponse>(await CallWithRetryAsync("recovery_code_create", "{}"));
         public async Task<RecoveryResponse> RevokeRecoveryCodeAsync() => Apply<RecoveryResponse>(await CallWithRetryAsync("recovery_code_revoke", "{}"));

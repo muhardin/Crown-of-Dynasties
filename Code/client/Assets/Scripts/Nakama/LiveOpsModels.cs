@@ -92,7 +92,13 @@ namespace CrownOfDynasties.Models
         public bool testStore;
         public LadderStep[] ladder;   // package 34
         public MonthlyCardInfo monthly;
+        public WebShopInfo web;       // package 51
     }
+
+    // Package 51: the web top-up page. The Top-up ID names this account on the page; paid web orders
+    // wait here until the player adds them.
+    [Serializable] public class WebOrderInfo { public string orderId; public string offerId; public string name; public long paidAt; }
+    [Serializable] public class WebShopInfo { public bool open; public string topupId; public WebOrderInfo[] pending; }
 
     [Serializable] public class ShopPurchaseInfo { public string id; public string offerId; public string status; }
     [Serializable] public class ShopResponse : FtueResponse { public ShopInfo shop; public string[] restored; public ShopPurchaseInfo purchase; public bool already; }

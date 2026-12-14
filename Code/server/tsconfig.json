@@ -28,6 +28,7 @@
     "./src/blitz.ts",
     "./src/tactics.ts",
     "./src/terrain.ts",
+    "./src/push.ts",
     "./src/items_guild.ts",
     "./src/map_world.ts",
     "./src/map_water.ts",

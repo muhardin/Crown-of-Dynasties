@@ -20,6 +20,10 @@ namespace CrownOfDynasties.Models
     [Serializable] public class NotifyDue { public bool enabled; public NotifyDueItem[] items; }
     [Serializable] public class NotifyResponse : FtueResponse { public NotifySettingsInfo notify; public NotifyDue due; }
 
+    // Package 50: phones registered for push notifications (Firebase Cloud Messaging).
+    [Serializable] public class PushInfo { public int devices; public bool provider; }
+    [Serializable] public class PushResponse { public PushInfo push; }
+
     [Serializable] public class RecoveryInfo { public bool hasCode; public long createdAt; public int devices; }
     [Serializable] public class RecoveryResponse : FtueResponse { public RecoveryInfo recovery; public string code; }
 }

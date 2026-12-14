@@ -191,6 +191,11 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - The trial Legendary fights in the opening siege, with a hero switch button on the battle screen.
 - The server replays every Dynasty Siege record before it pays a reward.
 - Balance pass on beasts, Trial of Ages, world boss, shrines, tribes and Blitz items: see [balance_proposal.md](balance_proposal.md) Part 3.
+- Siege wins from older game versions: refused by default; a GM can allow them for up to 30 days during an update.
+- The trial Legendary's share is set per Nation, so all 9 Nations pass the opening siege balance rules.
+- Phone pushes for attacks, scouts, Guild rallies, Guild mail and the daily event reset, with quiet hours. Needs a Firebase project to send for real.
+- Web shop page for Gems top-up with a Top-up ID. Needs a payment provider to take real money.
+- Asset check: no broken references; the missing art and audio are listed in [Code/asset_audit.md](Code/asset_audit.md). Hang Tuah's portrait is now used.
 
 ## Release gates still open
 

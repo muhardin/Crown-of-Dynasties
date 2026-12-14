@@ -809,6 +809,7 @@ const rpcGuildMailSend: nkruntime.RpcFunction = function (ctx, _logger, nk, payl
   const result = { sent: ks.length };
   logRequest(state, req.requestId, 'guild_mail_send', result);
   commitGuild(nk, null, ks);
+  for (let i = 1; i < ks.length; i++) pushNotifySafe(nk, _logger, ctx.env, ks[i].userId, 'guild', 'guild_mail', { name: me.name, title: title }, now); // package 50
   return respond(state, result);
 };
 

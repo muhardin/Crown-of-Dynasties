@@ -1168,6 +1168,9 @@ function InitModule(
   initializer.registerRpc('treasury_claim', rpcTreasuryClaim);
   initializer.registerRpc('dev_daily', rpcDevDaily);
   initializer.registerRpc('dev_settle_now', rpcDevSettleNow);
+  initializer.registerRpc('push_register', rpcPushRegister); // package 50
+  initializer.registerRpc('push_unregister', rpcPushUnregister);
+  initializer.registerRpc('dev_push', rpcDevPush);
   initializer.registerRpc('mod_reports', rpcModReports);
   initializer.registerRpc('mod_resolve', rpcModResolve);
   initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -1248,6 +1251,8 @@ function InitModule(
   initializer.registerRpc('account_links', rpcAccountLinks);
   initializer.registerRpc('signature_items', rpcSignatureCatalog);
   initializer.registerRpc('web_topup_paid', rpcWebTopupPaid);
+  initializer.registerRpc('web_shop_catalog', rpcWebShopCatalog); // package 51
+  initializer.registerRpc('web_topup_lookup', rpcWebTopupLookup);
   initializer.registerRpc('creator_code', rpcCreatorCode);
   initializer.registerRpc('gm_commerce', rpcGmCommerce);
   initializer.registerRpc('dev_web_order', rpcDevWebOrder);

@@ -3387,6 +3387,9 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('treasury_claim', rpcTreasuryClaim);
     initializer.registerRpc('dev_daily', rpcDevDaily);
     initializer.registerRpc('dev_settle_now', rpcDevSettleNow);
+    initializer.registerRpc('push_register', rpcPushRegister); // package 50
+    initializer.registerRpc('push_unregister', rpcPushUnregister);
+    initializer.registerRpc('dev_push', rpcDevPush);
     initializer.registerRpc('mod_reports', rpcModReports);
     initializer.registerRpc('mod_resolve', rpcModResolve);
     initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -3468,6 +3471,8 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('account_links', rpcAccountLinks);
     initializer.registerRpc('signature_items', rpcSignatureCatalog);
     initializer.registerRpc('web_topup_paid', rpcWebTopupPaid);
+    initializer.registerRpc('web_shop_catalog', rpcWebShopCatalog); // package 51
+    initializer.registerRpc('web_topup_lookup', rpcWebTopupLookup);
     initializer.registerRpc('creator_code', rpcCreatorCode);
     initializer.registerRpc('gm_commerce', rpcGmCommerce);
     initializer.registerRpc('dev_web_order', rpcDevWebOrder);
@@ -5722,6 +5727,9 @@ var COMMERCE_FLAGS_KEY = 'flags';
 var WEB_ORDER_COLLECTION = 'web_orders';
 var CREATOR_COLLECTION = 'creator_codes';
 var CREATOR_CHANGE_COOLDOWN_SEC = 7 * 86400;
+var WEB_TOPUP_IDS = 'web_topup_ids'; // system user, key = Top-up ID, value { userId }
+var WEB_ORDERS_MINE = 'web_orders_mine'; // per player, key = order id: web orders paid for this account
+var TOPUP_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function commerceFlags(nk) {
     var o = nk.storageRead([{ collection: COMMERCE_COLLECTION, key: COMMERCE_FLAGS_KEY, userId: SYSTEM_USER_ID }]);
     var v = (o[0] ? o[0].value : {});
@@ -5764,7 +5772,10 @@ var rpcWebTopupPaid = function (ctx, logger, nk, payload) {
     catch (e) {
         throw new Error('Unknown account.');
     }
-    nk.storageWrite([{ collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID, value: { orderId: orderId, userId: userId, productId: productId, paidAt: nowSeconds(), status: 'paid' }, version: '*', permissionRead: 0, permissionWrite: 0 }]);
+    nk.storageWrite([
+        { collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID, value: { orderId: orderId, userId: userId, productId: productId, paidAt: nowSeconds(), status: 'paid' }, version: '*', permissionRead: 0, permissionWrite: 0 },
+        { collection: WEB_ORDERS_MINE, key: orderId, userId: userId, value: { productId: productId, paidAt: nowSeconds() }, permissionRead: 0, permissionWrite: 0 } // package 51: the game lists it to claim
+    ]);
     return JSON.stringify({ ok: true });
 };
 function INITIAL_OFFERS_FOR_SKU(sku) {
@@ -5784,6 +5795,79 @@ function validateWebOrder(ctx, nk, orderId) {
         throw new Error('That web order was refunded.');
     return { store: 'web', transactionId: orderId, productId: String(v.productId), environment: 'web' };
 }
+// ---------------------------------------------------------------- package 51: the web shop page
+// The player types their Top-up ID on the web shop (Code/web). It is shown in the game's Gems tab,
+// names one account, and is not a password: it only lets someone pay for that account.
+function topupIdFor(nk, userId) {
+    var hex = nk.sha256Hash('cod-topup|' + userId);
+    var id = '';
+    for (var i = 0; i < 8; i++) {
+        id += TOPUP_ID_ALPHABET[parseInt(hex.substr(i * 2, 2), 16) % TOPUP_ID_ALPHABET.length];
+        if (i === 3)
+            id += '-';
+    }
+    return id;
+}
+function normTopupId(v) {
+    var raw = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return raw.length === 8 ? raw.slice(0, 4) + '-' + raw.slice(4) : '';
+}
+// The player's Top-up ID, written to the lookup index the first time it is shown.
+function ensureTopupId(nk, userId) {
+    var id = topupIdFor(nk, userId);
+    var cur = nk.storageRead([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID }]);
+    if (!cur.length)
+        nk.storageWrite([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID, value: { userId: userId }, permissionRead: 0, permissionWrite: 0 }]);
+    return id;
+}
+// What the Gems tab shows about the web shop: whether it is open, the Top-up ID, and paid web orders
+// not yet added to this account.
+function webShopView(nk, state) {
+    var open = commerceFlags(nk).webTopup;
+    if (!open)
+        return { open: false, topupId: '', pending: [] };
+    var mine = nk.storageList(state.userId, WEB_ORDERS_MINE, 50).objects || [];
+    var pending = [];
+    for (var i = 0; i < mine.length; i++) {
+        var orderId = mine[i].key;
+        var claimed = nk.storageRead([{ collection: PURCHASE_COLLECTION, key: 'web:' + orderId, userId: SYSTEM_USER_ID }]);
+        if (claimed.length)
+            continue;
+        var order = nk.storageRead([{ collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID }]);
+        if (!order.length || order[0].value.status !== 'paid')
+            continue;
+        var o = INITIAL_OFFERS_FOR_SKU(String(mine[i].value.productId));
+        if (o)
+            pending.push({ orderId: orderId, offerId: o.id, name: o.name, paidAt: mine[i].value.paidAt || 0 });
+    }
+    return { open: true, topupId: ensureTopupId(nk, state.userId), pending: pending };
+}
+// Web shop backend (http key): what can be bought on the web.
+var rpcWebShopCatalog = function (ctx, _logger, nk, _payload) {
+    if (ctx.userId)
+        throw new Error('This call is for the web shop only.');
+    var open = commerceFlags(nk).webTopup;
+    var offers = !open ? [] : SHOP_OFFERS.filter(function (o) { return o.sku && categoryOpen(nk, o.category); }).map(function (o) { return ({ sku: o.sku, offerId: o.id, name: o.name, description: o.description, usd: o.usd, gems: o.grants.gems || 0, category: o.category }); });
+    return JSON.stringify({ open: open, offers: offers });
+};
+// Web shop backend (http key): whose castle a Top-up ID names, so the buyer can check before paying.
+var rpcWebTopupLookup = function (ctx, _logger, nk, payload) {
+    if (ctx.userId)
+        throw new Error('This call is for the web shop only.');
+    if (!commerceFlags(nk).webTopup)
+        throw new Error('Web top-up is not open yet.');
+    var id = normTopupId(parsePayload(payload).topupId);
+    if (!id)
+        throw new Error('A Top-up ID has 8 letters and numbers, like ABCD-2345.');
+    var o = nk.storageRead([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID }]);
+    if (!o.length)
+        return JSON.stringify({ found: false });
+    var userId = String(o[0].value.userId);
+    var k = loadKingdom(nk, userId);
+    if (!k)
+        return JSON.stringify({ found: false });
+    return JSON.stringify({ found: true, topupId: id, userId: userId, castleName: k.castleName || playerName(k), nation: k.nation || '', castleLevel: k.buildings && k.buildings.castle ? k.buildings.castle.level : 1 });
+};
 function normCreatorCode(c) {
     return String(c || '').trim().toUpperCase();
 }
@@ -7508,6 +7592,358 @@ function terrainFactorFor(troops, id, heroId) {
     }
     return base > 0 ? mod / base : 1;
 }
+// Package 50: push notifications while the game is closed, for what other players and the calendar do.
+//
+//   * Timers the player starts (buildings, research, troops, marches) are planned on the phone itself
+//     (phoneNotices in device_settings.ts). This file covers what the phone cannot know: an attack or a
+//     scout on the castle, a Guild rally or Guild mail, and the start of the day's event.
+//   * One sender: Firebase Cloud Messaging (HTTP v1). FCM also reaches iPhones once the APNs key is
+//     uploaded in the Firebase console, so the server needs no Apple key of its own.
+//   * The server signs in to FCM with a service account set in the runtime environment:
+//     COD_FCM_PROJECT_ID, COD_FCM_CLIENT_EMAIL and COD_FCM_PRIVATE_KEY (the PEM key; "\n" may be
+//     written as the two characters backslash and n). Without them nothing is sent, and every notice
+//     is still decided and logged (push_log), so the rules can be tested before the account exists.
+//   * The player's own notification settings decide (device_settings.ts): types on or off, and quiet
+//     hours, which hold a notice until they end. Attacks come through quiet hours unless the player
+//     turned that off. Several notices held for one morning arrive as one.
+//   * Texts are written in the phone's language as it was when the device registered (en, id, ms;
+//     other languages get English), because the game is not running to translate them.
+var PUSH_DEVICES = 'push_devices'; // per player, key 'devices'
+var PUSH_OUTBOX = 'push_outbox'; // system user, key 'queue': notices held for quiet hours
+var PUSH_SYSTEM = 'push_system'; // system user: 'fcm_auth' (access token), 'event_day'
+var PUSH_LOG = 'push_log'; // per player, key 'log': the last notices decided, for support and tests
+var PUSH_MAX_DEVICES = 5;
+var PUSH_LOG_KEEP = 20;
+var PUSH_OUTBOX_MAX = 5000;
+var PUSH_FLUSH_LIMIT = 300;
+var PUSH_GUILD_COOLDOWN_SEC = 600; // at most one Guild mail push per player in 10 minutes
+var PUSH_PLATFORMS = ['android', 'ios'];
+var PUSH_LANGS = ['en', 'id', 'ms'];
+var FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+var FCM_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+var PUSH_TEXTS = {
+    en: {
+        attack: ['Your castle is under attack', '{name} is marching on your castle and arrives in {min} min.'],
+        scout: ['Scouts at your castle', '{name} sent scouts to your castle. They arrive in {min} min.'],
+        rally: ['Guild rally', '{name} opened a rally on {target}. Departure in {min} min.'],
+        guild_mail: ['Guild mail', '{name}: {title}'],
+        event: ['Today\'s event', '{event} has started. {detail}'],
+        held_many: ['Crown of Dynasties', '{count} things happened while you were away.']
+    },
+    id: {
+        attack: ['Kastilmu diserang', '{name} sedang bergerak menyerang kastilmu dan tiba dalam {min} menit.'],
+        scout: ['Pengintai di kastilmu', '{name} mengirim pengintai ke kastilmu. Tiba dalam {min} menit.'],
+        rally: ['Rally Guild', '{name} membuka rally ke {target}. Berangkat dalam {min} menit.'],
+        guild_mail: ['Surat Guild', '{name}: {title}'],
+        event: ['Event hari ini', '{event} sudah dimulai. {detail}'],
+        held_many: ['Crown of Dynasties', '{count} hal terjadi selama kamu pergi.']
+    },
+    ms: {
+        attack: ['Istana anda diserang', '{name} sedang mara ke istana anda dan tiba dalam {min} minit.'],
+        scout: ['Pengintip di istana anda', '{name} menghantar pengintip ke istana anda. Tiba dalam {min} minit.'],
+        rally: ['Rali Guild', '{name} membuka rali ke {target}. Bertolak dalam {min} minit.'],
+        guild_mail: ['Surat Guild', '{name}: {title}'],
+        event: ['Acara hari ini', '{event} telah bermula. {detail}'],
+        held_many: ['Crown of Dynasties', '{count} perkara berlaku semasa anda tiada.']
+    }
+};
+function pushText(lang, key, vars) {
+    var t = (PUSH_TEXTS[lang] || PUSH_TEXTS.en)[key] || PUSH_TEXTS.en[key];
+    var fill = function (s) { return s.replace(/\{(\w+)\}/g, function (_m, k) { return (vars[k] !== undefined ? String(vars[k]) : ''); }); };
+    return { title: fill(t[0]), body: fill(t[1]).trim() };
+}
+// --------------------------------------------------------------------------- storage
+function readPushDoc(nk, userId) {
+    var objs = nk.storageRead([{ collection: PUSH_DEVICES, key: 'devices', userId: userId }]);
+    var v = objs.length ? objs[0].value : null;
+    return { devices: v && v.devices ? v.devices : [], lang: v && v.lang ? v.lang : 'en', prefs: v && v.prefs ? v.prefs : null, lastGuildAt: v ? v.lastGuildAt || 0 : 0 };
+}
+function writePushDoc(nk, userId, doc) {
+    nk.storageWrite([{ collection: PUSH_DEVICES, key: 'devices', userId: userId, value: doc, permissionRead: 0, permissionWrite: 0 }]);
+}
+function prefsFromState(state) {
+    var n = notifyOf(state);
+    return { enabled: n.enabled, categories: n.categories, quietStart: n.quietStart, quietEnd: n.quietEnd, tzOffsetMin: n.tzOffsetMin, attacksDuringQuiet: n.attacksDuringQuiet };
+}
+// Called whenever the player changes their notification settings, so the sender needs no kingdom load.
+function pushSyncPrefs(nk, state) {
+    var doc = readPushDoc(nk, state.userId);
+    if (!doc.devices.length)
+        return;
+    doc.prefs = prefsFromState(state);
+    writePushDoc(nk, state.userId, doc);
+}
+function pushLog(nk, userId, entry) {
+    var objs = nk.storageRead([{ collection: PUSH_LOG, key: 'log', userId: userId }]);
+    var list = objs.length && objs[0].value.entries ? objs[0].value.entries : [];
+    list.unshift(entry);
+    while (list.length > PUSH_LOG_KEEP)
+        list.pop();
+    nk.storageWrite([{ collection: PUSH_LOG, key: 'log', userId: userId, value: { entries: list }, permissionRead: 0, permissionWrite: 0 }]);
+}
+function readOutbox(nk) {
+    var objs = nk.storageRead([{ collection: PUSH_OUTBOX, key: 'queue', userId: SYSTEM_USER_ID }]);
+    return objs.length ? { items: objs[0].value.items || [], version: objs[0].version } : { items: [], version: '*' };
+}
+function writeOutbox(nk, items, version) {
+    while (items.length > PUSH_OUTBOX_MAX)
+        items.shift(); // the oldest held notices go first
+    nk.storageWrite([{ collection: PUSH_OUTBOX, key: 'queue', userId: SYSTEM_USER_ID, value: { items: items }, version: version, permissionRead: 0, permissionWrite: 0 }]);
+}
+function enqueuePush(nk, n) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+        var ob = readOutbox(nk);
+        var items = ob.items.slice();
+        items.push(n);
+        try {
+            writeOutbox(nk, items, ob.version);
+            return;
+        }
+        catch (_e) { /* another writer won; read again */ }
+    }
+    throw new Error('The notification queue is busy.');
+}
+function fcmConfig(env) {
+    if (!env || !env['COD_FCM_PROJECT_ID'] || !env['COD_FCM_CLIENT_EMAIL'] || !env['COD_FCM_PRIVATE_KEY'])
+        return null;
+    return { projectId: env['COD_FCM_PROJECT_ID'], clientEmail: env['COD_FCM_CLIENT_EMAIL'], privateKey: env['COD_FCM_PRIVATE_KEY'].replace(/\\n/g, '\n') };
+}
+// An OAuth access token for FCM, kept until five minutes before it ends.
+function fcmAccessToken(nk, cfg, now) {
+    var objs = nk.storageRead([{ collection: PUSH_SYSTEM, key: 'fcm_auth', userId: SYSTEM_USER_ID }]);
+    var cached = objs.length ? objs[0].value : null;
+    if (cached && cached.token && cached.exp > now + 300 && cached.email === cfg.clientEmail)
+        return cached.token;
+    var jwt = nk.jwtGenerate('RS256', cfg.privateKey, { iss: cfg.clientEmail, scope: FCM_SCOPE, aud: FCM_TOKEN_URL, iat: now, exp: now + 3600 });
+    var res = nk.httpRequest(FCM_TOKEN_URL, 'post', { 'Content-Type': 'application/x-www-form-urlencoded' }, 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + encodeURIComponent(jwt), 10000);
+    if (res.code !== 200)
+        throw new Error("FCM sign-in failed (".concat(res.code, ")."));
+    var body = JSON.parse(res.body);
+    nk.storageWrite([{ collection: PUSH_SYSTEM, key: 'fcm_auth', userId: SYSTEM_USER_ID, value: { token: body.access_token, exp: now + Number(body.expires_in || 3600), email: cfg.clientEmail }, permissionRead: 0, permissionWrite: 0 }]);
+    return body.access_token;
+}
+// The FCM v1 message for one phone. Attacks are sent with high priority so Android wakes the phone.
+function fcmMessage(token, category, title, body) {
+    return {
+        message: {
+            token: token,
+            notification: { title: title, body: body },
+            data: { category: category },
+            android: { priority: category === 'attacks' ? 'high' : 'normal', notification: { channel_id: 'cod_alerts' } },
+            apns: { headers: { 'apns-priority': category === 'attacks' ? '10' : '5' }, payload: { aps: { sound: 'default' } } }
+        }
+    };
+}
+// Sends now to every registered phone of the player. Returns what happened, for the log.
+function deliverPush(nk, logger, env, userId, category, title, body, now) {
+    var doc = readPushDoc(nk, userId);
+    if (!doc.devices.length)
+        return 'no_device';
+    var cfg = fcmConfig(env);
+    if (!cfg)
+        return 'no_provider';
+    var access = '';
+    try {
+        access = fcmAccessToken(nk, cfg, now);
+    }
+    catch (e) {
+        logger.error('push: %s', String(e));
+        return 'provider_error';
+    }
+    var url = "https://fcm.googleapis.com/v1/projects/".concat(encodeURIComponent(cfg.projectId), "/messages:send");
+    var sent = 0;
+    var keep = [];
+    for (var i = 0; i < doc.devices.length; i++) {
+        var d = doc.devices[i];
+        var res = null;
+        try {
+            res = nk.httpRequest(url, 'post', { 'Content-Type': 'application/json', Authorization: 'Bearer ' + access }, JSON.stringify(fcmMessage(d.token, category, title, body)), 10000);
+        }
+        catch (e) {
+            logger.warn('push: send failed: %s', String(e));
+        }
+        if (res && res.code === 200)
+            sent++;
+        // FCM answers 404 (UNREGISTERED) or 400 (INVALID_ARGUMENT) for a token that no longer works.
+        var gone = !!res && (res.code === 404 || (res.code === 400 && res.body.indexOf('registration token') >= 0));
+        if (!gone)
+            keep.push(d);
+    }
+    if (keep.length !== doc.devices.length) {
+        doc.devices = keep;
+        writePushDoc(nk, userId, doc);
+    }
+    return sent > 0 ? "sent_".concat(sent) : 'provider_error';
+}
+// Decides one notice for one player: off, held for quiet hours, or sent now.
+function pushNotify(nk, logger, env, userId, category, key, vars, now) {
+    if (NOTIFY_CATEGORIES.indexOf(category) < 0)
+        throw new Error('Unknown notification type: ' + category);
+    var doc = readPushDoc(nk, userId);
+    if (!doc.devices.length)
+        return 'no_device';
+    var prefs = doc.prefs || defaultNotify();
+    var text = pushText(doc.lang, key, vars);
+    var log = function (result, deliverAt) { pushLog(nk, userId, { at: now, category: category, title: text.title, body: text.body, result: result, deliverAt: deliverAt }); return result; };
+    if (!prefs.enabled || prefs.categories[category] === false)
+        return log('off', 0);
+    if (key === 'guild_mail') {
+        if (now - (doc.lastGuildAt || 0) < PUSH_GUILD_COOLDOWN_SEC)
+            return log('cooldown', 0);
+        doc.lastGuildAt = now;
+        writePushDoc(nk, userId, doc);
+    }
+    var delay = category === 'attacks' && prefs.attacksDuringQuiet ? 0 : quietDelay(prefs, now);
+    if (delay > 0) {
+        enqueuePush(nk, { userId: userId, category: category, title: text.title, body: text.body, deliverAt: now + delay, id: nk.uuidv4() });
+        return log('held', now + delay);
+    }
+    return log(deliverPush(nk, logger, env, userId, category, text.title, text.body, now), now);
+}
+// Never lets a notice break the action that caused it.
+function pushNotifySafe(nk, logger, env, userId, category, key, vars, now) {
+    try {
+        pushNotify(nk, logger, env, userId, category, key, vars, now);
+    }
+    catch (e) {
+        logger.warn('push: %s', String(e));
+    }
+}
+// Sends held notices whose quiet hours are over. Several for one player become one.
+function flushPushOutbox(nk, logger, env, now) {
+    var ob = readOutbox(nk);
+    if (!ob.items.length)
+        return 0;
+    var due = {};
+    var rest = [];
+    var taken = 0;
+    for (var i = 0; i < ob.items.length; i++) {
+        var n = ob.items[i];
+        if (n.deliverAt <= now && taken < PUSH_FLUSH_LIMIT) {
+            (due[n.userId] = due[n.userId] || []).push(n);
+            taken++;
+        }
+        else
+            rest.push(n);
+    }
+    if (!taken)
+        return 0;
+    try {
+        writeOutbox(nk, rest, ob.version);
+    }
+    catch (_e) {
+        return 0;
+    } // another sweep took them
+    var users = 0;
+    for (var uid in due) {
+        var list = due[uid];
+        var doc = readPushDoc(nk, uid);
+        var one = list.length === 1 ? list[0] : null;
+        var text = one ? { title: one.title, body: one.body } : pushText(doc.lang, 'held_many', { count: list.length });
+        var category = one ? one.category : 'events';
+        var result = deliverPush(nk, logger, env, uid, category, text.title, text.body, now);
+        pushLog(nk, uid, { at: now, category: category, title: text.title, body: text.body, result: 'flushed_' + result, deliverAt: now });
+        users++;
+    }
+    return users;
+}
+// Once per game day, every registered phone hears about the day's event (held through quiet hours).
+function announceEventDay(nk, logger, env, now) {
+    var day = dailyDayOf(now);
+    var objs = nk.storageRead([{ collection: PUSH_SYSTEM, key: 'event_day', userId: SYSTEM_USER_ID }]);
+    var last = objs.length ? Number(objs[0].value.day) || 0 : 0;
+    if (last >= day)
+        return 0;
+    try {
+        nk.storageWrite([{ collection: PUSH_SYSTEM, key: 'event_day', userId: SYSTEM_USER_ID, value: { day: day }, version: objs.length ? objs[0].version : '*', permissionRead: 0, permissionWrite: 0 }]);
+    }
+    catch (_e) {
+        return 0;
+    } // another sweep announced it
+    if (last === 0)
+        return 0; // the first sweep after install only marks the day
+    var ev = eventOfDay(eventCalendar(nk), day);
+    var count = 0;
+    var cursor = undefined;
+    for (var page = 0; page < 50; page++) {
+        var res = nk.storageList(undefined, PUSH_DEVICES, 100, cursor);
+        var list = res.objects || [];
+        for (var i = 0; i < list.length; i++) {
+            pushNotifySafe(nk, logger, env, list[i].userId, 'events', 'event', { event: ev.name, detail: ev.description }, now);
+            count++;
+        }
+        if (!res.cursor)
+            break;
+        cursor = res.cursor;
+    }
+    return count;
+}
+// Called by the settler (settler.ts) on its sweeps.
+function pushSweep(nk, logger, env, now) {
+    var flushed = 0, announced = 0;
+    try {
+        announced = announceEventDay(nk, logger, env, now);
+    }
+    catch (e) {
+        logger.error('push event day: %s', String(e));
+    }
+    try {
+        flushed = flushPushOutbox(nk, logger, env, now);
+    }
+    catch (e) {
+        logger.error('push flush: %s', String(e));
+    }
+    return { flushed: flushed, announced: announced };
+}
+// --------------------------------------------------------------------------- RPCs
+// The phone sends its FCM token after the player allows notifications (and again when it changes).
+var rpcPushRegister = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var token = String(req.token || '').trim();
+    if (token.length < 20 || token.length > 4096 || /\s/.test(token))
+        throw new Error('That is not a notification token.');
+    var platform = String(req.platform || '');
+    if (PUSH_PLATFORMS.indexOf(platform) < 0)
+        throw new Error('platform must be android or ios.');
+    var lang = PUSH_LANGS.indexOf(String(req.lang || '')) >= 0 ? String(req.lang) : 'en';
+    var now = nowSeconds();
+    var doc = readPushDoc(nk, state.userId);
+    var devices = doc.devices.filter(function (d) { return d.token !== token; });
+    devices.push({ token: token, platform: platform, at: now });
+    while (devices.length > PUSH_MAX_DEVICES)
+        devices.shift(); // the phone not seen the longest goes
+    doc.devices = devices;
+    doc.lang = lang;
+    doc.prefs = prefsFromState(state);
+    writePushDoc(nk, state.userId, doc);
+    return JSON.stringify({ push: { devices: devices.length, provider: !!fcmConfig(ctx.env) } });
+};
+var rpcPushUnregister = function (ctx, _logger, nk, payload) {
+    if (!ctx.userId)
+        throw new Error('Unauthorized');
+    var req = parsePayload(payload);
+    var doc = readPushDoc(nk, ctx.userId);
+    var token = String(req.token || '');
+    doc.devices = token ? doc.devices.filter(function (d) { return d.token !== token; }) : [];
+    writePushDoc(nk, ctx.userId, doc);
+    return JSON.stringify({ push: { devices: doc.devices.length, provider: !!fcmConfig(ctx.env) } });
+};
+// Dev: what the server decided for the caller's notices, and a sweep on demand.
+var rpcDevPush = function (ctx, logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Not available.');
+    if (!ctx.userId)
+        throw new Error('Unauthorized');
+    var req = parsePayload(payload);
+    var now = nowSeconds() + Math.max(0, Math.floor(Number(req.advanceSec) || 0));
+    var sweep = null;
+    if (req.sweep)
+        sweep = { flushed: flushPushOutbox(nk, logger, ctx.env, now) };
+    var objs = nk.storageRead([{ collection: PUSH_LOG, key: 'log', userId: ctx.userId }]);
+    var held = readOutbox(nk).items.filter(function (n) { return n.userId === ctx.userId; }).length;
+    return JSON.stringify({ log: objs.length ? objs[0].value.entries || [] : [], held: held, sweep: sweep, devices: readPushDoc(nk, ctx.userId).devices.length });
+};
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
 //   when that Guild's leader accepts, members of the two Guilds cannot send attacks or scouts at
@@ -11147,6 +11583,8 @@ var rpcGuildMailSend = function (ctx, _logger, nk, payload) {
     var result = { sent: ks.length };
     logRequest(state, req.requestId, 'guild_mail_send', result);
     commitGuild(nk, null, ks);
+    for (var i = 1; i < ks.length; i++)
+        pushNotifySafe(nk, _logger, ctx.env, ks[i].userId, 'guild', 'guild_mail', { name: me.name, title: title }, now); // package 50
     return respond(state, result);
 };
 // ---------------------------------------------------------------------------
@@ -11577,6 +12015,14 @@ var rpcRallyStart = function (ctx, _logger, nk, payload) {
         addSystemChat(g, "".concat(me.name, " opened a rally on ").concat(def.label, " (Lv.").concat(def.level, "). Departure at ").concat(new Date((now + wait) * 1000).toISOString().slice(11, 16), " UTC. Join from the Citadel tab."), now);
         var auto = autoJoinRally(nk, g, r, state, now); // package 41
         g.citadel = { rally: r, history: c.history || [], seq: seq };
+        var _loop_7 = function (i) {
+            var uid = g.members[i].userId;
+            if (uid !== me.userId && !r.participants.some(function (p) { return p.userId === uid; }))
+                pushNotifySafe(nk, _logger, ctx.env, uid, 'guild', 'rally', { name: me.name, target: "".concat(def.label, " (Lv.").concat(def.level, ")"), min: Math.max(1, Math.round(wait / 60)) }, now);
+        };
+        for (var i = 0; i < g.members.length; i++) {
+            _loop_7(i);
+        }
         return { kingdoms: auto, result: { started: r.id, autoJoined: auto.length } };
     });
 };
@@ -12280,6 +12726,9 @@ var rpcPvpDispatch = function (ctx, _logger, nk, payload) {
     var result = { march: march };
     logRequest(state, req.requestId, 'pvp_dispatch', result);
     commitPvp(nk, [state], [{ userId: targetId, doc: { seq: seq, entries: entries, embassy: ib.doc.embassy }, version: ib.version }]);
+    if (kind === 'attack' || kind === 'scout') { // package 50: the defender hears about it even with the game closed
+        pushNotifySafe(nk, _logger, ctx.env, targetId, 'attacks', kind === 'attack' ? 'attack' : 'scout', { name: state.castleName || playerName(state), min: Math.max(1, Math.round(travel / 60)) }, now);
+    }
     return respond(state, result);
 };
 // Turns an outbound march back, or calls stationed reinforcements home.
@@ -13264,8 +13713,9 @@ var settlerJoin = function (_ctx, _logger, _nk, _d, _tick, state, _presences) {
 var settlerLeave = function (_ctx, _logger, _nk, _d, _tick, state, _presences) {
     return { state: state };
 };
-var settlerLoop = function (_ctx, logger, nk, _d, tick, state, _messages) {
+var settlerLoop = function (ctx, logger, nk, _d, tick, state, _messages) {
     if (tick % SETTLER_SWEEP_EVERY === 0) {
+        pushSweep(nk, logger, ctx.env, nowSeconds()); // package 50: held notices and the day's event
         try {
             var r = settleEverythingDue(nk, logger, nowSeconds());
             if (r.castles || r.rallies || r.war)
@@ -13357,7 +13807,7 @@ function groupReports(all, includeResolved, nk) {
     var page = list.slice(0, MOD_LIST_LIMIT);
     // Whether the message is still in chat, and hidden.
     var guilds = {};
-    var _loop_7 = function (i) {
+    var _loop_8 = function (i) {
         var e = page[i];
         if (!(e.guildId in guilds))
             guilds[e.guildId] = loadGuild(nk, e.guildId);
@@ -13369,7 +13819,7 @@ function groupReports(all, includeResolved, nk) {
         e.authorMutedUntil = m ? m.mutedUntil || 0 : 0;
     };
     for (var i = 0; i < page.length; i++) {
-        _loop_7(i);
+        _loop_8(i);
     }
     return page;
 }
@@ -14085,13 +14535,13 @@ function rewardText(r) {
     if (r.gems)
         parts.push("+".concat(fmt(r.gems), " Gems"));
     if (r.items) {
-        var _loop_8 = function (k) {
+        var _loop_9 = function (k) {
             var def = INVENTORY_DEFS.filter(function (d) { return d.id === k; })[0];
             if (r.items[k] > 0)
                 parts.push("".concat(r.items[k], "\u00D7 ").concat(def ? def.name : k));
         };
         for (var k in r.items) {
-            _loop_8(k);
+            _loop_9(k);
         }
     }
     return parts.join(' · ');
@@ -16632,8 +17082,8 @@ var rpcDevHero = function (ctx, _logger, nk, payload) {
 //     device, and creating a new code replaces the old one, so a used or leaked code can be retired.
 //   * Notification settings: categories on/off, quiet hours in the player's local time, and
 //     notify_due, which lists the timer notifications the player would get, each moved to the end of
-//     quiet hours when it would land inside them. A push sender (or the phone's local notifications)
-//     schedules from this list.
+//     quiet hours when it would land inside them. The phone's local notifications
+//     schedule from this list; push.ts (package 50) uses the same settings for what other players do.
 var RECOVERY_PREFIX = 'cod-recovery-';
 var RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I
 var RECOVERY_GROUPS = 4;
@@ -16682,14 +17132,14 @@ function notifyDue(state, now) {
     var n = notifyOf(state);
     var raw = [];
     var b = state.buildings;
-    var _loop_9 = function (k) {
+    var _loop_10 = function (k) {
         if (b[k] && b[k].upgradeFinishAt > now) {
             var def = CITY_BUILDINGS.filter(function (x) { return x.key === k; })[0];
             raw.push({ category: 'construction', title: "".concat(def ? def.name : k, " Lv.").concat(b[k].level + 1, " is finished."), at: b[k].upgradeFinishAt });
         }
     };
     for (var k in b) {
-        _loop_9(k);
+        _loop_10(k);
     }
     if (state.activeResearch && state.activeResearch.finishAt > now) {
         var r = researchNode(state.activeResearch.researchId);
@@ -16792,6 +17242,7 @@ var rpcNotifySet = function (ctx, _logger, nk, payload) {
         n.attacksDuringQuiet = req.attacksDuringQuiet;
     state.notify = { enabled: n.enabled, categories: n.categories, quietStart: n.quietStart, quietEnd: n.quietEnd, tzOffsetMin: n.tzOffsetMin, attacksDuringQuiet: n.attacksDuringQuiet };
     saveKingdom(nk, ctx.userId, state);
+    pushSyncPrefs(nk, state); // package 50: push notices follow the same settings
     return respond(state, { notify: notifyView(state), due: notifyDue(state, nowSeconds()) });
 };
 function newRecoveryCode(nk) {
@@ -17726,6 +18177,7 @@ function shopView(ctx, nk, state, now) {
         monthly: monthlyView(state, now),
         vipDiscount: vipPerksOf(state).shopDiscount,
         ab: abExpose(nk, state), // package 32: offer A/B variants (exposure counted once per player)
+        web: webShopView(nk, state), // package 51: Top-up ID and web orders to add
         testStore: !!ctx.env && ctx.env['COD_DEV_TOOLS'] === 'true'
     };
 }
@@ -18695,7 +19147,7 @@ function acGuard(ctx, nk, rpc) {
     var refused = null;
     var doc = updateRateDoc(nk, ctx.userId, function (d) {
         refused = null;
-        var _loop_10 = function (i) {
+        var _loop_11 = function (i) {
             var b = g.buckets[i];
             var lim = AC_LIMITS[b];
             var list = (d.b[b] || []).filter(function (t) { return t > now - lim.windowSec; });
@@ -18704,7 +19156,7 @@ function acGuard(ctx, nk, rpc) {
             d.b[b] = list;
         };
         for (var i = 0; i < g.buckets.length; i++) {
-            _loop_10(i);
+            _loop_11(i);
         }
         if (refused) {
             d.hits = pruneTimes(d.hits.concat([now]), now - 3600, 50);
@@ -18922,7 +19374,7 @@ var rpcGmAcAppealResolve = function (ctx, _logger, nk, payload) {
 function detectorStats(nk) {
     var all = allAlerts(nk);
     var out = [];
-    var _loop_11 = function (kind) {
+    var _loop_12 = function (kind) {
         var list = all.filter(function (a) { return a.kind === kind; });
         var confirmed = list.filter(function (a) { return a.status === 'confirmed'; }).length;
         var dismissed = list.filter(function (a) { return a.status === 'dismissed'; }).length;
@@ -18936,7 +19388,7 @@ function detectorStats(nk) {
         });
     };
     for (var kind in AC_DETECTORS) {
-        _loop_11(kind);
+        _loop_12(kind);
     }
     return out;
 }
@@ -19182,7 +19634,7 @@ function findOpponent(nk, state, a, mine, seed) {
         return true;
     });
     var bands = [100, 200, 400];
-    var _loop_12 = function (b) {
+    var _loop_13 = function (b) {
         var fit = candidates.filter(function (r) { return Math.abs(r.score - a.rating) <= bands[b]; });
         if (fit.length > 0) {
             var r = fit[seed % fit.length];
@@ -19190,7 +19642,7 @@ function findOpponent(nk, state, a, mine, seed) {
         }
     };
     for (var b = 0; b < bands.length; b++) {
-        var state_4 = _loop_12(b);
+        var state_4 = _loop_13(b);
         if (typeof state_4 === "object")
             return state_4.value;
     }
@@ -19209,7 +19661,7 @@ function simulateArena(mine, theirs, seed) {
         round++;
         // Faster heroes act first; ties alternate by slot, attacker first.
         var order = fighters.filter(function (f) { return f.hp > 0; }).sort(function (x, y) { return (y.spd - x.spd) || (x.slot - y.slot) || (x.side - y.side); });
-        var _loop_13 = function (i) {
+        var _loop_14 = function (i) {
             var f = order[i];
             if (f.hp <= 0)
                 return "continue";
@@ -19255,7 +19707,7 @@ function simulateArena(mine, theirs, seed) {
             }
         };
         for (var i = 0; i < order.length; i++) {
-            var state_5 = _loop_13(i);
+            var state_5 = _loop_14(i);
             if (state_5 === "break")
                 break;
         }
@@ -19408,7 +19860,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
     var ids = (req.heroIds || []).map(function (x) { return String(x); });
     if (ids.length < 1 || ids.length > ARENA_TEAM_SIZE)
         throw new Error("Choose 1 to ".concat(ARENA_TEAM_SIZE, " heroes."));
-    var _loop_14 = function (i) {
+    var _loop_15 = function (i) {
         if (ids.indexOf(ids[i]) !== i)
             throw new Error('Each hero can stand in one place only.');
         var lent = borrowedHeroOf(state, now);
@@ -19416,7 +19868,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
             throw new Error('You can only field heroes you own or have borrowed.');
     };
     for (var i = 0; i < ids.length; i++) {
-        _loop_14(i);
+        _loop_15(i);
     }
     a.team = ids;
     saveArena(state, a);
@@ -20453,7 +20905,7 @@ function syncCourt(nk, now, realm) {
         var cleared = court.bookings.filter(function (b) { return b.status === 'pending' || (b.status === 'approved' && b.start > now); });
         var writes = [];
         var touched = {};
-        var _loop_15 = function (i) {
+        var _loop_16 = function (i) {
             var b = cleared[i];
             var wasApproved = b.status === 'approved';
             b.status = 'cleared';
@@ -20471,7 +20923,7 @@ function syncCourt(nk, now, realm) {
             addMail(k, { category: 'system', title: 'Royal appointment cleared', body: "A new reign began, so your ".concat(ROYAL_POSTS[b.position].name, " slot that had not started was cleared.") }, now);
         };
         for (var i = 0; i < cleared.length; i++) {
-            _loop_15(i);
+            _loop_16(i);
         }
         for (var u in touched)
             writes.push(kingdomWrite(touched[u]));
@@ -21404,7 +21856,7 @@ function settleSocial(s, now) {
 // Runs an action, then copies the perks to the caller (and to every member when they changed).
 function withSocial(ctx, nk, payload, act) {
     var req = parsePayload(payload);
-    var _loop_16 = function (attempt) {
+    var _loop_17 = function (attempt) {
         var now = nowSeconds();
         var state = requireKingdom(ctx, nk);
         var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
@@ -21419,7 +21871,7 @@ function withSocial(ctx, nk, payload, act) {
         var perks = perksFor(g, s);
         state.guildPerks = perks;
         if (s.perkVersion !== before) {
-            var _loop_17 = function (m) {
+            var _loop_18 = function (m) {
                 if (m.userId === state.userId)
                     return "continue";
                 var k = others.filter(function (o) { return o.userId === m.userId; })[0];
@@ -21434,7 +21886,7 @@ function withSocial(ctx, nk, payload, act) {
             };
             for (var _i = 0, _b = g.members; _i < _b.length; _i++) {
                 var m = _b[_i];
-                _loop_17(m);
+                _loop_18(m);
             }
         }
         try {
@@ -21446,7 +21898,7 @@ function withSocial(ctx, nk, payload, act) {
         return { value: respond(state, shallowWith(out.result || {}, { social: socialView(nk, g, me, s, state, now) })) };
     };
     for (var attempt = 0; attempt < 6; attempt++) {
-        var state_6 = _loop_16(attempt);
+        var state_6 = _loop_17(attempt);
         if (typeof state_6 === "object")
             return state_6.value;
     }
@@ -21474,7 +21926,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
     return withSocial(ctx, nk, payload, function (state, g, me, s, _req, now) {
         // Mentorship milestones are settled here, for whichever side looks first.
         var paidTo = [];
-        var _loop_18 = function (m) {
+        var _loop_19 = function (m) {
             if (m.ended || m.pendingAccept)
                 return "continue";
             var mentee = m.menteeId === state.userId ? state : loadKingdom(nk, m.menteeId);
@@ -21503,7 +21955,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
         };
         for (var _i = 0, _a = s.mentors; _i < _a.length; _i++) {
             var m = _a[_i];
-            _loop_18(m);
+            _loop_19(m);
         }
         return { kingdoms: paidTo };
     });
@@ -21568,7 +22020,7 @@ function translateText(text, from, to) {
     var words = text.split(/(\s+|[.,!?;:])/);
     var unknown = 0;
     var out = [];
-    var _loop_19 = function (i) {
+    var _loop_20 = function (i) {
         var w = words[i];
         if (!w || /^\s+$/.test(w) || /^[.,!?;:]$/.test(w)) {
             out.push(w);
@@ -21597,7 +22049,7 @@ function translateText(text, from, to) {
     };
     var out_i_1;
     for (var i = 0; i < words.length; i++) {
-        _loop_19(i);
+        _loop_20(i);
         i = out_i_1;
     }
     return { text: out.join('').replace(/\s+/g, ' ').trim(), unknown: unknown };

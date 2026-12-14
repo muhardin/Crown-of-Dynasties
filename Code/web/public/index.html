@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crown of Dynasties · Top-up</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Crown of Dynasties" class="logo">
+  <div class="lang"><button data-lang="id">ID</button><button data-lang="en">EN</button></div>
+</header>
+<main>
+  <section id="closed" class="card" hidden><p data-t="closed"></p></section>
+
+  <section id="step-id" class="card">
+    <h2 data-t="step1"></h2>
+    <p class="muted" data-t="step1help"></p>
+    <form id="lookup">
+      <input id="topup" autocomplete="off" maxlength="9" placeholder="ABCD-2345" aria-label="Top-up ID">
+      <button type="submit" data-t="check"></button>
+    </form>
+    <p id="who" class="who" hidden></p>
+    <p id="lookup-error" class="error" hidden></p>
+  </section>
+
+  <section id="step-pack" class="card" hidden>
+    <h2 data-t="step2"></h2>
+    <div id="packs" class="packs"></div>
+    <p id="pay-note" class="muted"></p>
+    <p id="pay-error" class="error" hidden></p>
+  </section>
+
+  <section id="done" class="card" hidden>
+    <h2 data-t="thanks"></h2>
+    <p id="done-text"></p>
+    <p class="muted" data-t="howtoclaim"></p>
+  </section>
+</main>
+<footer><p class="muted" data-t="footer"></p></footer>
+<script src="app.js"></script>
+</body>
+</html>

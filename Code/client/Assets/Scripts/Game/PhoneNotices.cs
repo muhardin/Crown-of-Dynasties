@@ -12,8 +12,8 @@ namespace CrownOfDynasties.Game
 {
     // Package 27: notices shown by the phone itself while the game is closed ("Castle Lv.5 is finished.").
     // The server decides what and when (types, quiet hours) and sends the plan with every kingdom
-    // answer; this class only hands it to Android. No push service is used, so things other players do
-    // while the game is closed (an attack, a Guild call) cannot be announced here.
+    // answer; this class only hands it to Android. What other players do while the game is closed (an
+    // attack, a Guild call) comes as a push from the server instead (package 50, PushTokens.cs).
     public class PhoneNotices : MonoBehaviour
     {
         public struct Planned { public string Text; public DateTime FireAt; }
@@ -32,6 +32,8 @@ namespace CrownOfDynasties.Game
             Flow.Net.OnKingdomUpdated += Take;
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel(Channel, "Crown of Dynasties", "Finished buildings, research, troops and marches", Importance.Default));
+            // Package 50: pushes from the server name this channel (push.ts, channel_id cod_alerts).
+            AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel("cod_alerts", "Attacks, Guild and events", "What other players and the calendar do while the game is closed", Importance.High));
             AndroidNotificationCenter.CancelAllDisplayedNotifications();
             ReadPermission();
 #endif
@@ -49,6 +51,7 @@ namespace CrownOfDynasties.Game
             Replan();
             if (Flow.CurrentScreen != "kingdom") return; // no question or extra call during the first steps
             SendTimeZone(source.tzOffsetMin);
+            Flow.Push?.Resend(); // package 50: the token waits for the kingdom to load
             if (plan.Count > 0) AskOnce();
         }
 
@@ -61,6 +64,7 @@ namespace CrownOfDynasties.Game
             foreach (var n in items) key += $"|{n.at}:{n.title}";
             if (key == planKey) return;
             planKey = key;
+            Flow?.Push?.Resend(); // a new language: the server writes pushes in it
             plan.Clear();
             foreach (var n in items)
             {

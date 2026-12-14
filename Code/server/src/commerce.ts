@@ -16,6 +16,9 @@ const COMMERCE_FLAGS_KEY = 'flags';
 const WEB_ORDER_COLLECTION = 'web_orders';
 const CREATOR_COLLECTION = 'creator_codes';
 const CREATOR_CHANGE_COOLDOWN_SEC = 7 * 86400;
+const WEB_TOPUP_IDS = 'web_topup_ids'; // system user, key = Top-up ID, value { userId }
+const WEB_ORDERS_MINE = 'web_orders_mine'; // per player, key = order id: web orders paid for this account
+const TOPUP_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 interface CommerceFlags { webTopup: boolean; creatorCodes: boolean }
 
@@ -58,7 +61,10 @@ const rpcWebTopupPaid: nkruntime.RpcFunction = function (ctx, logger, nk, payloa
   } catch (e) {
     throw new Error('Unknown account.');
   }
-  nk.storageWrite([{ collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID, value: { orderId: orderId, userId: userId, productId: productId, paidAt: nowSeconds(), status: 'paid' }, version: '*', permissionRead: 0, permissionWrite: 0 }]);
+  nk.storageWrite([
+    { collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID, value: { orderId: orderId, userId: userId, productId: productId, paidAt: nowSeconds(), status: 'paid' }, version: '*', permissionRead: 0, permissionWrite: 0 },
+    { collection: WEB_ORDERS_MINE, key: orderId, userId: userId, value: { productId: productId, paidAt: nowSeconds() }, permissionRead: 0, permissionWrite: 0 } // package 51: the game lists it to claim
+  ]);
   return JSON.stringify({ ok: true });
 };
 
@@ -76,6 +82,74 @@ function validateWebOrder(ctx: nkruntime.Context, nk: nkruntime.Nakama, orderId:
   if (v.status !== 'paid') throw new Error('That web order was refunded.');
   return { store: 'web', transactionId: orderId, productId: String(v.productId), environment: 'web' };
 }
+
+// ---------------------------------------------------------------- package 51: the web shop page
+// The player types their Top-up ID on the web shop (Code/web). It is shown in the game's Gems tab,
+// names one account, and is not a password: it only lets someone pay for that account.
+
+function topupIdFor(nk: nkruntime.Nakama, userId: string): string {
+  const hex = nk.sha256Hash('cod-topup|' + userId);
+  let id = '';
+  for (let i = 0; i < 8; i++) {
+    id += TOPUP_ID_ALPHABET[parseInt(hex.substr(i * 2, 2), 16) % TOPUP_ID_ALPHABET.length];
+    if (i === 3) id += '-';
+  }
+  return id;
+}
+
+function normTopupId(v: any): string {
+  const raw = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return raw.length === 8 ? raw.slice(0, 4) + '-' + raw.slice(4) : '';
+}
+
+// The player's Top-up ID, written to the lookup index the first time it is shown.
+function ensureTopupId(nk: nkruntime.Nakama, userId: string): string {
+  const id = topupIdFor(nk, userId);
+  const cur = nk.storageRead([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID }]);
+  if (!cur.length) nk.storageWrite([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID, value: { userId: userId }, permissionRead: 0, permissionWrite: 0 }]);
+  return id;
+}
+
+// What the Gems tab shows about the web shop: whether it is open, the Top-up ID, and paid web orders
+// not yet added to this account.
+function webShopView(nk: nkruntime.Nakama, state: KingdomState): any {
+  const open = commerceFlags(nk).webTopup;
+  if (!open) return { open: false, topupId: '', pending: [] };
+  const mine = nk.storageList(state.userId, WEB_ORDERS_MINE, 50).objects || [];
+  const pending: any[] = [];
+  for (let i = 0; i < mine.length; i++) {
+    const orderId = mine[i].key;
+    const claimed = nk.storageRead([{ collection: PURCHASE_COLLECTION, key: 'web:' + orderId, userId: SYSTEM_USER_ID }]);
+    if (claimed.length) continue;
+    const order = nk.storageRead([{ collection: WEB_ORDER_COLLECTION, key: orderId, userId: SYSTEM_USER_ID }]);
+    if (!order.length || (order[0].value as any).status !== 'paid') continue;
+    const o = INITIAL_OFFERS_FOR_SKU(String((mine[i].value as any).productId));
+    if (o) pending.push({ orderId: orderId, offerId: o.id, name: o.name, paidAt: (mine[i].value as any).paidAt || 0 });
+  }
+  return { open: true, topupId: ensureTopupId(nk, state.userId), pending: pending };
+}
+
+// Web shop backend (http key): what can be bought on the web.
+const rpcWebShopCatalog: nkruntime.RpcFunction = function (ctx, _logger, nk, _payload): string {
+  if (ctx.userId) throw new Error('This call is for the web shop only.');
+  const open = commerceFlags(nk).webTopup;
+  const offers = !open ? [] : SHOP_OFFERS.filter((o) => o.sku && categoryOpen(nk, o.category)).map((o) => ({ sku: o.sku, offerId: o.id, name: o.name, description: o.description, usd: o.usd, gems: o.grants.gems || 0, category: o.category }));
+  return JSON.stringify({ open: open, offers: offers });
+};
+
+// Web shop backend (http key): whose castle a Top-up ID names, so the buyer can check before paying.
+const rpcWebTopupLookup: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): string {
+  if (ctx.userId) throw new Error('This call is for the web shop only.');
+  if (!commerceFlags(nk).webTopup) throw new Error('Web top-up is not open yet.');
+  const id = normTopupId(parsePayload(payload).topupId);
+  if (!id) throw new Error('A Top-up ID has 8 letters and numbers, like ABCD-2345.');
+  const o = nk.storageRead([{ collection: WEB_TOPUP_IDS, key: id, userId: SYSTEM_USER_ID }]);
+  if (!o.length) return JSON.stringify({ found: false });
+  const userId = String((o[0].value as any).userId);
+  const k = loadKingdom(nk, userId);
+  if (!k) return JSON.stringify({ found: false });
+  return JSON.stringify({ found: true, topupId: id, userId: userId, castleName: k.castleName || playerName(k), nation: k.nation || '', castleLevel: k.buildings && (k.buildings as any).castle ? (k.buildings as any).castle.level : 1 });
+};
 
 // ---------------------------------------------------------------- creator codes
 

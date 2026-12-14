@@ -117,8 +117,9 @@ const settlerLeave: nkruntime.MatchLeaveFunction<any> = function (_ctx, _logger,
   return { state: state };
 };
 
-const settlerLoop: nkruntime.MatchLoopFunction<any> = function (_ctx, logger, nk, _d, tick, state, _messages) {
+const settlerLoop: nkruntime.MatchLoopFunction<any> = function (ctx, logger, nk, _d, tick, state, _messages) {
   if (tick % SETTLER_SWEEP_EVERY === 0) {
+    pushSweep(nk, logger, ctx.env, nowSeconds()); // package 50: held notices and the day's event
     try {
       const r = settleEverythingDue(nk, logger, nowSeconds());
       if (r.castles || r.rallies || r.war) logger.info('settler: %d castle(s), %d rally(ies), war %s', r.castles, r.rallies, r.war ? 'updated' : '-');

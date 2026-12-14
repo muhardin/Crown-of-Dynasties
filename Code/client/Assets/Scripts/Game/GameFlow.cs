@@ -70,6 +70,8 @@ namespace CrownOfDynasties.Game
             gameObject.AddComponent<TelemetryReporter>().Net = Net; // package 28: crash and error reports
             Notices = gameObject.AddComponent<PhoneNotices>(); // package 27: notices while the game is closed
             Notices.Flow = this;
+            Push = gameObject.AddComponent<PushTokens>(); // package 50: attacks, Guild and events while the game is closed
+            Push.Flow = this;
             Net.AutoConnect = false;
             Net.LoadSavedServer();
             HookBlitz(); // package 44

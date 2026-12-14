@@ -645,6 +645,9 @@ const rpcPvpDispatch: nkruntime.RpcFunction = function (ctx, _logger, nk, payloa
   const result = { march: march };
   logRequest(state, req.requestId, 'pvp_dispatch', result);
   commitPvp(nk, [state], [{ userId: targetId, doc: { seq: seq, entries: entries, embassy: ib.doc.embassy }, version: ib.version }]);
+  if (kind === 'attack' || kind === 'scout') { // package 50: the defender hears about it even with the game closed
+    pushNotifySafe(nk, _logger, ctx.env, targetId, 'attacks', kind === 'attack' ? 'attack' : 'scout', { name: state.castleName || playerName(state), min: Math.max(1, Math.round(travel / 60)) }, now);
+  }
   return respond(state, result);
 };
 

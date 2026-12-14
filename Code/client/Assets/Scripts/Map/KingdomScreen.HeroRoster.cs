@@ -16,7 +16,8 @@ namespace CrownOfDynasties.Map
 
         private static string NationName(string n) => n switch
         {
-            "indonesia" => "Indonesia", "malaysia" => "Malaysia", "china" => "China", "japan" => "Japan", "germany" => "Germany", _ => n
+            "indonesia" => "Indonesia", "malaysia" => "Malaysia", "china" => "China", "japan" => "Japan", "germany" => "Germany",
+            "thailand" => "Thailand", "vietnam" => "Vietnam", "turkey" => "Turkey", "britain" => "Britain", _ => n
         };
 
         public async void ShowHeroManage(string heroId)

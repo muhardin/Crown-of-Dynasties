@@ -35,7 +35,45 @@ namespace CrownOfDynasties.UI
             glow.rectTransform.anchorMin = glow.rectTransform.anchorMax = new Vector2(0, 0.5f);
             glow.rectTransform.sizeDelta = new Vector2(CardW + 120, CardH + 120);
             for (int i = 0; i < cards.Count; i++) BuildCard(grid, cards[i], i, onSelect);
+            if (width > MaxRowWidth) Scroller(parent, grid);
             return grid;
+        }
+
+        // The welcome layout is 1920 wide with 48 px margins. Five cards fit; with the four nations of
+        // the last expansion the row is wider, so it scrolls sideways inside the same space.
+        public const float MaxRowWidth = 1824f;
+
+        private static void Scroller(Transform parent, RectTransform grid)
+        {
+            var view = UIKit.Rect(parent, "NationScroll");
+            view.anchorMin = view.anchorMax = new Vector2(0.5f, 0.5f);
+            view.sizeDelta = new Vector2(MaxRowWidth, CardH + 150);
+            view.gameObject.AddComponent<RectMask2D>();
+            var hit = view.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            grid.SetParent(view, false);
+            grid.anchorMin = grid.anchorMax = new Vector2(0, 0.5f);
+            grid.pivot = new Vector2(0, 0.5f);
+            grid.anchoredPosition = new Vector2(CardGap, 0);
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = view;
+            scroll.content = grid;
+            scroll.vertical = false;
+            scroll.horizontal = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 50;
+        }
+
+        // Scrolls a wide row so the chosen card is in view (no-op when the row fits).
+        public static void Reveal(RectTransform grid, string id)
+        {
+            var scroll = grid != null && grid.parent != null ? grid.parent.GetComponent<ScrollRect>() : null;
+            var card = grid != null ? grid.Find("NationCard_" + id) as RectTransform : null;
+            if (scroll == null || card == null) return;
+            float span = grid.sizeDelta.x - MaxRowWidth;
+            if (span <= 0) return;
+            float centre = card.anchoredPosition.x + CardW / 2 - MaxRowWidth / 2;
+            scroll.horizontalNormalizedPosition = Mathf.Clamp01(centre / span);
         }
 
         private static void BuildCard(RectTransform grid, Card c, int index, Action<string> onSelect)

@@ -54,7 +54,8 @@ namespace CrownOfDynasties.Map
                 var icon = HudArt.IconImage(bg.transform, UITheme.CrestOf(nation), new Vector2(0, 10), 44, new Vector2(0.5f, 0.5f));
                 icon.color = new Color(1, 1, 1, 0.55f);
                 icon.raycastTarget = false;
-                string initials = nation == "china" ? "QS" : nation == "japan" ? "TH" : nation == "germany" ? "S" : "?";
+                string initials = nation == "china" ? "QS" : nation == "japan" ? "TH" : nation == "germany" ? "S" :
+                    nation == "thailand" ? "RK" : nation == "vietnam" ? "LL" : nation == "turkey" ? "O" : nation == "britain" ? "A" : "?";
                 var label = UIKit.Label(bg.transform, initials, UITheme.NumberSize, UITheme.Text, TextAnchor.LowerCenter, FontStyle.Bold);
                 UIKit.Stretch(label.rectTransform, 0, 4, 0, 0);
             }

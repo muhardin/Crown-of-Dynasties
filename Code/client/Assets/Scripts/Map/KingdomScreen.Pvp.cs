@@ -47,6 +47,8 @@ namespace CrownOfDynasties.Map
             BuildRivalPanel();
         }
 
+        private bool pvpBySea;
+
         private void BuildRivalPanel()
         {
             var c = RivalCastle;
@@ -77,6 +79,16 @@ namespace CrownOfDynasties.Map
             PanelText(panel, c.guildmate
                 ? "Reinforcements wait in their Embassy and defend if they are attacked. They stay yours: wounds go to your Hospital, and you can call them home at any time."
                 : "Scouting costs " + c.scoutFood + " Food. A shield or protection raised before your march arrives turns it back with no losses. Winning wounds part of the garrison and takes up to 10% of their resources.", top + 6, 90, 19).color = UIKit.Muted;
+            // Package 42: march over land or sail round the coast; package 45: a bounty on this castle.
+            if (c.seaSec > 0 && !c.self)
+            {
+                float right = 0;
+                RowButton(panel, pvpBySea ? "Go by land" : "Go by sea", () => { pvpBySea = !pvpBySea; BuildRivalPanel(); }, top + 106, ref right, 200, "PvpSea");
+                string way = $"{(pvpBySea ? "<b>By sea</b>" : "<b>By land</b>")} · land {KingdomMapMath.FormatDuration(c.landSec)}, sea {KingdomMapMath.FormatDuration(c.seaSec)} (infantry pace)";
+                RowText(panel, way + (c.bountyGold > 0 ? $" · {UITheme.GoldTag}Bounty {c.bountyGold:N0} Gold</color>" : ""), top + 106, right + 20, 19).gameObject.name = "PvpRoute";
+            }
+            else if (c.bountyGold > 0)
+                PanelText(panel, $"{UITheme.GoldTag}Bounty: {c.bountyGold:N0} Gold to whoever beats this castle.</color>", top + 106, 40, 19).gameObject.name = "PvpBounty";
 
             float x = 28;
             if (c.guildmate)
@@ -117,7 +129,7 @@ namespace CrownOfDynasties.Map
             var c = RivalCastle;
             if (c == null) return false;
             var res = await PvpCall("pvp_dispatch", "requestId", CrownOfDynastiesClient.NewRequestId(), "kind", kind, "targetUserId", c.userId,
-                "troops", kind == "scout" ? null : CrownOfDynastiesClient.TroopsJson(troops), "dropProtection", confirmDropProtection ? (object)true : null);
+                "troops", kind == "scout" ? null : CrownOfDynastiesClient.TroopsJson(troops), "dropProtection", confirmDropProtection ? (object)true : null, "sea", pvpBySea && kind != "scout" ? (object)true : null);
             if (res == null || this == null) return false;
             var m = res.march;
             Toast(kind == "scout" ? $"Scout sent: arrives in {KingdomMapMath.FormatDuration(m.arriveAt - m.departAt)}. The report comes to Mail and Defense."

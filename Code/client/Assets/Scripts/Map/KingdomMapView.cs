@@ -68,6 +68,10 @@ namespace CrownOfDynasties.Map
                 case "china": return new Color(0.78f, 0.2f, 0.16f);
                 case "japan": return new Color(0.85f, 0.85f, 0.88f);
                 case "germany": return new Color(0.45f, 0.47f, 0.52f);
+                case "thailand": return new Color(0.92f, 0.78f, 0.35f);  // temple gold
+                case "vietnam": return new Color(0.62f, 0.4f, 0.2f);     // bronze
+                case "turkey": return new Color(0.7f, 0.12f, 0.2f);      // Ottoman red
+                case "britain": return new Color(0.16f, 0.24f, 0.45f);   // navy
                 default: return new Color(0.6f, 0.6f, 0.6f);
             }
         }
@@ -546,6 +550,15 @@ namespace CrownOfDynasties.Map
             var t = UIKit.Label(tag.transform, c.mine ? $"{c.label} (you)" : c.label, 18, c.mine ? UIKit.Gold : Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Stretch(t.rectTransform, 6, 0, 6, 0);
             if (!c.mine) distantCastleLabels.Add(tag.gameObject);
+            if (c.bountyGold > 0)
+            {
+                // Package 45: a Bounty Warrant pays this much Gold to whoever beats the castle.
+                var bounty = UIKit.Box(root, "Bounty", new Color(0.55f, 0.12f, 0.08f, 0.95f));
+                bounty.raycastTarget = false;
+                UIKit.Place(bounty.rectTransform, new Vector2(40, 36), new Vector2(120, 26));
+                var bt = UIKit.Label(bounty.transform, $"Bounty {c.bountyGold:N0}", 15, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Stretch(bt.rectTransform, 4, 0, 4, 0);
+            }
         }
 
         // A Dark Citadel: a dark keep with its level and, when your Guild rallies on it, the rally status.
@@ -673,6 +686,39 @@ namespace CrownOfDynasties.Map
                 l.gameObject.AddComponent<Shadow>();
                 zoomLabels.Add(l.gameObject);
             }
+            BuildWater(t.water);
+            foreach (var l in t.lanterns ?? new MapLantern[0])
+            {
+                // Festival Lantern (package 45): a Guild's lantern over the castle that lit it.
+                var root = DynamicMarker(tokenLayer, new Vector2(l.x, l.y + 8), "Lantern_" + (int)l.x + "_" + (int)l.y);
+                var glow = UIKit.Dot(root, "Glow", new Color(1f, 0.62f, 0.2f, 0.45f), 56);
+                glow.rectTransform.anchoredPosition = Vector2.zero;
+                var body = UIKit.Box(root, "Lantern", new Color(0.86f, 0.22f, 0.12f));
+                body.raycastTarget = false;
+                UIKit.Place(body.rectTransform, Vector2.zero, new Vector2(20, 26));
+                if (l.mine)
+                {
+                    var lbl = UIKit.Label(root, l.claimed ? $"Lantern · {l.by}" : $"Lantern · {l.by} · gift waiting", 15, new Color(1f, 0.8f, 0.55f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                    UIKit.Place(lbl.rectTransform, new Vector2(0, -26), new Vector2(260, 22));
+                    lbl.gameObject.AddComponent<Shadow>();
+                    zoomLabels.Add(lbl.gameObject);
+                }
+            }
+            foreach (var f in t.fireworks ?? new MapFirework[0])
+            {
+                // Triumph Fireworks (package 45): a burst over the castle with small gifts left for others.
+                var root = DynamicMarker(tokenLayer, new Vector2(f.x, f.y + 10), "Fireworks_" + f.id);
+                for (int k = 0; k < 6; k++)
+                {
+                    float a = k * Mathf.PI / 3f;
+                    var spark = UIKit.Dot(root, "Spark", k % 2 == 0 ? new Color(1f, 0.85f, 0.3f, 0.95f) : new Color(0.55f, 0.8f, 1f, 0.95f), 10);
+                    spark.rectTransform.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 18f;
+                }
+                var lbl = UIKit.Label(root, f.mine ? "Your fireworks" : f.claimed ? $"Fireworks · {f.by}" : $"Fireworks · {f.by} · {f.left} gifts", 15, new Color(1f, 0.9f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(lbl.rectTransform, new Vector2(0, -30), new Vector2(260, 22));
+                lbl.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(lbl.gameObject);
+            }
             int n = 0;
             foreach (var f in t.flares ?? new MapFlare[0])
             {
@@ -682,6 +728,46 @@ namespace CrownOfDynasties.Map
                 var l = UIKit.Label(root, string.IsNullOrEmpty(f.label) ? $"Flare · {f.by}" : $"{f.label} · {f.by}", 16, new Color(1f, 0.7f, 0.45f), TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIKit.Place(l.rectTransform, new Vector2(0, -8), new Vector2(240, 24));
                 l.gameObject.AddComponent<Shadow>();
+            }
+        }
+
+        // Package 42: the six bridges (open, broken or a Guild's shortcut) and the coastal harbours.
+        private void BuildWater(MapWater w)
+        {
+            if (w == null) return;
+            foreach (var b in w.bridges ?? new MapBridge[0])
+            {
+                var root = DynamicMarker(castleLayer, new Vector2(b.x, b.y), "Bridge_" + b.id);
+                Color plank = b.Broken ? new Color(0.45f, 0.3f, 0.2f, 0.85f) : b.mine ? GuildMarch : new Color(0.62f, 0.46f, 0.28f);
+                var deck = UIKit.Box(root, "Deck", plank);
+                deck.raycastTarget = false;
+                if (b.Broken)
+                {
+                    UIKit.Place(deck.rectTransform, new Vector2(-16, 0), new Vector2(22, 12));
+                    var other = UIKit.Box(root, "Deck2", plank);
+                    other.raycastTarget = false;
+                    UIKit.Place(other.rectTransform, new Vector2(16, 0), new Vector2(22, 12));
+                }
+                else UIKit.Place(deck.rectTransform, Vector2.zero, new Vector2(60, 12));
+                string state = b.Broken ? $"broken by [{b.tag}]" : b.Shortcut ? $"[{b.tag}] shortcut" : "";
+                var l = UIKit.Label(root, string.IsNullOrEmpty(state) ? b.name : $"{b.name} · {state}", 15, b.Broken ? new Color(1f, 0.65f, 0.55f) : b.mine ? GuildMarch : new Color(0.95f, 0.88f, 0.72f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(l.rectTransform, new Vector2(0, -18), new Vector2(280, 22));
+                l.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(l.gameObject);
+            }
+            foreach (var h in w.harbours ?? new MapHarbour[0])
+            {
+                var root = DynamicMarker(castleLayer, new Vector2(h.x, h.y), "Harbour_" + h.id);
+                var pier = UIKit.Box(root, "Pier", h.mine ? GuildMarch : new Color(0.5f, 0.38f, 0.26f));
+                pier.raycastTarget = false;
+                UIKit.Place(pier.rectTransform, new Vector2(0, 4), new Vector2(14, 30));
+                var sail = UIKit.Box(root, "Sail", new Color(0.95f, 0.93f, 0.86f));
+                sail.raycastTarget = false;
+                UIKit.Place(sail.rectTransform, new Vector2(16, 14), new Vector2(16, 20));
+                var l = UIKit.Label(root, h.Held ? $"{h.name} · [{h.tag}]" : h.name, 15, h.mine ? GuildMarch : new Color(0.75f, 0.88f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(l.rectTransform, new Vector2(0, -18), new Vector2(260, 22));
+                l.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(l.gameObject);
             }
         }
 

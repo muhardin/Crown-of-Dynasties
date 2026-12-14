@@ -13,7 +13,7 @@ namespace CrownOfDynasties.Map
     // every rule; this panel shows its answer and sends one action per button.
     public partial class KingdomScreen
     {
-        public static readonly string[] AdventureTabs = { "Beast", "Trial", "Relics", "Festivals", "Boss", "News" };
+        public static readonly string[] AdventureTabs = { "Beast", "Trial", "Relics", "Throne", "Festivals", "Boss", "Blitz", "News" };
         public string AdventureTab { get; private set; } = "Beast";
         private bool adventureBusy;
 
@@ -29,6 +29,8 @@ namespace CrownOfDynasties.Map
                     case "Beast": BuildBeast(await Net.BeastAsync()); break;
                     case "Trial": BuildTrial(await Net.TrialAsync(false)); break;
                     case "Relics": BuildRelics(await Net.RelicsAsync()); break;
+                    case "Throne": await BuildThroneRoom(); break;                      // the Living Throne Room
+                    case "Blitz": ShowBlitz((await Net.BlitzViewAsync()).blitz); break; // Blitz Kingdoms
                     case "Festivals": BuildFestivals(await Net.FestivalAsync()); break;
                     case "Boss": BuildBoss(await Net.WorldBossAsync()); break;
                     case "News": await BuildNews(); break;
@@ -41,7 +43,7 @@ namespace CrownOfDynasties.Map
         private RectTransform AdventureFrame()
         {
             var panel = NewPanel("adventure", "Adventure", new Vector2(1120, 900));
-            float w = (1120 - 56 - 5 * 10) / 6f;
+            float w = (1120 - 56 - (AdventureTabs.Length - 1) * 10) / (float)AdventureTabs.Length;
             for (int i = 0; i < AdventureTabs.Length; i++)
             {
                 string t = AdventureTabs[i];

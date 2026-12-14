@@ -72,6 +72,7 @@ namespace CrownOfDynasties.Game
             Notices.Flow = this;
             Net.AutoConnect = false;
             Net.LoadSavedServer();
+            HookBlitz(); // package 44
             Audio = gameObject.AddComponent<GameAudio>();
             BuildChrome();
         }
@@ -624,7 +625,21 @@ namespace CrownOfDynasties.Game
             ("china", "China", true),
             ("japan", "Japan", true),
             ("germany", "Germany", true),
+            // The last expansion: four more nations. They open when the server lists their free
+            // starter hero (its release flag), and show "Coming soon" until then.
+            ("thailand", "Thailand", false),
+            ("vietnam", "Vietnam", false),
+            ("turkey", "Turkey", false),
+            ("britain", "Britain", false),
         };
+
+        // Opens the cards of nations whose free starter the server listed.
+        private static void OpenNationsWithStarters(IEnumerable<string> starterNations)
+        {
+            var open = new HashSet<string>(starterNations ?? new string[0]);
+            for (int i = 0; i < Nations.Length; i++)
+                if (open.Contains(Nations[i].id)) Nations[i].open = true;
+        }
 
         public async Task ChooseNation(string nation)
         {
@@ -636,6 +651,10 @@ namespace CrownOfDynasties.Game
                     "china" => "Great Wall Frontier",
                     "japan" => "Osaka Frontier",
                     "germany" => "Rhine Frontier",
+                    "thailand" => "Sukhothai Frontier",
+                    "vietnam" => "Thang Long Frontier",
+                    "turkey" => "Bursa Frontier",
+                    "britain" => "Camelot Frontier",
                     _ => "Melaka Frontier",
                 };
                 await Net.ChooseNationAsync(nation, castle);
@@ -651,6 +670,10 @@ namespace CrownOfDynasties.Game
             "china" => "Li Si",
             "japan" => "Kuroda Kanbei",
             "germany" => "Hermann von Salza",
+            "thailand" => "Pha Mueang",
+            "vietnam" => "Nguyen Trai",
+            "turkey" => "Sheikh Edebali",
+            "britain" => "Merlin",
             _ => "Raden Wijaya",
         };
 

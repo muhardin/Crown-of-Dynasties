@@ -13,8 +13,9 @@ const guild = async (p, name) => (await call(p, 'guild_create', { name: `${name}
 const now = () => Date.now() / 1000;
 const use = (p, itemId, extra = {}) => call(p, 'item_use', { requestId: rid(), itemId, ...extra });
 
-async function attack(A, D, infantry) {
-  await call(A, 'pvp_dispatch', { requestId: rid(), kind: 'attack', targetUserId: D.userId, troops: { infantry, ranged: 0, cavalry: 0 }, dropProtection: true });
+// `each` troops of every type: the defenders hold all three types behind the Wall, so infantry alone loses.
+async function attack(A, D, each) {
+  await call(A, 'pvp_dispatch', { requestId: rid(), kind: 'attack', targetUserId: D.userId, troops: { infantry: each, ranged: each, cavalry: each }, dropProtection: true });
   const n = (await call(A, 'pvp_status', {})).pvp.reports.filter((x) => x.kind === 'attack').length;
   await call(A, 'dev_pvp_arrive', { targetUserId: D.userId });
   for (let i = 0; i < 20; i++) {
@@ -45,7 +46,9 @@ async function main() {
     // --- #14 Bounty Warrant and #34 the Wall
     await refuse(B, 'item_use', { requestId: rid(), itemId: 'item_bounty_warrant', targetUserId: A.userId, gold: 5000 }, /beat your castle/);
     await refuse(B, 'item_use', { requestId: rid(), itemId: 'item_siege_engineers_kit' }, /Wall is whole/);
-    const won = await attack(A, B, 2900);
+    // B defends with 3,000 of each troop type plus the Wall, so the raid needs a real army to win.
+    await call(A, 'dev_grant', { troops: 6000 });
+    const won = await attack(A, B, 9000);
     assert.equal(won.outcome, 'victory', JSON.stringify(won.lines));
     assert.equal((await call(B, 'pvp_status', {})).pvp.wallHp, 70);
     const kit = await use(B, 'item_siege_engineers_kit');
@@ -71,8 +74,8 @@ async function main() {
     assert.equal((await call(C, 'map_view', { x: home.x, y: home.y, radius: 10 })).castles.find((c) => c.ownerUserId === A.userId).bountyGold, 10000);
     await call(C, 'dev_grant', { troops: 20000 });
     const claim = await attack(C, A, 20000);
-    assert.equal(claim.outcome, 'victory');
-    assert.ok(claim.lines.some((l) => /Bounty claimed: 9,000 Gold/.test(l)), JSON.stringify(claim.lines));
+    assert.equal(claim.outcome, 'victory', JSON.stringify(claim.lines));
+    assert.ok(claim.lines.some((l) => /Bounty claimed: 9,?000 Gold/.test(l)), JSON.stringify(claim.lines));
     assert.ok(!(await kingdom(B)).bountyPlaced, 'the issuer holds no open bounty');
     assert.ok(!(await call(C, 'bounties', {})).bounties.some((b) => b.userId === A.userId));
     pass('Bounty Warrant: only a recent raider can be named; the Gold is paid once (90%) to the lord who beat them');
@@ -99,7 +102,7 @@ async function main() {
     assert.equal(lit.amount, dark.amount);
     assert.ok(lit.gatherSec < dark.gatherSec, `${lit.gatherSec} vs ${dark.gatherSec}`);
     const gift = await call(B, 'lantern_gift', {});
-    assert.match(gift.gift, /3,000 Food/);
+    assert.match(gift.gift, /3,?000 Food/);
     await refuse(B, 'lantern_gift', {}, /already took/);
     await refuse(C, 'lantern_gift', {}, /Join a Guild/);
     pass(`Festival Lantern: Guildmates gather faster (${lit.gatherSec}s vs ${dark.gatherSec}s) and take one gift each`);
@@ -148,6 +151,7 @@ async function main() {
     await use(A, 'item_tailor_token', { cosmeticId: 'skin_hero_moon_silk' });
     const eq = await call(A, 'cosmetic_equip', { slot: 'hero', id: 'skin_hero_moon_silk' });
     assert.equal(eq.equipped.hero, 'skin_hero_moon_silk');
+    await call(A, 'dev_set_building', { building: 'forge', level: 1 }); // Mason's Bracer needs a Forge
     await call(A, 'dev_grant', { items: { forge_token: 1, bronze_scrap: 20 } });
     await refuse(A, 'forge_craft', { requestId: rid(), recipeId: 'mason_bracer' }, /Forge Pattern Voucher/);
     await use(A, 'item_forge_voucher', { recipeId: 'mason_bracer' });

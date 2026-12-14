@@ -615,6 +615,61 @@ namespace CrownOfDynasties.UI
                     c.Fill(p => Segment(p, 0.5f, 0.9f, 0.5f, 0.99f, 0.015f), new Color(0.12f, 0.08f, 0.05f));
                     c.Fill(p => Poly(p, new[] { V(0.51f, 0.99f), V(0.68f, 0.95f), V(0.51f, 0.91f) }), GoldRim);
                 });
+                // The four nations of the last expansion.
+                case "chedi": return Get("i_chedi", 128, c => // Thailand: a Sukhothai lotus-bud chedi
+                {
+                    var ink = new Color(0.12f, 0.08f, 0.05f);
+                    var gold = new Color(0.93f, 0.74f, 0.3f);
+                    c.Fill(p => RoundBox(p, 0.5f, 0.14f, 0.36f, 0.06f, 0.01f), ink);
+                    c.FillGradient(p => RoundBox(p, 0.5f, 0.14f, 0.33f, 0.04f, 0.01f), GoldDeep, gold);
+                    c.Fill(p => RoundBox(p, 0.5f, 0.25f, 0.26f, 0.06f, 0.01f), ink);
+                    c.FillGradient(p => RoundBox(p, 0.5f, 0.25f, 0.23f, 0.04f, 0.01f), GoldDeep, gold);
+                    c.Fill(p => Ellipse(p, 0.5f, 0.45f, 0.2f, 0.16f, 0f), ink);
+                    c.FillGradient(p => Ellipse(p, 0.5f, 0.45f, 0.17f, 0.13f, 0f), GoldDeep, gold);
+                    c.Fill(p => Poly(p, new[] { V(0.4f, 0.58f), V(0.6f, 0.58f), V(0.5f, 0.97f) }), ink);
+                    c.FillGradient(p => Poly(p, new[] { V(0.43f, 0.6f), V(0.57f, 0.6f), V(0.5f, 0.93f) }), GoldDeep, gold);
+                    c.Fill(p => Segment(p, 0.36f, 0.45f, 0.64f, 0.45f, 0.012f), GoldRim);
+                });
+                case "drum": return Get("i_drum", 128, c => // Vietnam: a Dong Son bronze drum
+                {
+                    var ink = new Color(0.12f, 0.08f, 0.05f);
+                    var bronze = new Color(0.74f, 0.5f, 0.26f);
+                    var dark = new Color(0.42f, 0.26f, 0.12f);
+                    c.Fill(p => RoundBox(p, 0.5f, 0.42f, 0.36f, 0.24f, 0.06f), ink);
+                    c.FillGradient(p => RoundBox(p, 0.5f, 0.42f, 0.33f, 0.21f, 0.05f), dark, bronze);
+                    for (int k = 0; k < 3; k++) { float y = 0.3f + k * 0.1f; c.Fill(p => Mathf.Max(Mathf.Abs(p.y - y) - 0.008f, Mathf.Abs(p.x - 0.5f) - 0.31f), dark); }
+                    c.Fill(p => Ellipse(p, 0.5f, 0.66f, 0.38f, 0.13f, 0f), ink);
+                    c.FillGradient(p => Ellipse(p, 0.5f, 0.66f, 0.35f, 0.11f, 0f), bronze, new Color(0.95f, 0.75f, 0.45f));
+                    c.Fill(p => Mathf.Abs(Ellipse(p, 0.5f, 0.66f, 0.22f, 0.07f, 0f)) - 0.006f, dark);
+                    for (int k = 0; k < 8; k++) { float a = k * Mathf.PI / 4; float x = 0.5f + Mathf.Cos(a) * 0.07f, y = 0.66f + Mathf.Sin(a) * 0.025f; c.Fill(p => Segment(p, 0.5f, 0.66f, x, y, 0.006f), GoldRim); }
+                    c.Fill(p => Circle(p, 0.5f, 0.66f, 0.022f), GoldRim);
+                });
+                case "crescent": return Get("i_crescent", 128, c => // Turkey: crescent and star
+                {
+                    var ink = new Color(0.12f, 0.08f, 0.05f);
+                    var white = new Color(0.97f, 0.95f, 0.9f);
+                    c.Fill(p => Mathf.Max(Circle(p, 0.44f, 0.5f, 0.36f), -Circle(p, 0.54f, 0.5f, 0.27f)), ink);
+                    c.Fill(p => Mathf.Max(Circle(p, 0.44f, 0.5f, 0.33f), -Circle(p, 0.54f, 0.5f, 0.3f)), white);
+                    var star = new Vector2[10];
+                    for (int k = 0; k < 10; k++) { float a = Mathf.PI / 2 + k * Mathf.PI / 5; float r = k % 2 == 0 ? 0.13f : 0.055f; star[k] = V(0.72f + Mathf.Cos(a) * r, 0.5f + Mathf.Sin(a) * r); }
+                    c.Fill(p => Poly(p, star) - 0.02f, ink);
+                    c.Fill(p => Poly(p, star), white);
+                });
+                case "excalibur": return Get("i_excalibur", 128, c => // Britain: the sword in the stone
+                {
+                    var ink = new Color(0.12f, 0.08f, 0.05f);
+                    var steel = new Color(0.82f, 0.85f, 0.9f);
+                    var stone = new Color(0.55f, 0.53f, 0.5f);
+                    c.Fill(p => RoundBox(p, 0.5f, 0.17f, 0.36f, 0.13f, 0.06f), ink);
+                    c.FillGradient(p => RoundBox(p, 0.5f, 0.17f, 0.33f, 0.1f, 0.05f), new Color(0.35f, 0.34f, 0.32f), stone);
+                    c.Fill(p => Poly(p, new[] { V(0.44f, 0.3f), V(0.56f, 0.3f), V(0.56f, 0.7f), V(0.44f, 0.7f) }) - 0.02f, ink);
+                    c.FillGradient(p => Poly(p, new[] { V(0.46f, 0.3f), V(0.54f, 0.3f), V(0.54f, 0.7f), V(0.46f, 0.7f) }), new Color(0.55f, 0.58f, 0.64f), steel);
+                    c.Fill(p => RoundBox(p, 0.5f, 0.73f, 0.2f, 0.035f, 0.015f), ink);
+                    c.Fill(p => RoundBox(p, 0.5f, 0.73f, 0.18f, 0.02f, 0.01f), GoldRim);
+                    c.Fill(p => RoundBox(p, 0.5f, 0.83f, 0.035f, 0.08f, 0.015f), ink);
+                    c.Fill(p => RoundBox(p, 0.5f, 0.83f, 0.02f, 0.07f, 0.01f), GoldDeep);
+                    c.Fill(p => Circle(p, 0.5f, 0.93f, 0.04f), GoldRim);
+                });
                 case "lock": return Get("i_lock", 64, c =>
                 {
                     c.Fill(p => Mathf.Max(Ring(p, 0.5f, 0.6f, 0.17f, 0.06f), 0.58f - p.y), new Color(0.12f, 0.08f, 0.05f));

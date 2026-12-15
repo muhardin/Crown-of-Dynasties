@@ -37,7 +37,7 @@ namespace CrownOfDynasties.Map
                     case "World": await BuildWorld(); break;
                     case "Sea": await BuildSea(); break;        // the last expansion: bridges and harbours
                     case "Bounty": await BuildBounty(); break;  // bounties, lantern and fireworks gifts
-                    case "Events": await BuildEvents(); break;  // Gold Rush, Wandering Merchant, forecast
+                    case "Events": await BuildMapEventsTab(); break;  // Gold Rush, Wandering Merchant, forecast
                     case "Replays": await BuildReplays(); break;
                 }
             }

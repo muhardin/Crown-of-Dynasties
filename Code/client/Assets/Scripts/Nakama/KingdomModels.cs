@@ -86,6 +86,11 @@ namespace CrownOfDynasties.Models
         public bool mine;
         public int bountyGold; // package 45: a Bounty Warrant on this castle
         public string banner;  // package 53: recruiting, peace, war, trade, hunting, celebrate or empty
+        public long burningUntil; // package 58: the castle fell and smokes until then
+        public long shieldUntil;  // package 58: protection ends then (0 = none)
+        public string statue;     // package 58: "king" when the reigning King lives here
+        public string skin;       // package 60: "supreme" (Supreme Emperor) or "emperor" (Grand Emperor)
+        public string enemyTag;   // package 61: "K12" on a rival castle teleported in for the KvK battle
         public Vector2 V => new Vector2(x, y);
     }
 
@@ -115,6 +120,7 @@ namespace CrownOfDynasties.Models
         public string kind; // gather | hunt
         public bool redirected; // package 54: a march can turn once on its way
         public bool ordered; // package 55: a Gather Order sends it out again when it gets home
+        public string heroId; // package 58: the hero who leads the march
         public bool IsHunt => kind == "hunt";
 
         public Vector2[] PathPoints()
@@ -211,6 +217,26 @@ namespace CrownOfDynasties.Models
         public MapBookmark[] bookmarks;
         public MapOverlays overlays;
         public bool moderator;
+        public TerritoryOverlay territory; // package 58
+        public LiveClash[] clashes;        // package 58
+        public MapLair[] lairs;            // package 59: Behemoth Lairs
+        public MapGlory glory;             // package 60: the Golden Trophy and the emperor notice
+    }
+
+    [Serializable] public class MapTrophy { public string name; public float x; public float y; public long until; } // package 60
+    [Serializable] public class MapGlory { public MapTrophy trophy; public string notice; } // package 60
+
+    [Serializable] public class MapLair { public string id; public string name; public float x; public float y; } // package 59
+    // Package 58: Guild borders and live battles on the map.
+    [Serializable] public class TerritoryCell { public float x; public float y; public string tag; public string nation; public int castles; public bool mine; }
+    [Serializable] public class TerritoryOverlay { public float size; public TerritoryCell[] cells; public string bonus; }
+    [Serializable]
+    public class LiveClash
+    {
+        public float x; public float y; public long at; public string winner; public string attacker; public string defender;
+        public long attackPower; public long defensePower; public int attackerLossPercent; public int defenderLossPercent;
+        public string attackerHero; public string defenderHero; public string attackerNation; public string defenderNation;
+        public Vector2 V => new Vector2(x, y);
     }
 
     [Serializable] public class MapSearchResponse { public MapPoint from; public string kind; public int minLevel; public int maxLevel; public MapTile[] results; }

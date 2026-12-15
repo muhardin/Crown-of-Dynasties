@@ -64,7 +64,11 @@ namespace CrownOfDynasties.Map
                 ("Royal Court", "HubRoyal", () => _ = ShowRoyalCourt(), false),
                 ("Invite friends", "HubInvite", () => _ = ShowInvite(), false),
                 ("King's Realm", "HubRealm", () => _ = ShowRoyalRealm(), false), // package 56
-                ("Kings' Council", "HubCouncil", () => _ = ShowKingsCouncil(), false) // package 57
+                ("Kings' Council", "HubCouncil", () => _ = ShowKingsCouncil(), false), // package 57
+                ("Behemoth Lairs", "HubBehemoth", () => _ = ShowBehemoth(), false), // package 59
+                ("Tribe Warbands", "HubTribes", () => _ = ShowTribeAlliance(), false), // package 59
+                ("War Report Cards", "HubWarCards", () => _ = ShowWarReportCards(), false), // package 60
+                ("Grand Emperor", "HubEmperor", () => _ = ShowGrandEmperor(), false) // package 60
             };
             for (int i = 0; i < places.Length; i++)
             {

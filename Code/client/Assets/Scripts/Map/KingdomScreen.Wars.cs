@@ -162,6 +162,7 @@ namespace CrownOfDynasties.Map
         public Task<bool> SendToFort(string fortId) => FrontCall("front_send", "Troops on the march.", "fortId", fortId, "troops", CrownOfDynastiesClient.TroopsJson(new MarchTroops { infantry = FrontTroops }));
         public Task<bool> ReviveFront() => FrontCall("front_revive", "Wounded troops revived.");
         public Task<bool> ClaimFront() => FrontCall("front_claim", "Reward claimed.");
+        public Task<bool> BidForTribes(int gold) => FrontCall("front_tribe_bid", $"You bid {gold:N0} Gold for the tribes.", "gold", gold, "requestId", CrownOfDynastiesClient.NewRequestId()); // package 59
 
         private void BuildFront()
         {
@@ -189,8 +190,10 @@ namespace CrownOfDynasties.Map
                 : $"battle in {KingdomMapMath.FormatDuration(Math.Max(0, f.battleStartAt - now))}";
             string extra = f.equalized ? " · every troop counts the same" : "";
             if (f.nextWaveAt > 0) extra += $" · next imperial wave {KingdomMapMath.FormatDuration(Math.Max(0, f.nextWaveAt - now))} ({f.nextWavePower:N0} power)";
-            PanelText(panel, $"<b>{f.name}</b> · {f.phase} · {when}{extra}\n" + string.Join("   ", (f.sides ?? new FrontSideInfo[0]).Select(s => $"{(s.mine ? $"{UITheme.SuccessTag}" : "")}{s.name} {s.score}{(f.kind == "kvk" ? $" (prep {s.prep})" : "")}{(s.mine ? "</color>" : "")}")), top, 64, 19).gameObject.name = "FrontScore";
+            PanelText(panel, $"<b>{f.name}</b> · {f.phase} · {when}{extra}\n" + string.Join("   ", (f.sides ?? new FrontSideInfo[0]).Select(s => $"{(s.mine ? $"{UITheme.SuccessTag}" : "")}{s.name} {s.score}{(f.kind == "kvk" ? $" (prep {s.prep})" : "")}{(s.mine ? "</color>" : "")}{TruceBadge(s, now)}")), top, 64, 19).gameObject.name = "FrontScore";
             top += 70;
+            if ((f.sides ?? new FrontSideInfo[0]).Length >= 3) { BuildScoreBar(panel, f.sides, top); top += 30; } // package 60: the 3-way scoreboard
+            if (f.kind == "kvk" && f.clash != null && f.clash.warBuffPercent > 0) top = BuildKvkClash(panel, f, joined, top); // package 61
             if (f.phase == "ended")
             {
                 PanelText(panel, $"{f.reason}{(f.grandEmperor != null && !string.IsNullOrEmpty(f.grandEmperor.userId) ? $" {UITheme.GoldTag}{f.grandEmperor.name} is Grand Emperor.</color>" : "")}", top, 34, 19).gameObject.name = "FrontResult";
@@ -211,6 +214,16 @@ namespace CrownOfDynasties.Map
                 string marching = f.marching != null && f.marching.Length > 0 ? $" · {f.marching.Length} march{(f.marching.Length > 1 ? "es" : "")} on the way" : "";
                 PanelText(panel, $"Your contribution {f.me.contrib} · captures {f.me.captures} · sent {f.me.sent:N0}{marching} · each march sends {FrontTroops:N0} infantry", top + 4, 30, 18).gameObject.name = "FrontMe";
                 top += 38;
+            }
+            if (f.tribes != null && f.tribes.bids != null && f.tribes.bids.Length > 0)
+            {
+                // Package 59: the tribes fight for the highest bidder; Gold from the Kingdom in last place counts double.
+                float right = 0;
+                if (joined && f.phase != "ended") RowButton(panel, "Bid 10,000 Gold", () => _ = BidForTribes(10000), top, ref right, 240, "FrontTribeBid", UIKit.PanelLight);
+                string holder = string.IsNullOrEmpty(f.tribes.holder) ? "nobody yet" : $"<b>{f.tribes.holder}</b> (+{f.tribes.percent}% on fort strikes)";
+                string last = string.IsNullOrEmpty(f.tribes.last) ? "" : $" · {f.tribes.last} is last: its Gold counts double";
+                RowText(panel, $"Tribes fight for {holder} · bids " + string.Join(", ", f.tribes.bids.Select(b => $"{b.side} {b.bid:N0}")) + last, top, right + 20, 17).gameObject.name = "FrontTribes";
+                top += 46;
             }
             PanelText(panel, string.Join("\n", (f.log ?? new FrontLogInfo[0]).Take(4).Select(l => $"{UITheme.MutedTag}{LocalTime(l.at)}</color> {l.text}")), top, 110, 16).gameObject.name = "FrontLog";
 
@@ -359,7 +372,7 @@ namespace CrownOfDynasties.Models
     [Serializable] public class RoyalAppliedInfo { public string id; public string label; }
     [Serializable] public class RoyalResponse : FtueResponse { public RoyalCourtInfo court; public RoyalAppliedInfo applied; public string decided; public string marked, lifted; }
     // 39 and 40
-    [Serializable] public class FrontSideInfo { public string id; public string name; public int score; public int prep; public bool mine; }
+    [Serializable] public class FrontSideInfo { public string id; public string name; public int score; public int prep; public bool mine; public string truce; public long truceEndsAt; } // truce: package 60
     [Serializable] public class FrontFortInfo { public string id; public string name; public int perMin; public int capture; public string holder; public bool mine; public int garrison; public int power; public int travelSec; public string route; }
     [Serializable] public class FrontMeInfo { public string side; public int contrib; public int captures; public int sent; public int prep; }
     [Serializable] public class FrontMarchInfo { public string fortId; public long arriveAt; public int troops; }
@@ -373,7 +386,14 @@ namespace CrownOfDynasties.Models
         public FrontSideInfo[] sides; public FrontFortInfo[] forts; public FrontMeInfo me; public FrontMarchInfo[] marching; public int wounded; public bool revived;
         public FrontRewardInfo reward; public string winner; public string reason; public FrontLogInfo[] log; public string[] rules;
         public string mode; public bool aborted; public bool equalized; public int revivePercent; public long nextWaveAt; public int nextWavePower; public FrontEmperorInfo grandEmperor;
+        public FrontTribesInfo tribes; // package 59: tribe bidding in a war of 3 or more Kingdoms
+        public FrontClashInfo clash;   // package 61: KvK Clash of Realms (null when the switch is off)
     }
+    [Serializable] public class FrontTribeBid { public string side; public long bid; }
+    [Serializable] public class FrontThemeInfo { public string id; public string name; }
+    [Serializable] public class FrontMvpInfo { public string title; public string name; public int value; }
+    [Serializable] public class FrontClashInfo { public FrontThemeInfo theme; public string warBuff; public int warBuffPercent; public bool teleported; public int invaders; public FrontMvpInfo[] mvps; public string[] rules; } // package 61
+    [Serializable] public class FrontTribesInfo { public string holder; public string last; public FrontTribeBid[] bids; public int min; public int max; public int percent; }
     [Serializable] public class FrontResponse : FtueResponse { public FrontInfo front; public string joined; public string granted; public int revivedTroops; }
     // 41
     [Serializable] public class GuildFortressInfo { public bool started; public int level; public int points; public int nextAt; public int maxLevel; public int myPoints; public string bonus; }

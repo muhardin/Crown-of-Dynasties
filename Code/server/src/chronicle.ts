@@ -183,6 +183,7 @@ const rpcChronicleView: nkruntime.RpcFunction = function (ctx, logger, nk, paylo
       entries: list.map((e) => ({ key: e.key, kind: e.kind, day: e.day, at: e.at, text: e.text, mine: e.userId === state.userId || (!!e.guildId && e.guildId === state.guildId) })),
       total: all.length,
       hallOfFame: hall,
+      timelapse: territoryTimelapse(nk, realmOfState(state), now), // package 58
       notYet: 'Outer Sanctums, the King\'s Heritage Blessing and Royal Reward Chests are open in the King\'s Realm.'
     }
   });

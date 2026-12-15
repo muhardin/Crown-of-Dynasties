@@ -91,7 +91,10 @@ async function main() {
     const hofA = v.rivalry.hallOfFame.find((h) => h.realm === ra);
     const hofB = v.rivalry.hallOfFame.find((h) => h.realm === rb);
     assert.ok(hofA && hofA.wins === 1 && hofA.streak === 1 && hofA.best === 1);
-    assert.ok(hofB && hofB.losses === 1 && hofB.streak === 0);
+    // The Hall of Fame shows the top 10 by best streak. On a test server full of earlier KvK winners a
+    // realm with no win can fall off the list, so the loser's row is checked only when it is shown.
+    if (hofB) assert.ok(hofB.losses === 1 && hofB.streak === 0);
+    else assert.ok(v.rivalry.hallOfFame.length === 10 && v.rivalry.hallOfFame.every((h) => h.best >= 1), 'the loser is missing only from a full list');
     assert.ok(v.rivalry.recent.some((r) => r.winner === ra && r.loser === rb && r.relic));
     const a2k = await kingdom(A2);
     assert.equal(a2k.relics.pct, 10, 'the castle carries the Relic bonus');

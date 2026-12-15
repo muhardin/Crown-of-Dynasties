@@ -1270,6 +1270,16 @@ function InitModule(
   initializer.registerRpc('royal_realm', rpcRoyalRealm); // package 56
   initializer.registerRpc('kings_council', rpcKingsCouncil); // package 57
   initializer.registerRpc('dev_rivalry', rpcDevRivalry); // package 57
+  initializer.registerRpc('dev_territory', rpcDevTerritory); // package 58
+  initializer.registerRpc('tribe_alliance', rpcTribeAlliance); // package 59
+  initializer.registerRpc('front_tribe_bid', rpcFrontTribeBid); // package 59
+  initializer.registerRpc('behemoth', rpcBehemoth); // package 59
+  initializer.registerRpc('behemoth_summon', rpcBehemothSummon); // package 59
+  initializer.registerRpc('dev_behemoth', rpcDevBehemoth); // package 59
+  initializer.registerRpc('war_report_card', rpcWarReportCard); // package 60
+  initializer.registerRpc('grand_emperor', rpcGrandEmperor); // package 60
+  initializer.registerRpc('dev_glory', rpcDevGlory); // package 60
+  initializer.registerRpc('kvk_teleport', rpcKvkTeleport); // package 61
   initializer.registerRpc('gold_rush', rpcGoldRush);
   initializer.registerRpc('merchant_buy', rpcMerchantBuy);
   initializer.registerRpc('creator_code', rpcCreatorCode);

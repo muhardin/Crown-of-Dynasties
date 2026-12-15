@@ -52,7 +52,10 @@ namespace CrownOfDynasties.Models
     [Serializable] public class ChronicleEntryInfo { public string key; public string kind; public int day; public long at; public string text; public bool mine; }
     [Serializable] public class HallWin { public string guildId; public string name; public string tag; public string nation; public int wins; public int rank; }
     [Serializable] public class HallOfFame { public HallWin[] wins; }
-    [Serializable] public class ChronicleInfo { public long startedAt; public int day; public ChronicleEntryInfo[] entries; public int total; public HallOfFame hallOfFame; public string notYet; }
+    [Serializable] public class ChronicleInfo { public long startedAt; public int day; public ChronicleEntryInfo[] entries; public int total; public HallOfFame hallOfFame; public string notYet; public TerritoryTimelapse timelapse; }
+    [Serializable] public class TimelapseCell { public float x; public float y; public string tag; public string nation; }
+    [Serializable] public class TimelapseFrame { public int day; public long at; public TimelapseCell[] cells; }
+    [Serializable] public class TerritoryTimelapse { public float size; public TimelapseFrame[] frames; }
     [Serializable] public class ChronicleResponse : FtueResponse { public ChronicleInfo chronicle; }
 
     [Serializable] public class BoardMeta { public string nation; public string guildTag; public string name; public string tag; }

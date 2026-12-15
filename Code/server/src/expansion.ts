@@ -11,11 +11,16 @@
 //   nations4   Thailand, Vietnam, Ottoman/Turkey and Britain with ten heroes each (draft texts)
 //   blessings  The King's Heritage Blessing for the whole Kingdom (royal_realm.ts)
 //   rivalry    Spirit of Resistance, Kingdom Relics, Underdog Resistance and Kings' Council pacts (rivalry.ts)
+//   territory  +5% defense for a castle inside its own Guild's territory (map_life.ts)
+//   biomes, mercenaries, behemoths  the wilds (wilds.ts)
+//   glory      War Report Cards, Rally Break, the Golden Tri-Realm Trophy and the Supreme Emperor (war_glory.ts)
+//   emperor    the Grand Emperor's 90-day reign: Royal Titles, Global Festival, Gift Chests (war_glory.ts)
+//   clash      KvK Clash of Realms: themed prep days, War Buff, Unity Lock, teleports, MVPs, brackets (kvk_clash.ts)
 // Blitz Kingdoms are in blitz.ts with their own GM call (`gm_blitz`).
 
 const EXPANSION_COLLECTION = 'expansion';
 const EXPANSION_KEY = 'flags';
-const EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings', 'rivalry'];
+const EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings', 'rivalry', 'territory', 'biomes', 'mercenaries', 'behemoths', 'glory', 'emperor', 'clash'];
 const REPLAY_COLLECTION = 'battle_replays';
 const RANSOM_COLLECTION = 'ransom_credits';
 const CAPTIVE_SEC = 24 * 3600;
@@ -41,6 +46,8 @@ function syncExpansionFlags(nk: nkruntime.Nakama, state: KingdomState): void {
   syncDecree(nk, state); // package 43: the King's decree
   syncBlessing(nk, state); // package 56: the King's Heritage Blessing
   syncRivalry(nk, state); // package 57: Kingdom Relics
+  syncTerritory(nk, state); // package 58: Guild territory
+  syncGlory(nk, state); // package 60: Supreme Emperor, Global Festival, Royal Titles
   syncShrines(nk, state); // package 42: shrines held by the castle's Guild
   settleRetrain(state, nowSeconds()); // package 45: Tactical Retrain Scroll ends
   settleBounty(state, nowSeconds()); // package 45: an unclaimed bounty comes home

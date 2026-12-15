@@ -195,7 +195,10 @@ function resolveFrontArrival(nk: nkruntime.Nakama, c: FrontCache, ev: FrontEvent
   const underdog = underdogFactor(nk, ev, fort.holder, p.side, p.arriveAt); // package 57
   if (underdog > 1) { garrisonPower = Math.round(garrisonPower * underdog); frontLog(ev, p.arriveAt, `Underdog Resistance: ${(frontSide(ev, fort.holder) || { name: 'the holder' }).name} defends ${def.name} with +${Math.round((underdog - 1) * 100)}%.`); }
   const atk = frontKingdom(nk, c, p.ownerId);
-  if (p.power > garrisonPower) {
+  const tribal = tribalFactor(nk, ev, p.side); // package 59: the tribes fight for the highest bidder
+  const warBuff = kvkWarBuffFactor(ev, p.side); // package 61: the KvK preparation winner's War Buff
+  const strike = tribal * warBuff > 1 ? Math.round(p.power * tribal * warBuff) : p.power;
+  if (strike > garrisonPower) {
     const prevHolder = fort.holder;
     for (let i = 0; i < fort.garrison.length; i++) {
       const g = fort.garrison[i];
@@ -214,7 +217,8 @@ function resolveFrontArrival(nk: nkruntime.Nakama, c: FrontCache, ev: FrontEvent
     // Anti-point-trading checks.
     let refused = '';
     // (These rules stop players trading points; the NPC Empire of an invasion is exempt.)
-    if (prevHolder && prevHolder !== 'empire' && garrisonPower < p.power * FRONT_MIN_GARRISON_SHARE) refused = 'the garrison was under 30% of your power';
+    if (prevHolder && prevHolder !== 'empire' && garrisonPower < strike * FRONT_MIN_GARRISON_SHARE) refused = 'the garrison was under 30% of your power';
+    else if (kvkLowCastle(nk, ev, atk)) refused = `castles under level ${KVK_MIN_CASTLE} score no KvK points`; // package 61
     else if ((fort.lastPaid[p.side] || 0) > p.arriveAt - FRONT_CAPTURE_COOLDOWN) refused = 'your side was paid for this fort in the last 10 minutes';
     else if (prevHolder && prevHolder !== 'empire') {
       const pair = `${p.ownerId}|${prevHolder}`;
@@ -228,14 +232,16 @@ function resolveFrontArrival(nk: nkruntime.Nakama, c: FrontCache, ev: FrontEvent
       if (m) { m.contrib += def.capture; m.captures += 1; }
     }
     frontLog(ev, p.arriveAt, `${side ? side.name : p.side} took ${def.name}${refused ? ` (no capture points: ${refused})` : ` (+${def.capture})`}.`);
-    if (atk) addPvpReport(atk, { kind: 'attack', title: `You took ${def.name}`, lines: [`Your ${p.power} power beat ${garrisonPower}.`, refused ? `No capture points: ${refused}.` : `+${def.capture} points for your side.`], outcome: 'victory' }, p.arriveAt);
+    if (atk) addPvpReport(atk, { kind: 'attack', title: `You took ${def.name}`, lines: [`Your ${strike} power${tribal > 1 ? ' (with the tribes)' : ''} beat ${garrisonPower}.`, refused ? `No capture points: ${refused}.` : `+${def.capture} points for your side.`], outcome: 'victory' }, p.arriveAt);
   } else {
     const hurt = scaleTroops(p.troops, 0.3);
     woundInto(ev, p.ownerId, hurt);
     frontSendHome(nk, c, { ownerId: p.ownerId, side: p.side, troops: subTroops(p.troops, hurt), power: 0 });
     if (m) m.contrib += 5;
     frontLog(ev, p.arriveAt, `An attack on ${def.name} was repelled.`);
-    if (atk) addPvpReport(atk, { kind: 'attack', title: `Repelled at ${def.name}`, lines: [`Your ${p.power} power against ${garrisonPower}. ${totalTroops(hurt)} wounded (revival camp); the rest are home.`], outcome: 'defeat' }, p.arriveAt);
+    kvkCreditDefenders(ev, fort.garrison); // package 61: Top Garrison Defender
+    const stolen = rallyBreak(nk, ev, fort.holder, p.side, p.power, garrisonPower, p.arriveAt); // package 60: Rally Break
+    if (atk) addPvpReport(atk, { kind: 'attack', title: `Repelled at ${def.name}`, lines: [`Your ${p.power} power against ${garrisonPower}. ${totalTroops(hurt)} wounded (revival camp); the rest are home.`].concat(stolen ? [`The defenders broke your rally and took ${stolen} points from your side.`] : []), outcome: 'defeat' }, p.arriveAt);
   }
 }
 
@@ -253,7 +259,7 @@ function settleFront(nk: nkruntime.Nakama, c: FrontCache, ev: FrontEvent, now: n
       if (s) s.prep += pp;
     }
     const sorted = ev.sides.slice().sort((a, b) => b.prep - a.prep);
-    if (sorted[0].prep > sorted[1].prep) { sorted[0].score += 100; frontLog(ev, ev.battleStartAt, `${sorted[0].name} won the preparation (${sorted[0].prep} to ${sorted[1].prep}) and starts with 100 points.`); }
+    if (sorted[0].prep > sorted[1].prep) { sorted[0].score += 100; frontLog(ev, ev.battleStartAt, `${sorted[0].name} won the preparation (${sorted[0].prep} to ${sorted[1].prep}) and starts with 100 points.`); kvkWarBuffOnPrep(nk, ev, sorted[0].id, ev.battleStartAt); } // War Buff: package 61
     changed = true;
   }
   // (Values read from storage do not keep object identity, so split by time, not by reference.)
@@ -279,6 +285,8 @@ function settleFront(nk: nkruntime.Nakama, c: FrontCache, ev: FrontEvent, now: n
     else if (sorted.length) { ev.winner = sorted[0].id; ev.reason = `${sorted[0].name} scored ${sorted[0].score}${sorted.length > 1 ? ` to ${sorted[1].score}` : ''}.`; }
     ev.settled = true;
     noteKvkResult(nk, ev, ev.battleEndAt); // package 57: Kingdom Relics and the Hall of Fame
+    gloryOnSettle(nk, c, ev, now); // package 60: War Report Cards, Trophy, Supreme and Grand Emperor
+    kvkMvpOnSettle(nk, c, ev, now); // package 61: 14-day KvK MVP titles
     frontLog(ev, ev.battleEndAt, `The battle is over. ${ev.reason} ${returned} troops marched home.`);
     for (const u in ev.members) {
       const k = frontKingdom(nk, c, u);
@@ -307,11 +315,11 @@ function frontView(ev: FrontEvent, state: KingdomState, now: number, nk?: nkrunt
   return {
     id: ev.id, kind: ev.kind, name: ev.name, phase: frontPhase(ev, now),
     prepStartAt: ev.prepStartAt, battleStartAt: ev.battleStartAt, battleEndAt: ev.battleEndAt, travelSec: ev.travelSec,
-    sides: ev.sides.map((s) => ({ id: s.id, name: s.name, score: s.score, prep: s.prep, mine: !!me && me.side === s.id })),
+    sides: ev.sides.map((s) => shallowWith({ id: s.id, name: s.name, score: s.score, prep: s.prep, mine: !!me && me.side === s.id }, truceBadge(nk, me ? me.side : '', s.id, now))), // truce: package 60
     forts: ev.forts.map((f) => {
       const d = fortDefOf(ev, f.id);
       const holder = f.holder ? frontSide(ev, f.holder) : null;
-      const trip = frontTravelSec(nk || null, ev, state, f.id, now, sea);
+      const trip = kvkTravel(ev, state, frontTravelSec(nk || null, ev, state, f.id, now, sea), now); // teleport: package 61
       return { id: f.id, name: d.name, perMin: d.perMin, capture: d.capture, holder: holder ? holder.name : '', mine: !!me && f.holder === me.side, garrison: f.garrison.reduce((s, g) => s + totalTroops(g.troops), 0), power: f.garrison.length ? f.garrison.reduce((s, g) => s + g.power, 0) : d.guard,
         travelSec: trip.sec, route: trip.from ? [trip.from].concat(trip.notes).join(' · ') : '' };
     }),
@@ -323,6 +331,8 @@ function frontView(ev: FrontEvent, state: KingdomState, now: number, nk?: nkrunt
     mode: ev.mode || ev.kind, aborted: !!ev.aborted, equalized: !!ev.equalized, revivePercent: ev.revivePercent === undefined ? FRONT_REVIVE_PERCENT : ev.revivePercent,
     nextWaveAt: ev.npc && !ev.settled ? ev.npc.next : 0, nextWavePower: ev.npc && !ev.settled ? ev.npc.power : 0,
     grandEmperor: grandEmperorOf(ev),
+    tribes: tribeBidView(ev, state), // package 59
+    clash: kvkClashView(ev, state, now), // package 61
     log: ev.log.slice(-8).reverse(),
     rules: (ev.mode === 'naval_armada' ? ['Fleets sail from the harbour that gets them there soonest. A harbour your Guild holds and monsoon winds make the sailing faster, so each harbour shows your own sailing time.'] : []).concat([
       'Send troops to a fort: reinforce one your side holds, or attack it. Held forts score every minute.',
@@ -421,11 +431,12 @@ const rpcFrontSend: nkruntime.RpcFunction = function (ctx, _logger, nk, payload)
     if (ev.pending.filter((p) => p.ownerId === state.userId).length >= 3) throw new Error('You have 3 marches on the way already.');
     state.troops.infantry -= troops.infantry; state.troops.ranged -= troops.ranged; state.troops.cavalry -= troops.cavalry;
     ev.seq += 1;
-    const power = ev.equalized ? totalTroops(troops) * 30 : huntPower(state, troops); // equalized modes ignore research and heroes
-    const trip = frontTravelSec(nk, ev, state, fort.id, now); // war_modes.ts: Naval Armada sails from the real harbours
+    const squad = ev.equalized ? null : useTribeSquad(state, now); // package 59: a hired tribe warband
+    const power = (ev.equalized ? totalTroops(troops) * 30 : huntPower(state, troops)) + (squad ? squad.power : 0); // equalized modes ignore research and heroes
+    const trip = kvkTravel(ev, state, frontTravelSec(nk, ev, state, fort.id, now), now); // teleport: package 61; war_modes.ts: Naval Armada sails from the real harbours
     ev.pending.push({ ownerId: state.userId, side: m.side, troops: troops, power: power, fortId: fort.id, arriveAt: now + trip.sec, seq: ev.seq });
     m.sent += totalTroops(troops);
-    return { sent: { fortId: fort.id, power: power, arriveAt: now + trip.sec, travelSec: trip.sec, from: trip.from, notes: trip.notes } };
+    return { sent: { fortId: fort.id, power: power, arriveAt: now + trip.sec, travelSec: trip.sec, from: trip.from, notes: squad ? trip.notes.concat([`${squad.name}: +${squad.power} power`]) : trip.notes } };
   });
 };
 
@@ -494,14 +505,16 @@ function matchRealms(nk: nkruntime.Nakama, only: string[]): { a: string; b: stri
     if (ks.length >= KVK_MIN_PLAYERS) eligible.push(r); else skipped.push(r);
   }
   eligible.sort((x, y) => might[x] - might[y]);
+  const seeded = clashOn(nk);
   let best: string[] = [];
   let bestRatio = 0;
   for (let i = 0; i + 1 < eligible.length; i++) {
+    if (seeded && kvkBracketOf(might[eligible[i]]) !== kvkBracketOf(might[eligible[i + 1]])) continue; // package 61: seed brackets
     const lo = Math.max(1, might[eligible[i]]), hi = Math.max(1, might[eligible[i + 1]]);
     const ratio = lo / hi;
     if (ratio > bestRatio) { bestRatio = ratio; best = [eligible[i], eligible[i + 1]]; }
   }
-  if (best.length < 2) throw new Error(`Two Kingdoms with at least ${KVK_MIN_PLAYERS} players each are needed.`);
+  if (best.length < 2) throw new Error(seeded ? `Two Kingdoms of the same bracket with at least ${KVK_MIN_PLAYERS} players each are needed.` : `Two Kingdoms with at least ${KVK_MIN_PLAYERS} players each are needed.`);
   return { a: best[0], b: best[1], might: might, skipped: skipped };
 }
 
@@ -517,7 +530,7 @@ const rpcGmKvkMatch: nkruntime.RpcFunction = function (ctx, _logger, nk, payload
   const id = `kvk_${m.a}_${m.b}_${now}`;
   const ev = newFront(id, 'kvk', `KvK: Kingdom ${m.a} vs Kingdom ${m.b}`, now, now + prep, now + prep + battle, travel,
     [{ id: 'realm_' + m.a, name: `Kingdom ${m.a}`, score: 0, prep: 0 }, { id: 'realm_' + m.b, name: `Kingdom ${m.b}`, score: 0, prep: 0 }]);
-  frontLog(ev, now, `Matched on Might: Kingdom ${m.a} (${m.might[m.a]}) and Kingdom ${m.b} (${m.might[m.b]}).`);
+  frontLog(ev, now, `Matched on Might: Kingdom ${m.a} (${m.might[m.a]}) and Kingdom ${m.b} (${m.might[m.b]})${clashOn(nk) ? `, bracket ${kvkBracketOf(m.might[m.a])}` : ''}.`);
   nk.storageWrite([
     { collection: EVENTS_COLLECTION, key: 'front_' + id, userId: SYSTEM_USER_ID, value: ev, version: '*', permissionRead: 0, permissionWrite: 0 },
     { collection: EVENTS_COLLECTION, key: 'front_kvk_current', userId: SYSTEM_USER_ID, value: { id: id }, permissionRead: 0, permissionWrite: 0 }
@@ -528,13 +541,13 @@ const rpcGmKvkMatch: nkruntime.RpcFunction = function (ctx, _logger, nk, payload
 
 // Preparation points: every timer a KvK member starts during preparation (building, training,
 // research, healing) scores 1 point per 10 seconds of base time, up to 3,000 a day. Called from startTimer.
-function frontPrepAdd(state: KingdomState, baseSeconds: number, now: number): void {
+function frontPrepAdd(state: KingdomState, baseSeconds: number, now: number, queue?: string): void {
   const fp = (state as any).frontPrep;
   if (!fp || !fp.eventId || (fp.until && now >= fp.until)) return;
   const day = dailyDayOf(now);
   if (fp.day !== day) { fp.day = day; fp.today = 0; }
   // Seconds carry over, so many short timers count as much as one long one.
-  const secs = (fp.secs || 0) + Math.max(0, baseSeconds);
+  const secs = (fp.secs || 0) + Math.max(0, baseSeconds) * kvkThemeFactor(state, queue || '', now); // themed days: package 61
   const whole = Math.floor(secs / 10);
   fp.secs = secs - whole * 10;
   const add = Math.max(0, Math.min(FRONT_PREP_DAILY_CAP - fp.today, whole));

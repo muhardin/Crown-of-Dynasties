@@ -424,7 +424,8 @@ function marchView(m: March, now: number): any {
     recalled: m.recalled,
     kind: m.kind || 'gather',
     redirected: !!(m as any).redirected, // package 54: a march turns once
-    ordered: !!(m as any).orderId // package 55: a Gather Order sends it again
+    ordered: !!(m as any).orderId, // package 55: a Gather Order sends it again
+    heroId: (m.hunt && (m.hunt as any).heroId) || (m as any).heroId || '' // package 58: hero icon over the march
   };
 }
 
@@ -639,9 +640,11 @@ function updateCastleTileInfo(nk: nkruntime.Nakama, state: KingdomState): void {
   const objs = nk.storageRead([{ collection: CASTLE_COLLECTION, key: state.userId, userId: SYSTEM_USER_ID }]);
   if (objs.length === 0) return;
   const t = objs[0].value as WorldTile;
-  if (t.level === state.buildings.castle.level && (t as any).might === state.might) return;
+  const safe = protectedUntilOf(state, nowSeconds()); // package 58: the shield timer on the map
+  if (t.level === state.buildings.castle.level && (t as any).might === state.might && ((t as any).shieldUntil || 0) === safe) return;
   t.level = state.buildings.castle.level;
   (t as any).might = state.might;
+  (t as any).shieldUntil = safe;
   try {
     nk.storageWrite([{ collection: CASTLE_COLLECTION, key: state.userId, userId: SYSTEM_USER_ID, value: t, version: objs[0].version, permissionRead: 2, permissionWrite: 0 }]);
   } catch (e) {
@@ -757,8 +760,12 @@ const rpcMapView: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): 
   const states = readTileStates(nk, defs.map((d) => d.id), realmOfState(state));
   const tiles = defs.map((d) => tileView(d, effectiveTile(d, states[d.id] ? states[d.id].doc : undefined, now), now));
 
+  const reign = reignFromWar(nk, now, realmOfState(state)); // package 58: the King's statue
+  const kingId = reign ? reign.kingId : '';
+  const glory = gloryMapView(nk, state, now); // package 60: trophy, emperor notice, castle skins
   const castles = castleTilesNear(nk, center, radius + 2, realmOfState(state))
-    .map((c) => ({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, (c as any).disguise, c.ownerUserId || '', state, now), bountyGold: (c as any).bounty && (c as any).bounty.until > now ? (c as any).bounty.gold : 0, ownerUserId: c.ownerUserId, might: (c as any).might || 0, mine: c.ownerUserId === state.userId, banner: castleBannerOf(c, now) }));
+    .map((c) => shallowWith({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, (c as any).disguise, c.ownerUserId || '', state, now), bountyGold: (c as any).bounty && (c as any).bounty.until > now ? (c as any).bounty.gold : 0, ownerUserId: c.ownerUserId, might: (c as any).might || 0, mine: c.ownerUserId === state.userId, banner: castleBannerOf(c, now) }, shallowWith(castleLifeView(c, now, kingId), { skin: glory.skins[c.ownerUserId || ''] || '' })))
+    .concat(kvkInvadersMapView(nk, state, now)); // package 61: teleported rival castles
 
   const tacticsDoc = readTactics(nk, realmOfState(state)).doc;
   const marches = listPublicMarches(nk, realmOfState(state))
@@ -779,6 +786,10 @@ const rpcMapView: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): 
     mine: myMarchesView(state, now),
     bookmarks: state.bookmarks || [],
     overlays: mapOverlays(nk, state),
+    territory: territoryOverlay(nk, state, center, radius, now), // package 58
+    clashes: liveClashes(nk, realmOfState(state), center, radius, now), // package 58
+    lairs: lairsMapView(state), // package 59: Behemoth Lairs
+    glory: { trophy: glory.trophy, notice: glory.notice }, // package 60
     moderator: isModerator(ctx, state),
     kingdom: kingdomView(state),
     objective: nextObjective(state)
@@ -871,6 +882,8 @@ const rpcMarchDispatch: nkruntime.RpcFunction = function (ctx, _logger, nk, payl
     kind: plan.hunt ? 'hunt' : 'gather',
     hunt: plan.hunt
   };
+  const lead = leadHero(state); // package 58: the lead hero rides with the march on the map
+  if (lead) (march as any).heroId = lead.heroId;
   if (plan.hunt) grantHuntTokenIfFirst(state, march, plan.hunt);
   state.troops.infantry -= troops.infantry;
   state.troops.ranged -= troops.ranged;

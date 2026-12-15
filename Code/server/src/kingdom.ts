@@ -741,7 +741,8 @@ const rpcMapView: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): 
   settlePvpFor(nk, state, now); // arrivals at my castle and at the castles my marches reached
   const relocated = ensureCastleOnMap(nk, state);
   const settled = settleMarches(state, now);
-  if (settled || relocated) commitKingdomAndTile(nk, state, null, null, '*');
+  const campBack = settleAmbush(state, now); // package 53
+  if (settled || relocated || campBack) commitKingdomAndTile(nk, state, null, null, '*');
   if (relocated && req.x === undefined) {
     center.x = state.coords.x;
     center.y = state.coords.y;
@@ -753,7 +754,7 @@ const rpcMapView: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): 
   const tiles = defs.map((d) => tileView(d, effectiveTile(d, states[d.id] ? states[d.id].doc : undefined, now), now));
 
   const castles = castleTilesNear(nk, center, radius + 2, realmOfState(state))
-    .map((c) => ({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, (c as any).disguise, c.ownerUserId || '', state, now), bountyGold: (c as any).bounty && (c as any).bounty.until > now ? (c as any).bounty.gold : 0, ownerUserId: c.ownerUserId, might: (c as any).might || 0, mine: c.ownerUserId === state.userId }));
+    .map((c) => ({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, (c as any).disguise, c.ownerUserId || '', state, now), bountyGold: (c as any).bounty && (c as any).bounty.until > now ? (c as any).bounty.gold : 0, ownerUserId: c.ownerUserId, might: (c as any).might || 0, mine: c.ownerUserId === state.userId, banner: castleBannerOf(c, now) }));
 
   const tacticsDoc = readTactics(nk, realmOfState(state)).doc;
   const marches = listPublicMarches(nk, realmOfState(state))

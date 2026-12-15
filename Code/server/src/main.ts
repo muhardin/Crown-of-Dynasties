@@ -563,6 +563,7 @@ const rpcGetKingdom: nkruntime.RpcFunction = function (
   touchComeback(state, nowSeconds());
   settleCity(state, nowSeconds());
   settleProgression(state, nowSeconds());
+  settleAmbush(state, nowSeconds()); // package 53: an Ambush Camp that ended comes home
   syncKingdomBoards(nk, _logger, state, nowSeconds()); // package 25: leaderboard rows and Chronicle milestones
   saveKingdom(nk, ctx.userId, state);
   return JSON.stringify({ initialized: true, kingdom: kingdomView(state), objective: nextObjective(state) });
@@ -1172,6 +1173,7 @@ function InitModule(
   initializer.registerRpc('push_unregister', rpcPushUnregister);
   initializer.registerRpc('dev_push', rpcDevPush);
   initializer.registerRpc('dev_map_events', rpcDevMapEvents);
+  initializer.registerRpc('dev_ambush', rpcDevAmbush);
   initializer.registerRpc('mod_reports', rpcModReports);
   initializer.registerRpc('mod_resolve', rpcModResolve);
   initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -1256,6 +1258,8 @@ function InitModule(
   initializer.registerRpc('web_topup_lookup', rpcWebTopupLookup);
   // Package 52: weather forecast, Gold Rush meteor, Wandering Merchant
   initializer.registerRpc('map_events', rpcMapEvents);
+  initializer.registerRpc('ambush_camp', rpcAmbushCamp);
+  initializer.registerRpc('castle_banner', rpcCastleBanner);
   initializer.registerRpc('gold_rush', rpcGoldRush);
   initializer.registerRpc('merchant_buy', rpcMerchantBuy);
   initializer.registerRpc('creator_code', rpcCreatorCode);

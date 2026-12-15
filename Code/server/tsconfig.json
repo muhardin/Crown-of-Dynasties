@@ -30,6 +30,7 @@
     "./src/terrain.ts",
     "./src/push.ts",
     "./src/map_events.ts",
+    "./src/ambush.ts",
     "./src/items_guild.ts",
     "./src/map_world.ts",
     "./src/map_water.ts",

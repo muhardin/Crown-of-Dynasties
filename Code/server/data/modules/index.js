@@ -2890,6 +2890,7 @@ var rpcGetKingdom = function (ctx, _logger, nk) {
     touchComeback(state, nowSeconds());
     settleCity(state, nowSeconds());
     settleProgression(state, nowSeconds());
+    settleAmbush(state, nowSeconds()); // package 53: an Ambush Camp that ended comes home
     syncKingdomBoards(nk, _logger, state, nowSeconds()); // package 25: leaderboard rows and Chronicle milestones
     saveKingdom(nk, ctx.userId, state);
     return JSON.stringify({ initialized: true, kingdom: kingdomView(state), objective: nextObjective(state) });
@@ -3391,6 +3392,7 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('push_unregister', rpcPushUnregister);
     initializer.registerRpc('dev_push', rpcDevPush);
     initializer.registerRpc('dev_map_events', rpcDevMapEvents);
+    initializer.registerRpc('dev_ambush', rpcDevAmbush);
     initializer.registerRpc('mod_reports', rpcModReports);
     initializer.registerRpc('mod_resolve', rpcModResolve);
     initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -3476,6 +3478,8 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('web_topup_lookup', rpcWebTopupLookup);
     // Package 52: weather forecast, Gold Rush meteor, Wandering Merchant
     initializer.registerRpc('map_events', rpcMapEvents);
+    initializer.registerRpc('ambush_camp', rpcAmbushCamp);
+    initializer.registerRpc('castle_banner', rpcCastleBanner);
     initializer.registerRpc('gold_rush', rpcGoldRush);
     initializer.registerRpc('merchant_buy', rpcMerchantBuy);
     initializer.registerRpc('creator_code', rpcCreatorCode);
@@ -4314,7 +4318,8 @@ var rpcMapView = function (ctx, _logger, nk, payload) {
     settlePvpFor(nk, state, now); // arrivals at my castle and at the castles my marches reached
     var relocated = ensureCastleOnMap(nk, state);
     var settled = settleMarches(state, now);
-    if (settled || relocated)
+    var campBack = settleAmbush(state, now); // package 53
+    if (settled || relocated || campBack)
         commitKingdomAndTile(nk, state, null, null, '*');
     if (relocated && req.x === undefined) {
         center.x = state.coords.x;
@@ -4325,7 +4330,7 @@ var rpcMapView = function (ctx, _logger, nk, payload) {
     var states = readTileStates(nk, defs.map(function (d) { return d.id; }), realmOfState(state));
     var tiles = defs.map(function (d) { return tileView(d, effectiveTile(d, states[d.id] ? states[d.id].doc : undefined, now), now); });
     var castles = castleTilesNear(nk, center, radius + 2, realmOfState(state))
-        .map(function (c) { return ({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, c.disguise, c.ownerUserId || '', state, now), bountyGold: c.bounty && c.bounty.until > now ? c.bounty.gold : 0, ownerUserId: c.ownerUserId, might: c.might || 0, mine: c.ownerUserId === state.userId }); });
+        .map(function (c) { return ({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, c.disguise, c.ownerUserId || '', state, now), bountyGold: c.bounty && c.bounty.until > now ? c.bounty.gold : 0, ownerUserId: c.ownerUserId, might: c.might || 0, mine: c.ownerUserId === state.userId, banner: castleBannerOf(c, now) }); });
     var tacticsDoc = readTactics(nk, realmOfState(state)).doc;
     var marches = listPublicMarches(nk, realmOfState(state))
         .filter(function (m) { return m.userId !== state.userId && marchPhase(m, now) !== 'done' && segmentNearCircle(m.path, center, radius); })
@@ -7198,6 +7203,8 @@ function tacticsOverlay(nk, state, now) {
         lanterns: lanternsOverlay(doc, state, now), // items_final.ts
         fireworks: fireworksOverlay(doc, state, now),
         events: mapEventsOverlay(nk, state, now), // map_events.ts: Gold Rush meteor and Wandering Merchant
+        daylight: daylightView(now),
+        ambush: ambushCampOf(state) && ambushCampOf(state).until > now ? { x: ambushCampOf(state).x, y: ambushCampOf(state).y, until: ambushCampOf(state).until } : null, // ambush.ts: your own camp
         tribes: tribesView(state).found.map(function (t) { return ({ id: t.id, name: t.name, kind: t.kind, x: t.x, y: t.y }); }),
         flares: (doc.flares || []).filter(function (f) { return f.until > now && !!state.guildId && f.guildId === state.guildId; }).map(function (f) { return ({ x: f.x, y: f.y, by: f.by, label: f.label, until: f.until }); }),
         boss: doc.boss && !doc.boss.killedAt ? { id: doc.boss.id, level: doc.boss.level, hp: doc.boss.hp, maxHp: doc.boss.maxHp, x: MAP_CENTER, y: MAP_CENTER - 120 } : null
@@ -8348,6 +8355,249 @@ var rpcDevMapEvents = function (ctx, _logger, nk, payload) {
     commitMapEvents(nk, null, realm, doc, ev.version);
     return JSON.stringify({ ok: true, rushPoint: rushPoint(realm, rushPeriodOf(now)), events: mapEventsResponse(nk, state, doc, now) });
 };
+// Package 53: Jungle warfare and castle voice (design §17: "camp in Jungle tiles", "Day/Night cycle",
+// "Castle Badges/Emotes").
+//
+// - Ambush Camp: hide troops in a forest near your castle for up to 6 hours. An enemy attack whose
+//   route to your castle passes the camp is struck from the trees before it reaches the gate and
+//   loses part of its power. The attacker does not see the camp coming.
+// - Day and night: the map follows a day/night cycle on Western Indonesia Time (night 18:00–06:00).
+//   Ambushes hit 50% harder at night and can take up to 35% of an attack's power (25% by day).
+// - Castle banners: a short status shown over your castle on the map for 12 hours ("Recruiting!",
+//   "Ready for war", "Open to trade"...).
+var AMBUSH_RANGE = 60; // the camp must be this close to your castle
+var AMBUSH_RADIUS = 15; // an attack whose route passes this close to the camp is ambushed
+var AMBUSH_SEC = 6 * 3600;
+var AMBUSH_MIN_TROOPS = 100;
+var AMBUSH_STRIKES = 3; // after three ambushes the camp goes home
+var AMBUSH_HIT = 0.5; // share of the camp's power that hits the attack
+var AMBUSH_CAP = 0.25; // an ambush takes at most this share of an attack's power by day
+var NIGHT_CAP = 0.35; // and this share at night
+var AMBUSH_CAMP_WOUNDS = 0.1; // share of the camp wounded in each ambush
+var NIGHT_BONUS = 1.5;
+var WIB_OFFSET_SEC = 7 * 3600; // Western Indonesia Time, UTC+7
+var NIGHT_FROM_HOUR = 18;
+var NIGHT_UNTIL_HOUR = 6;
+var BANNER_SEC = 12 * 3600;
+var BANNER_COOLDOWN_SEC = 10 * 60;
+var BANNER_KINDS = {
+    recruiting: 'Recruiting!',
+    peace: 'Peace, please',
+    war: 'Ready for war',
+    trade: 'Open to trade',
+    hunting: 'Out hunting',
+    celebrate: 'Celebrating!'
+};
+// ---------------------------------------------------------------- day and night
+function isNight(at) {
+    var hour = Math.floor(((at + WIB_OFFSET_SEC) % 86400) / 3600);
+    return hour >= NIGHT_FROM_HOUR || hour < NIGHT_UNTIL_HOUR;
+}
+// The next 06:00 or 18:00 in Western Indonesia Time.
+function daylightChangesAt(at) {
+    var local = at + WIB_OFFSET_SEC;
+    var dayStart = local - (local % 86400);
+    var marks = [NIGHT_UNTIL_HOUR, NIGHT_FROM_HOUR, 24 + NIGHT_UNTIL_HOUR].map(function (h) { return dayStart + h * 3600; });
+    for (var i = 0; i < marks.length; i++)
+        if (marks[i] > local)
+            return marks[i] - WIB_OFFSET_SEC;
+    return dayStart + 86400 + NIGHT_UNTIL_HOUR * 3600 - WIB_OFFSET_SEC;
+}
+function daylightView(at) {
+    var night = isNight(at);
+    return { night: night, changesAt: daylightChangesAt(at), ambushBonusPercent: night ? Math.round((NIGHT_BONUS - 1) * 100) : 0 };
+}
+// ---------------------------------------------------------------- ambush camp
+function ambushCampOf(state) {
+    return state.ambushCamp || null;
+}
+function campPower(state, camp) {
+    return Math.round(powerWith(withTerrain(huntConditions(state), 'forest'), camp.troops));
+}
+// The camp's troops come home: when it ends, after its last ambush, or when dismissed.
+function endAmbushCamp(state) {
+    var camp = ambushCampOf(state);
+    if (!camp)
+        return null;
+    setHomeTroops(state, addTroops(homeTroopsOf(state), camp.troops));
+    delete state.ambushCamp;
+    return camp.troops;
+}
+function settleAmbush(state, now) {
+    var camp = ambushCampOf(state);
+    if (!camp || camp.until > now)
+        return false;
+    endAmbushCamp(state);
+    return true;
+}
+function distToSegment(p, a, b) {
+    var dx = b.x - a.x;
+    var dy = b.y - a.y;
+    var len2 = dx * dx + dy * dy;
+    var t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+    return distance(p, { x: a.x + t * dx, y: a.y + t * dy });
+}
+// Called by pvp.ts when an attack reaches the defender's castle, before the battle. Returns the
+// power the attack still has and a line for both reports; changes the defender's camp.
+function ambushAttack(defender, from, attackPower, attackerName, at, sea) {
+    var camp = ambushCampOf(defender);
+    if (!camp || !from || sea || camp.until <= at || camp.since > at)
+        return { power: attackPower, cut: 0, line: '' };
+    if (distToSegment({ x: camp.x, y: camp.y }, from, defender.coords) > AMBUSH_RADIUS)
+        return { power: attackPower, cut: 0, line: '' };
+    var night = isNight(at);
+    var hit = Math.round(campPower(defender, camp) * AMBUSH_HIT * (night ? NIGHT_BONUS : 1));
+    var cut = Math.min(hit, Math.round(attackPower * (night ? NIGHT_CAP : AMBUSH_CAP)));
+    var wounded = scaleTroops(camp.troops, AMBUSH_CAMP_WOUNDS);
+    camp.troops = subTroops(camp.troops, wounded);
+    camp.strikes += 1;
+    camp.struck = (camp.struck || []).concat([{ at: at, from: attackerName, cut: cut }]).slice(-5);
+    if (totalTroops(wounded) > 0)
+        admitWounded(defender, wounded, at, 'Ambush Camp');
+    var spent = camp.strikes >= AMBUSH_STRIKES || totalTroops(camp.troops) <= 0;
+    if (spent)
+        endAmbushCamp(defender);
+    else
+        defender.ambushCamp = camp;
+    var line = "".concat(night ? 'A night ambush' : 'An ambush', " from the forest at (").concat(camp.x, ",").concat(camp.y, ") cut the attack by ").concat(cut.toLocaleString(), " power before it reached the gate.") +
+        (spent ? ' The camp has struck its last blow and is going home.' : '');
+    return { power: attackPower - cut, cut: cut, line: line };
+}
+// Forest spots near the castle, nearest first, for the camp picker.
+function forestSpotsNear(p) {
+    var out = [];
+    for (var dx = -AMBUSH_RANGE; dx <= AMBUSH_RANGE; dx += 5) {
+        for (var dy = -AMBUSH_RANGE; dy <= AMBUSH_RANGE; dy += 5) {
+            var pt = { x: round1(p.x + dx), y: round1(p.y + dy) };
+            var d = distance(pt, p);
+            if (d < 8 || d > AMBUSH_RANGE || pt.x < 0 || pt.y < 0 || pt.x > MAP_W || pt.y > MAP_W)
+                continue;
+            if (terrainAt(pt) === 'forest')
+                out.push({ pt: pt, d: d });
+        }
+    }
+    out.sort(function (a, b) { return a.d - b.d; });
+    // Spread them out: keep spots at least 15 apart.
+    var picked = [];
+    var _loop_6 = function (i) {
+        if (picked.every(function (q) { return distance(q, out[i].pt) >= 15; }))
+            picked.push(out[i].pt);
+    };
+    for (var i = 0; i < out.length && picked.length < 6; i++) {
+        _loop_6(i);
+    }
+    return picked;
+}
+function ambushView(state, now) {
+    var camp = ambushCampOf(state);
+    return {
+        camp: camp ? {
+            x: camp.x, y: camp.y, troops: camp.troops, power: campPower(state, camp), until: camp.until,
+            strikesLeft: AMBUSH_STRIKES - camp.strikes, struck: camp.struck || []
+        } : null,
+        daylight: daylightView(now),
+        forestSpots: forestSpotsNear(state.coords),
+        rules: { range: AMBUSH_RANGE, radius: AMBUSH_RADIUS, hours: AMBUSH_SEC / 3600, minTroops: AMBUSH_MIN_TROOPS, strikes: AMBUSH_STRIKES, capPercent: Math.round(AMBUSH_CAP * 100), nightCapPercent: Math.round(NIGHT_CAP * 100) }
+    };
+}
+// ambush_camp: {} reads; {x, y, troops} sets up camp; {dismiss: true} calls the troops home.
+var rpcAmbushCamp = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged) {
+        var out = JSON.parse(replayResponse(state, logged));
+        out.ambush = ambushView(state, now);
+        return JSON.stringify(out);
+    }
+    requireMapUnlocked(state);
+    settlePvpFor(nk, state, now); // an attack already due meets the camp as it stood
+    var fresh = requireKingdom(ctx, nk);
+    var changed = settleAmbush(fresh, now);
+    var result = null;
+    if (req.dismiss) {
+        var back = endAmbushCamp(fresh);
+        if (!back)
+            throw new Error('You have no Ambush Camp.');
+        result = { dismissed: true, troops: back };
+        changed = true;
+    }
+    else if (req.troops) {
+        if (ambushCampOf(fresh))
+            throw new Error('You already have an Ambush Camp. Call it home first.');
+        var at = { x: round1(Number(req.x)), y: round1(Number(req.y)) };
+        if (!isFinite(at.x) || !isFinite(at.y))
+            throw new Error('Choose a forest spot on the map.');
+        if (distance(at, fresh.coords) > AMBUSH_RANGE)
+            throw new Error("The camp must be within ".concat(AMBUSH_RANGE, " of your castle."));
+        if (terrainAt(at) !== 'forest')
+            throw new Error('Ambush Camps hide only in forest.');
+        var troops = parseMix(req.troops);
+        if (totalTroops(troops) < AMBUSH_MIN_TROOPS)
+            throw new Error("Send at least ".concat(AMBUSH_MIN_TROOPS, " troops."));
+        var home = homeTroopsOf(fresh);
+        if (troops.infantry > home.infantry || troops.ranged > home.ranged || troops.cavalry > home.cavalry)
+            throw new Error('You do not have those troops at home.');
+        setHomeTroops(fresh, subTroops(home, troops));
+        fresh.ambushCamp = { x: at.x, y: at.y, troops: troops, since: now, until: now + AMBUSH_SEC, strikes: 0, struck: [] };
+        result = { camped: true, x: at.x, y: at.y, until: now + AMBUSH_SEC };
+        changed = true;
+    }
+    if (result)
+        logRequest(fresh, req.requestId, 'ambush_camp', { result: result });
+    if (changed)
+        saveKingdom(nk, fresh.userId, fresh);
+    return respond(fresh, { result: result, ambush: ambushView(fresh, now) });
+};
+// ---------------------------------------------------------------- castle banners
+function castleBannerOf(tile, now) {
+    return tile && tile.banner && tile.banner.until > now && BANNER_KINDS[tile.banner.kind] ? tile.banner.kind : '';
+}
+// castle_banner: {kind} raises one of BANNER_KINDS over your castle for 12 hours; {kind: ''} lowers it.
+var rpcCastleBanner = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    requireMapUnlocked(state);
+    var kind = String(req.kind || '');
+    if (kind && !BANNER_KINDS[kind])
+        throw new Error('Choose one of the castle banners.');
+    if (kind === 'recruiting' && !state.guildId)
+        throw new Error('Join or found a Guild before you recruit.');
+    var last = Number(state.bannerSetAt || 0);
+    if (kind && now - last < BANNER_COOLDOWN_SEC)
+        throw new Error("You can change your banner again in ".concat(Math.ceil((last + BANNER_COOLDOWN_SEC - now) / 60), " min."));
+    var objs = nk.storageRead([{ collection: CASTLE_COLLECTION, key: state.userId, userId: SYSTEM_USER_ID }]);
+    if (objs.length === 0)
+        throw new Error('Your castle is not on the map yet.');
+    var tile = objs[0].value;
+    tile.banner = kind ? { kind: kind, until: now + BANNER_SEC } : null;
+    nk.storageWrite([{ collection: CASTLE_COLLECTION, key: state.userId, userId: SYSTEM_USER_ID, value: tile, version: objs[0].version, permissionRead: 2, permissionWrite: 0 }]);
+    if (kind) {
+        state.bannerSetAt = now;
+        saveKingdom(nk, state.userId, state);
+    }
+    return respond(state, { banner: kind ? { kind: kind, text: BANNER_KINDS[kind], until: now + BANNER_SEC } : null, kinds: Object.keys(BANNER_KINDS).map(function (k) { return ({ id: k, text: BANNER_KINDS[k] }); }) });
+};
+// Local dev only: end a camp sooner ({endIn: sec}), move it ({moveCamp: {x, y}}), or clear the banner wait ({bannerCooldown: false}).
+var rpcDevAmbush = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Dev tools are off.');
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var camp = ambushCampOf(state);
+    if (req.endIn !== undefined && camp)
+        camp.until = nowSeconds() + Number(req.endIn);
+    if (req.moveCamp && camp) {
+        camp.x = Number(req.moveCamp.x);
+        camp.y = Number(req.moveCamp.y);
+    } // test the route rule without hunting for forest
+    if (req.bannerCooldown === false)
+        delete state.bannerSetAt;
+    saveKingdom(nk, state.userId, state);
+    return JSON.stringify({ ok: true, ambush: ambushView(state, nowSeconds()) });
+};
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
 //   when that Guild's leader accepts, members of the two Guilds cannot send attacks or scouts at
@@ -8723,7 +8973,7 @@ function liveHarbour(doc, id, now) {
 // The bridge a route crosses (a route passes at most one Imperial gate) and what it does to the trip.
 function bridgeEffect(doc, state, path, now) {
     var gates = passPoints().filter(function (p) { return p.wall === 90; });
-    var _loop_6 = function (i) {
+    var _loop_7 = function (i) {
         var gate = gates.filter(function (g) { return Math.abs(g.x - path[i].x) < 0.5 && Math.abs(g.y - path[i].y) < 0.5; })[0];
         if (!gate)
             return "continue";
@@ -8736,7 +8986,7 @@ function bridgeEffect(doc, state, path, now) {
         return { value: { factor: 1, note: '' } };
     };
     for (var i = 1; i < path.length - 1; i++) {
-        var state_3 = _loop_6(i);
+        var state_3 = _loop_7(i);
         if (typeof state_3 === "object")
             return state_3.value;
     }
@@ -9773,14 +10023,14 @@ function setGearOwner(state, uid, heroId) {
         throw new Error('You do not own that item.');
     if (heroId) {
         var recipe = FORGE_RECIPES.filter(function (r) { return r.id === item.recipeId; })[0];
-        var _loop_7 = function (i) {
+        var _loop_8 = function (i) {
             var r = FORGE_RECIPES.filter(function (x) { return x.id === list[i].recipeId; })[0];
             if (list[i].uid !== uid && list[i].heroId === heroId && r && recipe && r.slot === recipe.slot)
                 list[i].heroId = null;
         };
         // One item per slot per hero: the old one goes back to the armory.
         for (var i = 0; i < list.length; i++) {
-            _loop_7(i);
+            _loop_8(i);
         }
     }
     item.heroId = heroId;
@@ -10537,10 +10787,12 @@ function troopStatusView(state, now) {
             training[tq.troopType] = tq.amount;
     }
     var rally = state.rally ? state.rally.troops : emptyTroops();
-    var total = addTroops(addTroops(addTroops(addTroops(home, away), addTroops(wounded, healing)), overflow), rally);
+    var camp = state.ambushCamp ? state.ambushCamp.troops : emptyTroops(); // package 53: Ambush Camp
+    var total = addTroops(addTroops(addTroops(addTroops(addTroops(home, away), addTroops(wounded, healing)), overflow), rally), camp);
     return {
         home: home,
         rally: rally,
+        ambush: camp,
         rallyId: state.rally ? state.rally.rallyId : '',
         marching: away,
         marches: marches,
@@ -12419,13 +12671,13 @@ var rpcRallyStart = function (ctx, _logger, nk, payload) {
         addSystemChat(g, "".concat(me.name, " opened a rally on ").concat(def.label, " (Lv.").concat(def.level, "). Departure at ").concat(new Date((now + wait) * 1000).toISOString().slice(11, 16), " UTC. Join from the Citadel tab."), now);
         var auto = autoJoinRally(nk, g, r, state, now); // package 41
         g.citadel = { rally: r, history: c.history || [], seq: seq };
-        var _loop_8 = function (i) {
+        var _loop_9 = function (i) {
             var uid = g.members[i].userId;
             if (uid !== me.userId && !r.participants.some(function (p) { return p.userId === uid; }))
                 pushNotifySafe(nk, _logger, ctx.env, uid, 'guild', 'rally', { name: me.name, target: "".concat(def.label, " (Lv.").concat(def.level, ")"), min: Math.max(1, Math.round(wait / 60)) }, now);
         };
         for (var i = 0; i < g.members.length; i++) {
-            _loop_8(i);
+            _loop_9(i);
         }
         return { kingdoms: auto, result: { started: r.id, autoJoined: auto.length } };
     });
@@ -12748,12 +13000,14 @@ function resolveEntry(nk, c, defender, doc, e) {
         addPvpReport(defender, { kind: 'defense', title: "".concat(e.fromName, "'s attack bounced off your ").concat(blocked), lines: ['No battle took place.'], outcome: 'shielded' }, at);
         return;
     }
+    // Ambush Camp (package 53): a camp in the forest by the route strikes the attack before the gate.
+    var amb = ambushAttack(defender, e.fromX !== undefined && e.fromY !== undefined ? { x: e.fromX, y: e.fromY } : null, e.power, e.fromName, at, !!(m.path && m.path.length));
     var def = defensePower(defender, doc.embassy);
     // Wall Trap Blueprint (package 45): the first attack at the gate loses 15% of its power; used up.
     var trapped = !!defender.wallTrapArmed;
     if (trapped)
         delete defender.wallTrapArmed;
-    var power = trapped ? Math.round(e.power * 0.85) : e.power;
+    var power = trapped ? Math.round(amb.power * 0.85) : amb.power;
     var ratio = def.total > 0 ? power / def.total : 99;
     var win = ratio >= 1;
     var atkFrac = win ? Math.max(0.05, Math.min(0.3, 0.3 / ratio)) : 0.6;
@@ -12800,12 +13054,12 @@ function resolveEntry(nk, c, defender, doc, e) {
     var bountyLine = win ? bountyAfterVictory(nk, c, sender, defender, at) : ''; // Bounty Warrant (45)
     var captureLine = win ? captureAfterVictory(sender, defender, at) : ''; // package 44
     var ground = terrainAt(defender.coords);
-    var factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win };
+    var factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win, ambushCut: amb.cut };
     var replayId = saveReplay(nk, sender, defender, m.id, factors, at); // package 44
     updateMarch(sender, m.id, { status: 'returning', outcome: win ? 'victory' : 'defeat', wounded: atkWounded, loot: loot });
     if (win)
         acRecordLoot(nk, sender.userId, defender.userId, loot, def.total, at, m.id); // package 37: feeder castles
-    var summary = "".concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(e.power, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ". Fought on ").concat(terrainNote(ground, ''), ".");
+    var summary = "".concat(amb.line ? amb.line + ' ' : '').concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(amb.power, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ". Fought on ").concat(terrainNote(ground, ''), ".");
     addPvpReport(sender, {
         kind: 'attack', title: "".concat(win ? 'Victory' : 'Defeat', " at ").concat(dName),
         lines: [summary, "Your wounded: ".concat(totalTroops(atkWounded), " (they come home with the march)."), "Defenders wounded: ".concat(totalTroops(garrisonWounded), " garrison").concat(reinLines.length ? ', ' + reinLines.join(', ') : '', "."), win ? "Loot: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'No loot.'].concat(captureLine ? [captureLine] : [], bountyLine ? [bountyLine] : []),
@@ -14211,7 +14465,7 @@ function groupReports(all, includeResolved, nk) {
     var page = list.slice(0, MOD_LIST_LIMIT);
     // Whether the message is still in chat, and hidden.
     var guilds = {};
-    var _loop_9 = function (i) {
+    var _loop_10 = function (i) {
         var e = page[i];
         if (!(e.guildId in guilds))
             guilds[e.guildId] = loadGuild(nk, e.guildId);
@@ -14223,7 +14477,7 @@ function groupReports(all, includeResolved, nk) {
         e.authorMutedUntil = m ? m.mutedUntil || 0 : 0;
     };
     for (var i = 0; i < page.length; i++) {
-        _loop_9(i);
+        _loop_10(i);
     }
     return page;
 }
@@ -14939,13 +15193,13 @@ function rewardText(r) {
     if (r.gems)
         parts.push("+".concat(fmt(r.gems), " Gems"));
     if (r.items) {
-        var _loop_10 = function (k) {
+        var _loop_11 = function (k) {
             var def = INVENTORY_DEFS.filter(function (d) { return d.id === k; })[0];
             if (r.items[k] > 0)
                 parts.push("".concat(r.items[k], "\u00D7 ").concat(def ? def.name : k));
         };
         for (var k in r.items) {
-            _loop_10(k);
+            _loop_11(k);
         }
     }
     return parts.join(' · ');
@@ -17536,14 +17790,14 @@ function notifyDue(state, now) {
     var n = notifyOf(state);
     var raw = [];
     var b = state.buildings;
-    var _loop_11 = function (k) {
+    var _loop_12 = function (k) {
         if (b[k] && b[k].upgradeFinishAt > now) {
             var def = CITY_BUILDINGS.filter(function (x) { return x.key === k; })[0];
             raw.push({ category: 'construction', title: "".concat(def ? def.name : k, " Lv.").concat(b[k].level + 1, " is finished."), at: b[k].upgradeFinishAt });
         }
     };
     for (var k in b) {
-        _loop_11(k);
+        _loop_12(k);
     }
     if (state.activeResearch && state.activeResearch.finishAt > now) {
         var r = researchNode(state.activeResearch.researchId);
@@ -19551,7 +19805,7 @@ function acGuard(ctx, nk, rpc) {
     var refused = null;
     var doc = updateRateDoc(nk, ctx.userId, function (d) {
         refused = null;
-        var _loop_12 = function (i) {
+        var _loop_13 = function (i) {
             var b = g.buckets[i];
             var lim = AC_LIMITS[b];
             var list = (d.b[b] || []).filter(function (t) { return t > now - lim.windowSec; });
@@ -19560,7 +19814,7 @@ function acGuard(ctx, nk, rpc) {
             d.b[b] = list;
         };
         for (var i = 0; i < g.buckets.length; i++) {
-            _loop_12(i);
+            _loop_13(i);
         }
         if (refused) {
             d.hits = pruneTimes(d.hits.concat([now]), now - 3600, 50);
@@ -19778,7 +20032,7 @@ var rpcGmAcAppealResolve = function (ctx, _logger, nk, payload) {
 function detectorStats(nk) {
     var all = allAlerts(nk);
     var out = [];
-    var _loop_13 = function (kind) {
+    var _loop_14 = function (kind) {
         var list = all.filter(function (a) { return a.kind === kind; });
         var confirmed = list.filter(function (a) { return a.status === 'confirmed'; }).length;
         var dismissed = list.filter(function (a) { return a.status === 'dismissed'; }).length;
@@ -19792,7 +20046,7 @@ function detectorStats(nk) {
         });
     };
     for (var kind in AC_DETECTORS) {
-        _loop_13(kind);
+        _loop_14(kind);
     }
     return out;
 }
@@ -20038,7 +20292,7 @@ function findOpponent(nk, state, a, mine, seed) {
         return true;
     });
     var bands = [100, 200, 400];
-    var _loop_14 = function (b) {
+    var _loop_15 = function (b) {
         var fit = candidates.filter(function (r) { return Math.abs(r.score - a.rating) <= bands[b]; });
         if (fit.length > 0) {
             var r = fit[seed % fit.length];
@@ -20046,7 +20300,7 @@ function findOpponent(nk, state, a, mine, seed) {
         }
     };
     for (var b = 0; b < bands.length; b++) {
-        var state_4 = _loop_14(b);
+        var state_4 = _loop_15(b);
         if (typeof state_4 === "object")
             return state_4.value;
     }
@@ -20065,7 +20319,7 @@ function simulateArena(mine, theirs, seed) {
         round++;
         // Faster heroes act first; ties alternate by slot, attacker first.
         var order = fighters.filter(function (f) { return f.hp > 0; }).sort(function (x, y) { return (y.spd - x.spd) || (x.slot - y.slot) || (x.side - y.side); });
-        var _loop_15 = function (i) {
+        var _loop_16 = function (i) {
             var f = order[i];
             if (f.hp <= 0)
                 return "continue";
@@ -20111,7 +20365,7 @@ function simulateArena(mine, theirs, seed) {
             }
         };
         for (var i = 0; i < order.length; i++) {
-            var state_5 = _loop_15(i);
+            var state_5 = _loop_16(i);
             if (state_5 === "break")
                 break;
         }
@@ -20264,7 +20518,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
     var ids = (req.heroIds || []).map(function (x) { return String(x); });
     if (ids.length < 1 || ids.length > ARENA_TEAM_SIZE)
         throw new Error("Choose 1 to ".concat(ARENA_TEAM_SIZE, " heroes."));
-    var _loop_16 = function (i) {
+    var _loop_17 = function (i) {
         if (ids.indexOf(ids[i]) !== i)
             throw new Error('Each hero can stand in one place only.');
         var lent = borrowedHeroOf(state, now);
@@ -20272,7 +20526,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
             throw new Error('You can only field heroes you own or have borrowed.');
     };
     for (var i = 0; i < ids.length; i++) {
-        _loop_16(i);
+        _loop_17(i);
     }
     a.team = ids;
     saveArena(state, a);
@@ -21309,7 +21563,7 @@ function syncCourt(nk, now, realm) {
         var cleared = court.bookings.filter(function (b) { return b.status === 'pending' || (b.status === 'approved' && b.start > now); });
         var writes = [];
         var touched = {};
-        var _loop_17 = function (i) {
+        var _loop_18 = function (i) {
             var b = cleared[i];
             var wasApproved = b.status === 'approved';
             b.status = 'cleared';
@@ -21327,7 +21581,7 @@ function syncCourt(nk, now, realm) {
             addMail(k, { category: 'system', title: 'Royal appointment cleared', body: "A new reign began, so your ".concat(ROYAL_POSTS[b.position].name, " slot that had not started was cleared.") }, now);
         };
         for (var i = 0; i < cleared.length; i++) {
-            _loop_17(i);
+            _loop_18(i);
         }
         for (var u in touched)
             writes.push(kingdomWrite(touched[u]));
@@ -22260,7 +22514,7 @@ function settleSocial(s, now) {
 // Runs an action, then copies the perks to the caller (and to every member when they changed).
 function withSocial(ctx, nk, payload, act) {
     var req = parsePayload(payload);
-    var _loop_18 = function (attempt) {
+    var _loop_19 = function (attempt) {
         var now = nowSeconds();
         var state = requireKingdom(ctx, nk);
         var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
@@ -22275,7 +22529,7 @@ function withSocial(ctx, nk, payload, act) {
         var perks = perksFor(g, s);
         state.guildPerks = perks;
         if (s.perkVersion !== before) {
-            var _loop_19 = function (m) {
+            var _loop_20 = function (m) {
                 if (m.userId === state.userId)
                     return "continue";
                 var k = others.filter(function (o) { return o.userId === m.userId; })[0];
@@ -22290,7 +22544,7 @@ function withSocial(ctx, nk, payload, act) {
             };
             for (var _i = 0, _b = g.members; _i < _b.length; _i++) {
                 var m = _b[_i];
-                _loop_19(m);
+                _loop_20(m);
             }
         }
         try {
@@ -22302,7 +22556,7 @@ function withSocial(ctx, nk, payload, act) {
         return { value: respond(state, shallowWith(out.result || {}, { social: socialView(nk, g, me, s, state, now) })) };
     };
     for (var attempt = 0; attempt < 6; attempt++) {
-        var state_6 = _loop_18(attempt);
+        var state_6 = _loop_19(attempt);
         if (typeof state_6 === "object")
             return state_6.value;
     }
@@ -22330,7 +22584,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
     return withSocial(ctx, nk, payload, function (state, g, me, s, _req, now) {
         // Mentorship milestones are settled here, for whichever side looks first.
         var paidTo = [];
-        var _loop_20 = function (m) {
+        var _loop_21 = function (m) {
             if (m.ended || m.pendingAccept)
                 return "continue";
             var mentee = m.menteeId === state.userId ? state : loadKingdom(nk, m.menteeId);
@@ -22359,7 +22613,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
         };
         for (var _i = 0, _a = s.mentors; _i < _a.length; _i++) {
             var m = _a[_i];
-            _loop_20(m);
+            _loop_21(m);
         }
         return { kingdoms: paidTo };
     });
@@ -22424,7 +22678,7 @@ function translateText(text, from, to) {
     var words = text.split(/(\s+|[.,!?;:])/);
     var unknown = 0;
     var out = [];
-    var _loop_21 = function (i) {
+    var _loop_22 = function (i) {
         var w = words[i];
         if (!w || /^\s+$/.test(w) || /^[.,!?;:]$/.test(w)) {
             out.push(w);
@@ -22453,7 +22707,7 @@ function translateText(text, from, to) {
     };
     var out_i_1;
     for (var i = 0; i < words.length; i++) {
-        _loop_21(i);
+        _loop_22(i);
         i = out_i_1;
     }
     return { text: out.join('').replace(/\s+/g, ' ').trim(), unknown: unknown };

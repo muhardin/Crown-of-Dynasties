@@ -550,6 +550,17 @@ namespace CrownOfDynasties.Map
             var t = UIKit.Label(tag.transform, c.mine ? $"{c.label} (you)" : c.label, 18, c.mine ? UIKit.Gold : Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Stretch(t.rectTransform, 6, 0, 6, 0);
             if (!c.mine) distantCastleLabels.Add(tag.gameObject);
+            if (!string.IsNullOrEmpty(c.banner))
+            {
+                // Package 53: the castle's banner, a speech bubble everyone on the map sees.
+                var bubble = UIKit.Box(root, "Banner", new Color(0.98f, 0.95f, 0.86f, 0.96f));
+                bubble.raycastTarget = false;
+                UIKit.Place(bubble.rectTransform, new Vector2(0, 92), new Vector2(170, 30));
+                Color ink = c.banner == "war" ? new Color(0.65f, 0.12f, 0.08f) : c.banner == "peace" ? new Color(0.12f, 0.45f, 0.25f) : new Color(0.2f, 0.16f, 0.1f);
+                var bl = UIKit.Label(bubble.transform, KingdomScreen.BannerText(c.banner), 16, ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Stretch(bl.rectTransform, 4, 0, 4, 0);
+                if (!c.mine) distantCastleLabels.Add(bubble.gameObject);
+            }
             if (c.bountyGold > 0)
             {
                 // Package 45: a Bounty Warrant pays this much Gold to whoever beats the castle.
@@ -688,6 +699,20 @@ namespace CrownOfDynasties.Map
             }
             BuildWater(t.water);
             BuildMapEvents(t.events);
+            if (t.ambush != null && t.ambush.until > 0)
+            {
+                // Package 53: your own Ambush Camp (only you see it).
+                var camp = DynamicMarker(tokenLayer, new Vector2(t.ambush.x, t.ambush.y), "AmbushCamp");
+                var leaf = UIKit.Dot(camp, "Leaves", new Color(0.16f, 0.42f, 0.2f, 0.9f), 34);
+                leaf.raycastTarget = false;
+                var spear = UIKit.Box(camp, "Spear", new Color(0.85f, 0.78f, 0.6f));
+                spear.raycastTarget = false;
+                UIKit.Place(spear.rectTransform, new Vector2(0, 6), new Vector2(4, 30));
+                var cl = UIKit.Label(camp, "Your Ambush Camp", 15, new Color(0.7f, 1f, 0.7f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(cl.rectTransform, new Vector2(0, -24), new Vector2(240, 22));
+                cl.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(cl.gameObject);
+            }
             foreach (var l in t.lanterns ?? new MapLantern[0])
             {
                 // Festival Lantern (package 45): a Guild's lantern over the castle that lit it.

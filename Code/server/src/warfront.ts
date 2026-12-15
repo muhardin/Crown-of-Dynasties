@@ -184,8 +184,16 @@ function resolveFrontArrival(nk: nkruntime.Nakama, c: FrontCache, ev: FrontEvent
     frontLog(ev, p.arriveAt, `${m ? m.name : 'A player'} reinforced ${def.name}.`);
     return;
   }
+  // Package 57: a truce signed while the march was on the road turns it home.
+  if (fort.holder && pactBlocksSides(nk, p.side, fort.holder, p.arriveAt)) {
+    frontSendHome(nk, c, p);
+    frontLog(ev, p.arriveAt, `${m ? m.name : 'A player'}'s troops turned home from ${def.name}: a Non-Aggression Pact stands.`);
+    return;
+  }
   // A fort with no troops in it (neutral, or held by the NPC empire) is defended by its guards.
-  const garrisonPower = fort.garrison.length ? fort.garrison.reduce((s, g) => s + g.power, 0) : def.guard;
+  let garrisonPower = fort.garrison.length ? fort.garrison.reduce((s, g) => s + g.power, 0) : def.guard;
+  const underdog = underdogFactor(nk, ev, fort.holder, p.side, p.arriveAt); // package 57
+  if (underdog > 1) { garrisonPower = Math.round(garrisonPower * underdog); frontLog(ev, p.arriveAt, `Underdog Resistance: ${(frontSide(ev, fort.holder) || { name: 'the holder' }).name} defends ${def.name} with +${Math.round((underdog - 1) * 100)}%.`); }
   const atk = frontKingdom(nk, c, p.ownerId);
   if (p.power > garrisonPower) {
     const prevHolder = fort.holder;
@@ -270,6 +278,7 @@ function settleFront(nk: nkruntime.Nakama, c: FrontCache, ev: FrontEvent, now: n
     if (sorted.length >= 2 && sorted[0].score === sorted[1].score) { ev.winner = ''; ev.reason = `A draw on ${sorted[0].score} points.`; }
     else if (sorted.length) { ev.winner = sorted[0].id; ev.reason = `${sorted[0].name} scored ${sorted[0].score}${sorted.length > 1 ? ` to ${sorted[1].score}` : ''}.`; }
     ev.settled = true;
+    noteKvkResult(nk, ev, ev.battleEndAt); // package 57: Kingdom Relics and the Hall of Fame
     frontLog(ev, ev.battleEndAt, `The battle is over. ${ev.reason} ${returned} troops marched home.`);
     for (const u in ev.members) {
       const k = frontKingdom(nk, c, u);
@@ -403,6 +412,8 @@ const rpcFrontSend: nkruntime.RpcFunction = function (ctx, _logger, nk, payload)
     if (!m) throw new Error('Join the event first.');
     const fort = ev.forts.filter((f) => f.id === String(req.fortId || ''))[0];
     if (!fort) throw new Error('Choose a fort.');
+    const truce = fort.holder && fort.holder !== m.side ? pactBlocksSides(nk, m.side, fort.holder, now) : null; // package 57
+    if (truce) throw new Error(`Your King has a Non-Aggression Pact with ${(frontSide(ev, fort.holder) || { name: 'that Kingdom' }).name} until ${new Date(pactEnds(truce) * 1000).toISOString().slice(11, 16)} UTC.`);
     const t = req.troops || {};
     const troops: MarchTroops = { infantry: Math.max(0, Math.floor(Number(t.infantry || 0))), ranged: Math.max(0, Math.floor(Number(t.ranged || 0))), cavalry: Math.max(0, Math.floor(Number(t.cavalry || 0))) };
     if (totalTroops(troops) <= 0) throw new Error('Choose troops to send.');

@@ -34,6 +34,7 @@
     "./src/frontline.ts",
     "./src/war_spoils.ts",
     "./src/royal_realm.ts",
+    "./src/rivalry.ts",
     "./src/items_guild.ts",
     "./src/map_world.ts",
     "./src/map_water.ts",

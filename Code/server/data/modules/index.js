@@ -2728,7 +2728,7 @@ function productionPerSecond(state) {
         timber: fast * 3 * state.buildings.lumberMill.level * grow,
         stone: fast * ((2 + QUARRY_STONE_PER_LEVEL * quarry) * dig),
         ore: fast * ((2 + ORE_MINE_PER_LEVEL * oreMine) * dig),
-        gold: fast * (1 + (governorPercent(state, 'gold_production') + blessingPercent(state, 'gold')) / 100) // blessing: package 56
+        gold: fast * (1 + (governorPercent(state, 'gold_production') + blessingPercent(state, 'gold') + relicPercent(state)) / 100) // blessing: package 56; relics: package 57
     };
 }
 function syncPassiveResources(state) {
@@ -3488,6 +3488,8 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('gather_order', rpcGatherOrder);
     initializer.registerRpc('war_spoils', rpcWarSpoils);
     initializer.registerRpc('royal_realm', rpcRoyalRealm); // package 56
+    initializer.registerRpc('kings_council', rpcKingsCouncil); // package 57
+    initializer.registerRpc('dev_rivalry', rpcDevRivalry); // package 57
     initializer.registerRpc('gold_rush', rpcGoldRush);
     initializer.registerRpc('merchant_buy', rpcMerchantBuy);
     initializer.registerRpc('creator_code', rpcCreatorCode);
@@ -6004,10 +6006,12 @@ var rpcDevWebOrder = function (ctx, _logger, nk, payload) {
 //   gazette    Weekly Kingdom Gazette
 //   roster50   Five more heroes for each launch nation (heroes_waves.ts; draft texts)
 //   nations4   Thailand, Vietnam, Ottoman/Turkey and Britain with ten heroes each (draft texts)
+//   blessings  The King's Heritage Blessing for the whole Kingdom (royal_realm.ts)
+//   rivalry    Spirit of Resistance, Kingdom Relics, Underdog Resistance and Kings' Council pacts (rivalry.ts)
 // Blitz Kingdoms are in blitz.ts with their own GM call (`gm_blitz`).
 var EXPANSION_COLLECTION = 'expansion';
 var EXPANSION_KEY = 'flags';
-var EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings'];
+var EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings', 'rivalry'];
 var REPLAY_COLLECTION = 'battle_replays';
 var RANSOM_COLLECTION = 'ransom_credits';
 var CAPTIVE_SEC = 24 * 3600;
@@ -6031,6 +6035,7 @@ function syncExpansionFlags(nk, state) {
     syncBlitz(nk, state); // a Blitz castle closes with its season
     syncDecree(nk, state); // package 43: the King's decree
     syncBlessing(nk, state); // package 56: the King's Heritage Blessing
+    syncRivalry(nk, state); // package 57: Kingdom Relics
     syncShrines(nk, state); // package 42: shrines held by the castle's Guild
     settleRetrain(state, nowSeconds()); // package 45: Tactical Retrain Scroll ends
     settleBounty(state, nowSeconds()); // package 45: an unclaimed bounty comes home
@@ -9666,6 +9671,419 @@ var rpcRoyalRealm = function (ctx, _logger, nk, payload) {
     view.gave = result.gave;
     return respond(state, view);
 };
+// Package 57: rivalry between Kingdoms (design "Making Each Kingdom Unique & Memorable", Tri-Realm War
+// and "5 Signature War & Castle Twists"). Every effect is behind the GM switch `rivalry` (gm_expansion).
+//   Spirit of Resistance  a lord whose castle falls gets +15% home defense for 24 hours.
+//   Underdog Resistance   in a war-front event with 3 or more Kingdoms, a fort whose holder was struck by
+//                         two different rivals within 10 minutes defends with +25%.
+//   Kingdom Relics        each Kingdom keeps a Regional Relic (+5% Gold and gathering for its lords). Winning
+//                         a KvK claims the loser's Relic for 14 days; a Kingdom holds at most 3 (15%).
+//   Win-Streak Hall of Fame  KvK wins, losses and streaks per Kingdom.
+//   Kings' Council        a private channel for the reigning Kings, with visible 4-hour Non-Aggression Pacts.
+//                         Breaking a pact gives a 30-minute warning. While a pact stands, the two Kingdoms'
+//                         troops do not strike each other's forts in war-front events.
+var RIVALRY_KEY = 'kingdom_rivalry';
+var COUNCIL_KEY = 'kings_council';
+var RESISTANCE_SEC = 24 * 3600;
+var RESISTANCE_PCT = 15;
+var UNDERDOG_PCT = 25;
+var UNDERDOG_WINDOW_SEC = 600;
+var RELIC_SEC = 14 * 86400;
+var RELIC_PCT = 5;
+var RELIC_MAX = 3;
+var PACT_SEC = 4 * 3600;
+var PACT_WARNING_SEC = 30 * 60;
+var PACT_OFFER_SEC = 3600;
+var COUNCIL_KEEP = 50;
+var COUNCIL_TEXT_MAX = 200;
+var RELIC_NAMES = ['Kris of Majapahit', 'Golden Garuda', 'Jade Imperial Seal', 'Sacred Mirror', 'Iron Crown', 'Bronze Drum of Dong Son', 'Emerald Elephant', 'Sultan\'s Sword', 'Lion Shield'];
+function relicName(realm) {
+    return RELIC_NAMES[(Math.max(1, realm) - 1) % RELIC_NAMES.length];
+}
+function rivalryOn(nk) {
+    return !!readExpansionFlags(nk).rivalry;
+}
+function readRivalry(nk) {
+    var o = nk.storageRead([{ collection: EVENTS_COLLECTION, key: RIVALRY_KEY, userId: SYSTEM_USER_ID }]);
+    var v = (o[0] ? o[0].value : {});
+    return { doc: { relics: v.relics || {}, streaks: v.streaks || {}, results: v.results || [] }, version: o[0] ? o[0].version : '*' };
+}
+function readCouncil(nk) {
+    var o = nk.storageRead([{ collection: EVENTS_COLLECTION, key: COUNCIL_KEY, userId: SYSTEM_USER_ID }]);
+    var v = (o[0] ? o[0].value : {});
+    return { doc: { messages: v.messages || [], pacts: v.pacts || [], members: v.members || {} }, version: o[0] ? o[0].version : '*' };
+}
+// ---------------------------------------------------------------- Spirit of Resistance
+function markResistance(defender, at) {
+    defender.resistanceUntil = at + RESISTANCE_SEC;
+}
+function resistanceActive(state, now) {
+    return expansionOn(state, 'rivalry') && Number(state.resistanceUntil || 0) > now;
+}
+function resistancePercent(state) {
+    return resistanceActive(state, nowSeconds()) ? RESISTANCE_PCT : 0;
+}
+// ---------------------------------------------------------------- Kingdom Relics and the Hall of Fame
+function sideRealm(sideId) {
+    return sideId && sideId.indexOf('realm_') === 0 ? Math.floor(Number(sideId.slice(6))) || 0 : 0;
+}
+// Where every Relic is now. A Relic whose 14 days have passed is home again.
+function relicHolder(doc, realm, now) {
+    var h = doc.relics[String(realm)];
+    return h && h.until > now && h.holder !== realm ? h : null;
+}
+function relicsHeldBy(doc, realm, now) {
+    var out = [];
+    if (!relicHolder(doc, realm, now))
+        out.push({ realm: realm, name: relicName(realm), until: 0 });
+    for (var r in doc.relics) {
+        var h = doc.relics[r];
+        if (Number(r) !== realm && h.holder === realm && h.until > now)
+            out.push({ realm: Number(r), name: relicName(Number(r)), until: h.until });
+    }
+    return out;
+}
+// Called when a KvK settles. Safe to call twice: an event is counted once.
+function noteKvkResult(nk, ev, now) {
+    if (ev.kind !== 'kvk' || ev.aborted || ev.sides.length !== 2)
+        return;
+    var ra = sideRealm(ev.sides[0].id), rb = sideRealm(ev.sides[1].id);
+    if (!ra || !rb)
+        return;
+    var draw = !ev.winner;
+    var winner = draw ? 0 : sideRealm(ev.winner);
+    var loser = draw ? 0 : (winner === ra ? rb : ra);
+    var _loop_7 = function (attempt) {
+        var _a = readRivalry(nk), doc = _a.doc, version = _a.version;
+        if (doc.results.some(function (x) { return x.eventId === ev.id; }))
+            return { value: void 0 };
+        var streaks = {};
+        for (var k in doc.streaks)
+            streaks[k] = doc.streaks[k];
+        var st = function (r) { var s = streaks[String(r)]; return s ? { streak: s.streak, best: s.best, wins: s.wins, losses: s.losses, draws: s.draws } : { streak: 0, best: 0, wins: 0, losses: 0, draws: 0 }; };
+        var relics = {};
+        for (var k in doc.relics)
+            relics[k] = doc.relics[k];
+        var relic = '';
+        if (draw) {
+            var sa = st(ra), sb = st(rb);
+            sa.draws += 1;
+            sa.streak = 0;
+            sb.draws += 1;
+            sb.streak = 0;
+            streaks[String(ra)] = sa;
+            streaks[String(rb)] = sb;
+        }
+        else {
+            var w = st(winner), l = st(loser);
+            w.wins += 1;
+            w.streak += 1;
+            w.best = Math.max(w.best, w.streak);
+            l.losses += 1;
+            l.streak = 0;
+            streaks[String(winner)] = w;
+            streaks[String(loser)] = l;
+            relics[String(loser)] = { holder: winner, until: ev.battleEndAt + RELIC_SEC, since: ev.battleEndAt };
+            relic = relicName(loser);
+        }
+        var result = { eventId: ev.id, at: ev.battleEndAt, winner: winner, loser: loser, draw: draw, relic: relic };
+        var next = { relics: relics, streaks: streaks, results: [result].concat(doc.results).slice(0, 30) };
+        try {
+            nk.storageWrite([{ collection: EVENTS_COLLECTION, key: RIVALRY_KEY, userId: SYSTEM_USER_ID, value: next, version: version, permissionRead: 0, permissionWrite: 0 }]);
+        }
+        catch (_e) {
+            return "continue";
+        }
+        if (draw) {
+            for (var _i = 0, _b = [ra, rb]; _i < _b.length; _i++) {
+                var r = _b[_i];
+                chronicleAdd(nk, r, { key: "kvk_".concat(ev.id), kind: 'kingdom', text: "The KvK between Kingdom ".concat(ra, " and Kingdom ").concat(rb, " ended in a draw. No Relic changed hands.") }, now);
+            }
+        }
+        else {
+            var s = streaks[String(winner)];
+            chronicleAdd(nk, winner, { key: "kvk_".concat(ev.id), kind: 'kingdom', text: "Kingdom ".concat(winner, " won the KvK against Kingdom ").concat(loser, " and claimed the ").concat(relic, " for 14 days.").concat(s.streak >= 2 ? " That is ".concat(s.streak, " KvK wins in a row.") : '') }, now);
+            chronicleAdd(nk, loser, { key: "kvk_".concat(ev.id), kind: 'kingdom', text: "Kingdom ".concat(winner, " won the KvK and carried off our ").concat(relic, " for 14 days. Win the next KvK against them to bring it home.") }, now);
+        }
+        return { value: void 0 };
+    };
+    for (var attempt = 0; attempt < 8; attempt++) {
+        var state_3 = _loop_7(attempt);
+        if (typeof state_3 === "object")
+            return state_3.value;
+    }
+}
+// Copied onto the castle when it loads (from syncExpansionFlags), so production can read it.
+function syncRivalry(nk, state) {
+    if (!expansionOn(state, 'rivalry')) {
+        state.relics = null;
+        return;
+    }
+    var now = nowSeconds();
+    var held = relicsHeldBy(readRivalry(nk).doc, realmOfState(state), now);
+    state.relics = { held: held, pct: Math.min(RELIC_MAX, held.length) * RELIC_PCT };
+}
+function relicPercent(state) {
+    var r = state.relics;
+    return r ? r.pct : 0;
+}
+function hallOfFame(doc, now) {
+    var rows = [];
+    for (var r in doc.streaks) {
+        var s = doc.streaks[r];
+        rows.push({ realm: Number(r), streak: s.streak, best: s.best, wins: s.wins, losses: s.losses, draws: s.draws, relics: relicsHeldBy(doc, Number(r), now).length });
+    }
+    rows.sort(function (a, b) { return b.best - a.best || b.wins - a.wins || a.realm - b.realm; });
+    return rows.slice(0, 10);
+}
+// ---------------------------------------------------------------- Kings' Council and pacts
+function pactStatus(p, now) {
+    if (p.declined)
+        return 'ended';
+    if (!p.startAt)
+        return now < p.createdAt + PACT_OFFER_SEC ? 'proposed' : 'ended';
+    if (p.breakAt)
+        return now < Math.min(p.breakAt, p.endAt) ? 'breaking' : 'ended';
+    return now < p.endAt ? 'active' : 'ended';
+}
+function pactEnds(p) {
+    return p.breakAt ? Math.min(p.breakAt, p.endAt) : p.endAt;
+}
+function pactBetween(doc, a, b, now) {
+    var list = doc.pacts.filter(function (p) { return ((p.a === a && p.b === b) || (p.a === b && p.b === a)) && (pactStatus(p, now) === 'active' || pactStatus(p, now) === 'breaking'); });
+    return list[0] || null;
+}
+// War-front hook: do these two sides have a truce right now?
+function pactBlocksSides(nk, sideA, sideB, now) {
+    var a = sideRealm(sideA), b = sideRealm(sideB);
+    if (!a || !b || a === b)
+        return null;
+    if (!rivalryOn(nk))
+        return null;
+    return pactBetween(readCouncil(nk).doc, a, b, now);
+}
+// Underdog Resistance: a fort whose holder was struck by two different rivals within 10 minutes.
+function underdogFactor(nk, ev, holder, attacker, at) {
+    if (!holder || holder === attacker || ev.sides.length < 3 || !sideRealm(holder))
+        return 1;
+    if (!rivalryOn(nk))
+        return 1;
+    var all = ev.underdogHits || {};
+    var prev = all[holder] || {};
+    var hits = {};
+    for (var k in prev)
+        if (prev[k] >= at - UNDERDOG_WINDOW_SEC)
+            hits[k] = prev[k];
+    hits[attacker] = at;
+    var next = {};
+    for (var k in all)
+        next[k] = all[k];
+    next[holder] = hits;
+    ev.underdogHits = next;
+    var n = 0;
+    for (var k in hits)
+        if (k !== holder)
+            n += 1;
+    return n >= 2 ? 1 + UNDERDOG_PCT / 100 : 1;
+}
+function kingOf(nk, realm, now) {
+    var r = reignFromWar(nk, now, realm);
+    return r && r.kingId ? r : null;
+}
+function councilView(nk, state, now) {
+    var realm = realmOfState(state);
+    var on = expansionOn(state, 'rivalry');
+    var riv = readRivalry(nk).doc;
+    var myKing = kingOf(nk, realm, now);
+    var amKing = !!myKing && myKing.kingId === state.userId;
+    var doc = readCouncil(nk).doc;
+    var kings = [];
+    for (var r in doc.members) {
+        var m = doc.members[r];
+        var k = kingOf(nk, Number(r), now);
+        if (!k || k.kingId !== m.kingId)
+            continue; // that King's reign is over
+        kings.push({ realm: Number(r), name: k.kingName, guildTag: k.guildTag || '', me: k.kingId === state.userId });
+    }
+    kings.sort(function (a, b) { return a.realm - b.realm; });
+    var pacts = doc.pacts.filter(function (p) { return pactStatus(p, now) !== 'ended'; }).map(function (p) { return ({
+        id: p.id, a: p.a, b: p.b, status: pactStatus(p, now), endAt: p.startAt ? pactEnds(p) : 0, breakAt: p.breakAt, brokenBy: p.brokenBy,
+        offerEndsAt: p.startAt ? 0 : p.createdAt + PACT_OFFER_SEC, mine: p.a === realm || p.b === realm,
+        canAccept: amKing && !p.startAt && p.b === realm, canBreak: amKing && !!p.startAt && !p.breakAt && (p.a === realm || p.b === realm)
+    }); });
+    var res = relicsHeldBy(riv, realm, now);
+    var stolen = relicHolder(riv, realm, now);
+    return {
+        council: {
+            on: on,
+            rule: "Kings sign 4-hour Non-Aggression Pacts here. Breaking one gives the other Kingdom a 30-minute warning. While a pact stands, the two Kingdoms do not strike each other's forts in war-front events.",
+            realm: realm,
+            king: myKing ? { name: myKing.kingName, guildTag: myKing.guildTag || '', me: amKing } : null,
+            kings: kings,
+            messages: amKing ? doc.messages.slice(0, 30) : [],
+            readNote: amKing ? '' : 'Only the reigning Kings read the Council. Pacts are public.',
+            pacts: pacts
+        },
+        rivalry: {
+            on: on,
+            resistance: { active: resistanceActive(state, now), until: Number(state.resistanceUntil || 0), pct: RESISTANCE_PCT, rule: "When your castle falls, your home defense is ".concat(RESISTANCE_PCT, "% stronger for 24 hours.") },
+            relics: { own: relicName(realm), stolenBy: stolen ? stolen.holder : 0, stolenUntil: stolen ? stolen.until : 0, held: res, pct: Math.min(RELIC_MAX, res.length) * RELIC_PCT, rule: "Each Relic your Kingdom holds gives its lords +".concat(RELIC_PCT, "% Gold and gathering (up to ").concat(RELIC_MAX, "). Win a KvK to claim the other Kingdom's Relic for 14 days.") },
+            hallOfFame: hallOfFame(riv, now),
+            recent: riv.results.slice(0, 8)
+        }
+    };
+}
+function writeCouncil(nk, mutate) {
+    for (var attempt = 0; attempt < 8; attempt++) {
+        var _a = readCouncil(nk), doc = _a.doc, version = _a.version;
+        var next = { messages: doc.messages.slice(), pacts: doc.pacts.map(function (p) { return shallowWith(p, {}); }), members: shallowWith(doc.members, {}) };
+        mutate(next);
+        next.pacts = next.pacts.filter(function (p) { return pactStatus(p, nowSeconds()) !== 'ended' || p.createdAt > nowSeconds() - 7 * 86400; }).slice(-60);
+        try {
+            nk.storageWrite([{ collection: EVENTS_COLLECTION, key: COUNCIL_KEY, userId: SYSTEM_USER_ID, value: next, version: version, permissionRead: 0, permissionWrite: 0 }]);
+            return;
+        }
+        catch (_e) { /* someone else wrote; try again */ }
+    }
+    throw new Error('The Council is busy. Try again.');
+}
+var rpcKingsCouncil = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    var realm = realmOfState(state);
+    var wantsWrite = req.text !== undefined || req.propose !== undefined || req.accept || req.decline || req.breakPact;
+    if (!wantsWrite) {
+        // A reigning King joins the Council the first time they open it.
+        var k = kingOf(nk, realm, now);
+        if (expansionOn(state, 'rivalry') && k && k.kingId === state.userId) {
+            var cur = readCouncil(nk).doc.members[String(realm)];
+            if (!cur || cur.kingId !== state.userId)
+                writeCouncil(nk, function (d) { d.members[String(realm)] = { kingId: state.userId, name: playerName(state), at: now }; });
+        }
+        return respond(state, councilView(nk, state, now));
+    }
+    if (!expansionOn(state, 'rivalry'))
+        throw new Error('The Kings\' Council opens later.');
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var mine = kingOf(nk, realm, now);
+    if (!mine || mine.kingId !== state.userId)
+        throw new Error('Only a reigning King sits in the Kings\' Council.');
+    var done = null;
+    if (req.text !== undefined) {
+        var text_1 = String(req.text || '').replace(/\s+/g, ' ').trim();
+        if (!text_1)
+            throw new Error('Write a message first.');
+        if (text_1.length > COUNCIL_TEXT_MAX)
+            throw new Error("Keep it to ".concat(COUNCIL_TEXT_MAX, " characters."));
+        writeCouncil(nk, function (d) {
+            d.members[String(realm)] = { kingId: state.userId, name: playerName(state), at: now };
+            d.messages = [{ at: now, realm: realm, name: playerName(state), text: text_1 }].concat(d.messages).slice(0, COUNCIL_KEEP);
+        });
+        done = { posted: true };
+    }
+    else if (req.propose !== undefined) {
+        var other_1 = Math.floor(Number(req.propose) || 0);
+        if (!other_1 || other_1 === realm)
+            throw new Error('Choose another Kingdom.');
+        var theirs = kingOf(nk, other_1, now);
+        if (!theirs)
+            throw new Error("Kingdom ".concat(other_1, " has no King right now."));
+        var id_1 = "pact_".concat(realm, "_").concat(other_1, "_").concat(now);
+        writeCouncil(nk, function (d) {
+            var open = d.pacts.filter(function (p) { return ((p.a === realm && p.b === other_1) || (p.a === other_1 && p.b === realm)) && pactStatus(p, now) !== 'ended'; });
+            if (open.length)
+                throw new Error("There is already a pact or an offer with Kingdom ".concat(other_1, "."));
+            d.members[String(realm)] = { kingId: state.userId, name: playerName(state), at: now };
+            d.pacts.push({ id: id_1, a: realm, b: other_1, createdAt: now, startAt: 0, endAt: 0, breakAt: 0, brokenBy: 0, declined: false });
+            d.messages = [{ at: now, realm: realm, name: playerName(state), text: "offers Kingdom ".concat(other_1, " a 4-hour Non-Aggression Pact.") }].concat(d.messages).slice(0, COUNCIL_KEEP);
+        });
+        done = { proposed: id_1 };
+    }
+    else {
+        var id_2 = String(req.accept || req.decline || req.breakPact);
+        var text_2 = '';
+        writeCouncil(nk, function (d) {
+            var p = d.pacts.filter(function (x) { return x.id === id_2; })[0];
+            if (!p || pactStatus(p, now) === 'ended')
+                throw new Error('That pact is over.');
+            if (p.a !== realm && p.b !== realm)
+                throw new Error('That pact is between other Kingdoms.');
+            if (req.accept || req.decline) {
+                if (p.startAt)
+                    throw new Error('That pact is already signed.');
+                if (p.b !== realm)
+                    throw new Error('The other King answers your offer.');
+                if (req.accept) {
+                    p.startAt = now;
+                    p.endAt = now + PACT_SEC;
+                    text_2 = "signed the Non-Aggression Pact with Kingdom ".concat(p.a, " for 4 hours.");
+                }
+                else {
+                    p.declined = true;
+                    text_2 = "declined Kingdom ".concat(p.a, "'s pact.");
+                }
+            }
+            else {
+                if (!p.startAt)
+                    throw new Error('Only a signed pact can be broken.');
+                if (p.breakAt)
+                    throw new Error('The pact is already breaking.');
+                p.breakAt = Math.min(p.endAt, now + PACT_WARNING_SEC);
+                p.brokenBy = realm;
+                text_2 = "will break the pact with Kingdom ".concat(p.a === realm ? p.b : p.a, " in 30 minutes.");
+            }
+            d.messages = [{ at: now, realm: realm, name: playerName(state), text: text_2 }].concat(d.messages).slice(0, COUNCIL_KEEP);
+        });
+        var p = readCouncil(nk).doc.pacts.filter(function (x) { return x.id === id_2; })[0];
+        if (p && req.accept)
+            for (var _i = 0, _a = [p.a, p.b]; _i < _a.length; _i++) {
+                var r = _a[_i];
+                chronicleAdd(nk, r, { key: "pact_".concat(p.id), kind: 'kingdom', text: "Kingdom ".concat(p.a, " and Kingdom ").concat(p.b, " signed a 4-hour Non-Aggression Pact in the Kings' Council.") }, now);
+            }
+        if (p && req.breakPact)
+            for (var _b = 0, _c = [p.a, p.b]; _b < _c.length; _b++) {
+                var r = _c[_b];
+                chronicleAdd(nk, r, { key: "pactbreak_".concat(p.id), kind: 'kingdom', text: "Kingdom ".concat(realm, " gave 30 minutes' warning that it will break the pact with Kingdom ").concat(p.a === realm ? p.b : p.a, ".") }, now);
+            }
+        done = req.accept ? { accepted: id_2 } : req.decline ? { declined: id_2 } : { breaking: id_2 };
+    }
+    logRequest(state, req.requestId, 'kings_council', done);
+    nk.storageWrite([kingdomWrite(state)]);
+    var view = councilView(nk, state, now);
+    view.done = done;
+    return respond(state, view);
+};
+// Dev only: set or clear Kingdom Relics and streaks, and age pacts.
+var rpcDevRivalry = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Not available.');
+    var req = parsePayload(payload);
+    if (req.clearCouncil)
+        nk.storageDelete([{ collection: EVENTS_COLLECTION, key: COUNCIL_KEY, userId: SYSTEM_USER_ID }]);
+    if (req.pactShift)
+        writeCouncil(nk, function (d) { d.pacts = d.pacts.map(function (p) { var s = Number(req.pactShift); var q = shallowWith(p, {}); q.createdAt -= s; if (q.startAt) {
+            q.startAt -= s;
+            q.endAt -= s;
+        } if (q.breakAt)
+            q.breakAt -= s; return q; }); });
+    if (req.resistanceAgeSec && ctx.userId) {
+        var state = requireKingdom(ctx, nk);
+        if (state.resistanceUntil)
+            state.resistanceUntil -= Number(req.resistanceAgeSec);
+        saveKingdom(nk, state.userId, state);
+    }
+    if (req.relicAgeSec) {
+        var _a = readRivalry(nk), doc = _a.doc, version = _a.version;
+        var relics = {};
+        for (var k in doc.relics)
+            relics[k] = { holder: doc.relics[k].holder, until: doc.relics[k].until - Number(req.relicAgeSec), since: doc.relics[k].since };
+        nk.storageWrite([{ collection: EVENTS_COLLECTION, key: RIVALRY_KEY, userId: SYSTEM_USER_ID, value: { relics: relics, streaks: doc.streaks, results: doc.results }, version: version, permissionRead: 0, permissionWrite: 0 }]);
+    }
+    return JSON.stringify({ ok: true });
+};
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
 //   when that Guild's leader accepts, members of the two Guilds cannot send attacks or scouts at
@@ -10041,7 +10459,7 @@ function liveHarbour(doc, id, now) {
 // The bridge a route crosses (a route passes at most one Imperial gate) and what it does to the trip.
 function bridgeEffect(doc, state, path, now) {
     var gates = passPoints().filter(function (p) { return p.wall === 90; });
-    var _loop_7 = function (i) {
+    var _loop_8 = function (i) {
         var gate = gates.filter(function (g) { return Math.abs(g.x - path[i].x) < 0.5 && Math.abs(g.y - path[i].y) < 0.5; })[0];
         if (!gate)
             return "continue";
@@ -10054,9 +10472,9 @@ function bridgeEffect(doc, state, path, now) {
         return { value: { factor: 1, note: '' } };
     };
     for (var i = 1; i < path.length - 1; i++) {
-        var state_3 = _loop_7(i);
-        if (typeof state_3 === "object")
-            return state_3.value;
+        var state_4 = _loop_8(i);
+        if (typeof state_4 === "object")
+            return state_4.value;
     }
     return { factor: 1, note: '' };
 }
@@ -10650,7 +11068,7 @@ var rpcRoyalMark = function (ctx, _logger, nk, payload) {
 };
 // Gathering speed from the Festival Lantern and the Outlaw mark (fixed when the march leaves).
 function gatherBoost(state) {
-    return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0) + blessingPercent(state, 'gather')) / 100); // blessing: package 56
+    return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0) + blessingPercent(state, 'gather') + relicPercent(state)) / 100); // blessing: package 56; relics: package 57
 }
 // ---------------------------------------------------------------- Forge patterns
 function patternOpen(state, r) {
@@ -11091,14 +11509,14 @@ function setGearOwner(state, uid, heroId) {
         throw new Error('You do not own that item.');
     if (heroId) {
         var recipe = FORGE_RECIPES.filter(function (r) { return r.id === item.recipeId; })[0];
-        var _loop_8 = function (i) {
+        var _loop_9 = function (i) {
             var r = FORGE_RECIPES.filter(function (x) { return x.id === list[i].recipeId; })[0];
             if (list[i].uid !== uid && list[i].heroId === heroId && r && recipe && r.slot === recipe.slot)
                 list[i].heroId = null;
         };
         // One item per slot per hero: the old one goes back to the armory.
         for (var i = 0; i < list.length; i++) {
-            _loop_8(i);
+            _loop_9(i);
         }
     }
     item.heroId = heroId;
@@ -13742,13 +14160,13 @@ var rpcRallyStart = function (ctx, _logger, nk, payload) {
         addSystemChat(g, "".concat(me.name, " opened a rally on ").concat(def.label, " (Lv.").concat(def.level, "). Departure at ").concat(new Date((now + wait) * 1000).toISOString().slice(11, 16), " UTC. Join from the Citadel tab."), now);
         var auto = autoJoinRally(nk, g, r, state, now); // package 41
         g.citadel = { rally: r, history: c.history || [], seq: seq };
-        var _loop_9 = function (i) {
+        var _loop_10 = function (i) {
             var uid = g.members[i].userId;
             if (uid !== me.userId && !r.participants.some(function (p) { return p.userId === uid; }))
                 pushNotifySafe(nk, _logger, ctx.env, uid, 'guild', 'rally', { name: me.name, target: "".concat(def.label, " (Lv.").concat(def.level, ")"), min: Math.max(1, Math.round(wait / 60)) }, now);
         };
         for (var i = 0; i < g.members.length; i++) {
-            _loop_9(i);
+            _loop_10(i);
         }
         return { kingdoms: auto, result: { started: r.id, autoJoined: auto.length } };
     });
@@ -13938,7 +14356,7 @@ function defensePower(defender, embassy) {
     // Package 22: Fortification adds to the Wall; Shield Craft and Bulwark strengthen the garrison.
     var wallPercent = WALL_BONUS_PERCENT * Math.max(0, defender.buildings.wall.level - 1) + researchPercent(defender, 'siege_walls');
     var wallNow = Math.round(wallPercent * wallHpPercent(defender, nowSeconds())) / 100; // a damaged Wall protects less (items_final.ts)
-    var guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
+    var guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + resistancePercent(defender) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
     var home = homeTroopsOf(defender);
     // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
     var hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
@@ -14130,6 +14548,7 @@ function resolveEntry(nk, c, defender, doc, e) {
         defender.resources.timber -= loot.timber;
         defender.resources.gold -= loot.gold;
         applyCastleDefeat(defender, at, e.fromName);
+        markResistance(defender, at); // package 57: Spirit of Resistance
         if (defender.activeBuffs && defender.activeBuffs.guardiansSealArmed) {
             defender.activeBuffs = { shieldUntil: Math.max(shieldUntil(defender), at + GUARDIAN_SHIELD_SEC), antiScoutUntil: defender.activeBuffs.antiScoutUntil, guardiansSealArmed: false };
         }
@@ -14159,7 +14578,7 @@ function resolveEntry(nk, c, defender, doc, e) {
     }, at);
     addPvpReport(defender, {
         kind: 'defense', title: "".concat(win ? 'Defeat' : 'Victory', ": ").concat(e.fromName, " attacked your castle"),
-        lines: (nemesisLine ? [nemesisLine] : []).concat([summary, "Your wounded: ".concat(totalTroops(garrisonWounded), " (").concat(totalTroops(dAdmit.hospital), " to the Hospital").concat(totalTroops(dAdmit.overflow) ? ", ".concat(totalTroops(dAdmit.overflow), " to the starter queue") : '').concat(totalTroops(dAdmit.lost) ? ", ".concat(totalTroops(dAdmit.lost), " lost") : '', ")."), reinLines.length ? "Reinforcements: ".concat(reinLines.join(', '), ".") : 'No reinforcements.', win ? "Lost: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'Nothing was taken.']),
+        lines: (nemesisLine ? [nemesisLine] : []).concat([summary, "Your wounded: ".concat(totalTroops(garrisonWounded), " (").concat(totalTroops(dAdmit.hospital), " to the Hospital").concat(totalTroops(dAdmit.overflow) ? ", ".concat(totalTroops(dAdmit.overflow), " to the starter queue") : '').concat(totalTroops(dAdmit.lost) ? ", ".concat(totalTroops(dAdmit.lost), " lost") : '', ")."), reinLines.length ? "Reinforcements: ".concat(reinLines.join(', '), ".") : 'No reinforcements.', win ? "Lost: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'Nothing was taken.'].concat(win && expansionOn(defender, 'rivalry') ? ['Spirit of Resistance: your home defense is 15% stronger for the next 24 hours.'] : [])),
         outcome: win ? 'defeat' : 'victory',
         replayId: replayId
     }, at);
@@ -15589,7 +16008,7 @@ function groupReports(all, includeResolved, nk) {
     var page = list.slice(0, MOD_LIST_LIMIT);
     // Whether the message is still in chat, and hidden.
     var guilds = {};
-    var _loop_10 = function (i) {
+    var _loop_11 = function (i) {
         var e = page[i];
         if (!(e.guildId in guilds))
             guilds[e.guildId] = loadGuild(nk, e.guildId);
@@ -15601,7 +16020,7 @@ function groupReports(all, includeResolved, nk) {
         e.authorMutedUntil = m ? m.mutedUntil || 0 : 0;
     };
     for (var i = 0; i < page.length; i++) {
-        _loop_10(i);
+        _loop_11(i);
     }
     return page;
 }
@@ -16317,13 +16736,13 @@ function rewardText(r) {
     if (r.gems)
         parts.push("+".concat(fmt(r.gems), " Gems"));
     if (r.items) {
-        var _loop_11 = function (k) {
+        var _loop_12 = function (k) {
             var def = INVENTORY_DEFS.filter(function (d) { return d.id === k; })[0];
             if (r.items[k] > 0)
                 parts.push("".concat(r.items[k], "\u00D7 ").concat(def ? def.name : k));
         };
         for (var k in r.items) {
-            _loop_11(k);
+            _loop_12(k);
         }
     }
     return parts.join(' · ');
@@ -18914,14 +19333,14 @@ function notifyDue(state, now) {
     var n = notifyOf(state);
     var raw = [];
     var b = state.buildings;
-    var _loop_12 = function (k) {
+    var _loop_13 = function (k) {
         if (b[k] && b[k].upgradeFinishAt > now) {
             var def = CITY_BUILDINGS.filter(function (x) { return x.key === k; })[0];
             raw.push({ category: 'construction', title: "".concat(def ? def.name : k, " Lv.").concat(b[k].level + 1, " is finished."), at: b[k].upgradeFinishAt });
         }
     };
     for (var k in b) {
-        _loop_12(k);
+        _loop_13(k);
     }
     if (state.activeResearch && state.activeResearch.finishAt > now) {
         var r = researchNode(state.activeResearch.researchId);
@@ -20929,7 +21348,7 @@ function acGuard(ctx, nk, rpc) {
     var refused = null;
     var doc = updateRateDoc(nk, ctx.userId, function (d) {
         refused = null;
-        var _loop_13 = function (i) {
+        var _loop_14 = function (i) {
             var b = g.buckets[i];
             var lim = AC_LIMITS[b];
             var list = (d.b[b] || []).filter(function (t) { return t > now - lim.windowSec; });
@@ -20938,7 +21357,7 @@ function acGuard(ctx, nk, rpc) {
             d.b[b] = list;
         };
         for (var i = 0; i < g.buckets.length; i++) {
-            _loop_13(i);
+            _loop_14(i);
         }
         if (refused) {
             d.hits = pruneTimes(d.hits.concat([now]), now - 3600, 50);
@@ -21156,7 +21575,7 @@ var rpcGmAcAppealResolve = function (ctx, _logger, nk, payload) {
 function detectorStats(nk) {
     var all = allAlerts(nk);
     var out = [];
-    var _loop_14 = function (kind) {
+    var _loop_15 = function (kind) {
         var list = all.filter(function (a) { return a.kind === kind; });
         var confirmed = list.filter(function (a) { return a.status === 'confirmed'; }).length;
         var dismissed = list.filter(function (a) { return a.status === 'dismissed'; }).length;
@@ -21170,7 +21589,7 @@ function detectorStats(nk) {
         });
     };
     for (var kind in AC_DETECTORS) {
-        _loop_14(kind);
+        _loop_15(kind);
     }
     return out;
 }
@@ -21416,7 +21835,7 @@ function findOpponent(nk, state, a, mine, seed) {
         return true;
     });
     var bands = [100, 200, 400];
-    var _loop_15 = function (b) {
+    var _loop_16 = function (b) {
         var fit = candidates.filter(function (r) { return Math.abs(r.score - a.rating) <= bands[b]; });
         if (fit.length > 0) {
             var r = fit[seed % fit.length];
@@ -21424,9 +21843,9 @@ function findOpponent(nk, state, a, mine, seed) {
         }
     };
     for (var b = 0; b < bands.length; b++) {
-        var state_4 = _loop_15(b);
-        if (typeof state_4 === "object")
-            return state_4.value;
+        var state_5 = _loop_16(b);
+        if (typeof state_5 === "object")
+            return state_5.value;
     }
     return sparringTeam(mine, seed);
 }
@@ -21443,7 +21862,7 @@ function simulateArena(mine, theirs, seed) {
         round++;
         // Faster heroes act first; ties alternate by slot, attacker first.
         var order = fighters.filter(function (f) { return f.hp > 0; }).sort(function (x, y) { return (y.spd - x.spd) || (x.slot - y.slot) || (x.side - y.side); });
-        var _loop_16 = function (i) {
+        var _loop_17 = function (i) {
             var f = order[i];
             if (f.hp <= 0)
                 return "continue";
@@ -21489,8 +21908,8 @@ function simulateArena(mine, theirs, seed) {
             }
         };
         for (var i = 0; i < order.length; i++) {
-            var state_5 = _loop_16(i);
-            if (state_5 === "break")
+            var state_6 = _loop_17(i);
+            if (state_6 === "break")
                 break;
         }
     }
@@ -21642,7 +22061,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
     var ids = (req.heroIds || []).map(function (x) { return String(x); });
     if (ids.length < 1 || ids.length > ARENA_TEAM_SIZE)
         throw new Error("Choose 1 to ".concat(ARENA_TEAM_SIZE, " heroes."));
-    var _loop_17 = function (i) {
+    var _loop_18 = function (i) {
         if (ids.indexOf(ids[i]) !== i)
             throw new Error('Each hero can stand in one place only.');
         var lent = borrowedHeroOf(state, now);
@@ -21650,7 +22069,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
             throw new Error('You can only field heroes you own or have borrowed.');
     };
     for (var i = 0; i < ids.length; i++) {
-        _loop_17(i);
+        _loop_18(i);
     }
     a.team = ids;
     saveArena(state, a);
@@ -22687,7 +23106,7 @@ function syncCourt(nk, now, realm) {
         var cleared = court.bookings.filter(function (b) { return b.status === 'pending' || (b.status === 'approved' && b.start > now); });
         var writes = [];
         var touched = {};
-        var _loop_18 = function (i) {
+        var _loop_19 = function (i) {
             var b = cleared[i];
             var wasApproved = b.status === 'approved';
             b.status = 'cleared';
@@ -22705,7 +23124,7 @@ function syncCourt(nk, now, realm) {
             addMail(k, { category: 'system', title: 'Royal appointment cleared', body: "A new reign began, so your ".concat(ROYAL_POSTS[b.position].name, " slot that had not started was cleared.") }, now);
         };
         for (var i = 0; i < cleared.length; i++) {
-            _loop_18(i);
+            _loop_19(i);
         }
         for (var u in touched)
             writes.push(kingdomWrite(touched[u]));
@@ -23054,8 +23473,19 @@ function resolveFrontArrival(nk, c, ev, p) {
         frontLog(ev, p.arriveAt, "".concat(m ? m.name : 'A player', " reinforced ").concat(def.name, "."));
         return;
     }
+    // Package 57: a truce signed while the march was on the road turns it home.
+    if (fort.holder && pactBlocksSides(nk, p.side, fort.holder, p.arriveAt)) {
+        frontSendHome(nk, c, p);
+        frontLog(ev, p.arriveAt, "".concat(m ? m.name : 'A player', "'s troops turned home from ").concat(def.name, ": a Non-Aggression Pact stands."));
+        return;
+    }
     // A fort with no troops in it (neutral, or held by the NPC empire) is defended by its guards.
     var garrisonPower = fort.garrison.length ? fort.garrison.reduce(function (s, g) { return s + g.power; }, 0) : def.guard;
+    var underdog = underdogFactor(nk, ev, fort.holder, p.side, p.arriveAt); // package 57
+    if (underdog > 1) {
+        garrisonPower = Math.round(garrisonPower * underdog);
+        frontLog(ev, p.arriveAt, "Underdog Resistance: ".concat((frontSide(ev, fort.holder) || { name: 'the holder' }).name, " defends ").concat(def.name, " with +").concat(Math.round((underdog - 1) * 100), "%."));
+    }
     var atk = frontKingdom(nk, c, p.ownerId);
     if (p.power > garrisonPower) {
         var prevHolder = fort.holder;
@@ -23179,6 +23609,7 @@ function settleFront(nk, c, ev, now) {
             ev.reason = "".concat(sorted[0].name, " scored ").concat(sorted[0].score).concat(sorted.length > 1 ? " to ".concat(sorted[1].score) : '', ".");
         }
         ev.settled = true;
+        noteKvkResult(nk, ev, ev.battleEndAt); // package 57: Kingdom Relics and the Hall of Fame
         frontLog(ev, ev.battleEndAt, "The battle is over. ".concat(ev.reason, " ").concat(returned, " troops marched home."));
         for (var u in ev.members) {
             var k = frontKingdom(nk, c, u);
@@ -23331,6 +23762,9 @@ var rpcFrontSend = function (ctx, _logger, nk, payload) {
         var fort = ev.forts.filter(function (f) { return f.id === String(req.fortId || ''); })[0];
         if (!fort)
             throw new Error('Choose a fort.');
+        var truce = fort.holder && fort.holder !== m.side ? pactBlocksSides(nk, m.side, fort.holder, now) : null; // package 57
+        if (truce)
+            throw new Error("Your King has a Non-Aggression Pact with ".concat((frontSide(ev, fort.holder) || { name: 'that Kingdom' }).name, " until ").concat(new Date(pactEnds(truce) * 1000).toISOString().slice(11, 16), " UTC."));
         var t = req.troops || {};
         var troops = { infantry: Math.max(0, Math.floor(Number(t.infantry || 0))), ranged: Math.max(0, Math.floor(Number(t.ranged || 0))), cavalry: Math.max(0, Math.floor(Number(t.cavalry || 0))) };
         if (totalTroops(troops) <= 0)
@@ -23638,7 +24072,7 @@ function settleSocial(s, now) {
 // Runs an action, then copies the perks to the caller (and to every member when they changed).
 function withSocial(ctx, nk, payload, act) {
     var req = parsePayload(payload);
-    var _loop_19 = function (attempt) {
+    var _loop_20 = function (attempt) {
         var now = nowSeconds();
         var state = requireKingdom(ctx, nk);
         var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
@@ -23653,7 +24087,7 @@ function withSocial(ctx, nk, payload, act) {
         var perks = perksFor(g, s);
         state.guildPerks = perks;
         if (s.perkVersion !== before) {
-            var _loop_20 = function (m) {
+            var _loop_21 = function (m) {
                 if (m.userId === state.userId)
                     return "continue";
                 var k = others.filter(function (o) { return o.userId === m.userId; })[0];
@@ -23668,7 +24102,7 @@ function withSocial(ctx, nk, payload, act) {
             };
             for (var _i = 0, _b = g.members; _i < _b.length; _i++) {
                 var m = _b[_i];
-                _loop_20(m);
+                _loop_21(m);
             }
         }
         try {
@@ -23680,9 +24114,9 @@ function withSocial(ctx, nk, payload, act) {
         return { value: respond(state, shallowWith(out.result || {}, { social: socialView(nk, g, me, s, state, now) })) };
     };
     for (var attempt = 0; attempt < 6; attempt++) {
-        var state_6 = _loop_19(attempt);
-        if (typeof state_6 === "object")
-            return state_6.value;
+        var state_7 = _loop_20(attempt);
+        if (typeof state_7 === "object")
+            return state_7.value;
     }
     throw new Error('Your Guild is busy. Try again.');
 }
@@ -23708,7 +24142,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
     return withSocial(ctx, nk, payload, function (state, g, me, s, _req, now) {
         // Mentorship milestones are settled here, for whichever side looks first.
         var paidTo = [];
-        var _loop_21 = function (m) {
+        var _loop_22 = function (m) {
             if (m.ended || m.pendingAccept)
                 return "continue";
             var mentee = m.menteeId === state.userId ? state : loadKingdom(nk, m.menteeId);
@@ -23737,7 +24171,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
         };
         for (var _i = 0, _a = s.mentors; _i < _a.length; _i++) {
             var m = _a[_i];
-            _loop_21(m);
+            _loop_22(m);
         }
         return { kingdoms: paidTo };
     });
@@ -23802,7 +24236,7 @@ function translateText(text, from, to) {
     var words = text.split(/(\s+|[.,!?;:])/);
     var unknown = 0;
     var out = [];
-    var _loop_22 = function (i) {
+    var _loop_23 = function (i) {
         var w = words[i];
         if (!w || /^\s+$/.test(w) || /^[.,!?;:]$/.test(w)) {
             out.push(w);
@@ -23831,7 +24265,7 @@ function translateText(text, from, to) {
     };
     var out_i_1;
     for (var i = 0; i < words.length; i++) {
-        _loop_22(i);
+        _loop_23(i);
         i = out_i_1;
     }
     return { text: out.join('').replace(/\s+/g, ' ').trim(), unknown: unknown };
@@ -23928,14 +24362,14 @@ var rpcHeroLend = function (ctx, _logger, nk, payload) {
     return withSocial(ctx, nk, payload, function (state, g, me, s, req, now) {
         var action = String(req.action || '');
         if (action === 'offer') {
-            var id_1 = String(req.heroId || '');
-            var h = state.unlockedHeroes.filter(function (x) { return x.heroId === id_1; })[0];
+            var id_3 = String(req.heroId || '');
+            var h = state.unlockedHeroes.filter(function (x) { return x.heroId === id_3; })[0];
             if (!h)
                 throw new Error('You can lend a hero you own.');
             if (s.lends.some(function (l) { return l.lenderId === state.userId; }))
                 throw new Error('You already have a hero on offer. Take it back first.');
-            s.lends = s.lends.concat([{ lenderId: state.userId, lenderName: me.name, heroId: id_1, level: h.level || 1, stars: h.stars || 1, borrowerId: '', until: 0 }]);
-            return { result: { offered: id_1 } };
+            s.lends = s.lends.concat([{ lenderId: state.userId, lenderName: me.name, heroId: id_3, level: h.level || 1, stars: h.stars || 1, borrowerId: '', until: 0 }]);
+            return { result: { offered: id_3 } };
         }
         if (action === 'withdraw') {
             var l = s.lends.filter(function (x) { return x.lenderId === state.userId; })[0];

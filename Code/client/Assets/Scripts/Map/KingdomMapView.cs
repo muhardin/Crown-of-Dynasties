@@ -701,6 +701,7 @@ namespace CrownOfDynasties.Map
             BuildMapEvents(t.events);
             BuildWarHeat(t.heat);
             BuildGemMines(t.spoils); // package 55
+            BuildSanctums(Data != null && Data.map != null && Data.map.wonder != null ? Data.map.wonder.sanctums : null); // package 56
             if (t.ambush != null && t.ambush.until > 0)
             {
                 // Package 53: your own Ambush Camp (only you see it).
@@ -827,6 +828,26 @@ namespace CrownOfDynasties.Map
         }
 
         // Package 55: a Battlefield Gem Mine where the fighting was heaviest.
+        // Package 56: the four Outer Sanctums around the Wonder, with the holder's Guild tag during a Throne War.
+        private void BuildSanctums(MapSanctum[] list)
+        {
+            if (list == null) return;
+            foreach (var s in list)
+            {
+                if (s == null || string.IsNullOrEmpty(s.id)) continue;
+                var root = DynamicMarker(castleLayer, new Vector2(s.x, s.y), "Sanctum_" + s.id);
+                var ring = UIKit.Dot(root, "Ring", new Color(0.95f, 0.82f, 0.35f, 0.45f), 52);
+                ring.raycastTarget = false;
+                var hall = UIKit.Box(root, "Hall", string.IsNullOrEmpty(s.holderTag) ? new Color(0.78f, 0.7f, 0.5f) : NationColor(s.holderNation));
+                hall.raycastTarget = false;
+                UIKit.Place(hall.rectTransform, new Vector2(0, 8), new Vector2(30, 30));
+                var l = UIKit.Label(root, string.IsNullOrEmpty(s.holderTag) ? s.name : $"{s.name} · [{s.holderTag}]", 16, new Color(1f, 0.9f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(l.rectTransform, new Vector2(0, -26), new Vector2(280, 24));
+                l.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(l.gameObject);
+            }
+        }
+
         private void BuildGemMines(MapGemMine[] mines)
         {
             if (mines == null) return;

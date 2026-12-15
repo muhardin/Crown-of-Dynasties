@@ -62,15 +62,16 @@ namespace CrownOfDynasties.Map
                 ("Hero Banner", "HubBanner", () => _ = ShowBanner(), true),
                 ("Rankings", "HubRankings", () => _ = ShowMonument("rankings"), false),
                 ("Royal Court", "HubRoyal", () => _ = ShowRoyalCourt(), false),
-                ("Invite friends", "HubInvite", () => _ = ShowInvite(), false)
+                ("Invite friends", "HubInvite", () => _ = ShowInvite(), false),
+                ("King's Realm", "HubRealm", () => _ = ShowRoyalRealm(), false) // package 56
             };
             for (int i = 0; i < places.Length; i++)
             {
                 var place = places[i];
-                float w0 = i < 4 ? 287 : 385;
+                float w0 = 287;
                 var b = UIKit.Button(panel, place.label, () => place.open(), place.main ? UIKit.ButtonColor : UIKit.PanelLight, 26);
                 b.gameObject.name = place.name;
-                PlaceLeft(b, i < 4 ? 76 : 180, 28 + (i < 4 ? i : i - 4) * (w0 + 12), w0);
+                PlaceLeft(b, i < 4 ? 76 : 180, 28 + (i % 4) * (w0 + 12), w0);
                 ((RectTransform)b.transform).sizeDelta = new Vector2(w0, 96);
             }
             float top = 366;
@@ -84,6 +85,31 @@ namespace CrownOfDynasties.Map
                 top += 44;
             }
             if (w.phase == "registration" && w.slotsLeft > 0) { PanelText(panel, $"{w.slotsLeft} place{(w.slotsLeft > 1 ? "s" : "")} left. Guild Leaders and Officers register.", top, 32, 24).color = UIKit.Muted; top += 34; }
+
+            // Package 56: the four Outer Sanctums, half a point a second each while held.
+            if (w.sanctums != null && w.sanctums.Length > 0 && w.phase != "ended")
+            {
+                PanelText(panel, $"<b>Outer Sanctums</b> {UITheme.MutedTag}· {w.sanctumRule}</color>", top, 30, 20).gameObject.name = "SanctumRule";
+                top += 34;
+                var home0 = Map.Data != null && Map.Data.mine != null ? Map.Data.mine.troopsHome : new MarchTroops();
+                for (int i = 0; i < w.sanctums.Length && i < 4; i++)
+                {
+                    var s = w.sanctums[i];
+                    var sid = s.id;
+                    var sname = s.name;
+                    string held = string.IsNullOrEmpty(s.holderTag) ? "empty" : $"[{s.holderTag}] {s.garrisonPower:N0}";
+                    string mineTxt = s.myTroops > 0 ? $" · yours {s.myTroops}" : "";
+                    var sb = UIKit.Button(panel, $"{sname.Replace(" Sanctum", "")} · {held}{mineTxt}", () =>
+                    {
+                        if (w.canMarch) _ = MarchOnSanctum(sid, sname, new MarchTroops { infantry = home0.infantry, ranged = home0.ranged, cavalry = home0.cavalry });
+                        else { ClosePanel(); GoTo(new Vector2(s.x, s.y)); }
+                    }, w.canMarch ? new Color(0.42f, 0.2f, 0.14f) : UIKit.PanelLight, 18);
+                    sb.gameObject.name = "Sanctum_" + sid;
+                    PlaceLeft(sb, top, 28 + i * 299, 287);
+                }
+                top += 54;
+                if (w.canMarch) { PanelText(panel, $"{UITheme.MutedTag}Tap a Sanctum to march all troops at home there.</color>", top, 26, 17); top += 28; }
+            }
 
             if (w.garrison != null && w.garrison.Any(t => t.mine) || w.incoming != null && w.incoming.Length > 0)
             {
@@ -123,7 +149,7 @@ namespace CrownOfDynasties.Map
                 go.interactable = all.Total > 0;
                 x += 396;
             }
-            if (w.garrison != null && w.garrison.Any(t => t.mine)) { PanelButton(panel, "Withdraw", () => _ = WithdrawFromWonder(), x, 28, 180, UIKit.PanelLight).gameObject.name = "WarWithdraw"; x += 196; }
+            if (w.garrison != null && w.garrison.Any(t => t.mine) || w.sanctums != null && w.sanctums.Any(s => s.myTroops > 0)) { PanelButton(panel, "Withdraw", () => _ = WithdrawFromWonder(), x, 28, 180, UIKit.PanelLight).gameObject.name = "WarWithdraw"; x += 196; }
             if (w.myReward != null && w.myReward.Present && !w.myReward.claimed) { PanelButton(panel, "Claim rewards", () => _ = ClaimThrone(), x, 28, 240, HudPrimary).gameObject.name = "WarClaim"; x += 256; }
             PanelButton(panel, "Go to Wonder", () => { ClosePanel(); GoTo(new Vector2(300, 300)); }, x, 28, 220, UIKit.PanelLight).gameObject.name = "WarGoTo";
         }

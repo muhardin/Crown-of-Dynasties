@@ -2724,11 +2724,11 @@ function productionPerSecond(state) {
     var oreMine = state.buildings.oreMine ? state.buildings.oreMine.level : 0;
     var fast = blitzSpeed(state); // package 44: 5 in a Blitz Kingdom
     return {
-        food: fast * 5 * state.buildings.farm.level * grow,
+        food: fast * 5 * state.buildings.farm.level * grow * (1 + blessingPercent(state, 'food') / 100), // package 56
         timber: fast * 3 * state.buildings.lumberMill.level * grow,
         stone: fast * ((2 + QUARRY_STONE_PER_LEVEL * quarry) * dig),
         ore: fast * ((2 + ORE_MINE_PER_LEVEL * oreMine) * dig),
-        gold: fast * (1 + governorPercent(state, 'gold_production') / 100)
+        gold: fast * (1 + (governorPercent(state, 'gold_production') + blessingPercent(state, 'gold')) / 100) // blessing: package 56
     };
 }
 function syncPassiveResources(state) {
@@ -3487,6 +3487,7 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('war_front', rpcWarFront);
     initializer.registerRpc('gather_order', rpcGatherOrder);
     initializer.registerRpc('war_spoils', rpcWarSpoils);
+    initializer.registerRpc('royal_realm', rpcRoyalRealm); // package 56
     initializer.registerRpc('gold_rush', rpcGoldRush);
     initializer.registerRpc('merchant_buy', rpcMerchantBuy);
     initializer.registerRpc('creator_code', rpcCreatorCode);
@@ -4138,7 +4139,7 @@ function planMarch(nk, state, tileId, troops, now, bySea) {
     if (s.remaining <= 0)
         throw new Error(isMonster ? 'This monster has been slain. Another appears here later.' : 'This tile is depleted. It regrows later.');
     var path = routeFor(state.coords, tile, bySea);
-    var travelSec = tacticalTravel(nk, state, path, Math.max(1, Math.ceil(pathLength(path) / marchSpeed(troops))), now).travelSec; // weather and outposts (package 42)
+    var travelSec = tacticalTravel(nk, state, path, Math.max(1, Math.ceil(pathLength(path) / (marchSpeed(troops) * (1 + blessingPercent(state, 'march') / 100)))), now).travelSec; // weather and outposts (package 42); blessing (package 56)
     var capacity = marchCapacity(troops);
     if (isMonster) {
         return {
@@ -4293,7 +4294,7 @@ function mapMeta(nk, now, realm) {
         rings: RING_RADII.map(function (r, i) { return ({ ring: i, name: RING_NAMES[i], outerRadius: r }); }),
         walls: [90, 180],
         passes: passPoints(),
-        wonder: (function () { var war = readWar(nk, now, realm).war; var f = wonderForm(war); var st = wonderStatus(war, now); return { x: MAP_CENTER, y: MAP_CENTER, label: f.label, nation: f.nation, radius: RING_RADII[0], phase: st.phase, holderTag: st.holderTag, garrison: st.garrison }; })()
+        wonder: (function () { var war = readWar(nk, now, realm).war; var f = wonderForm(war); var st = wonderStatus(war, now); return { x: MAP_CENTER, y: MAP_CENTER, label: f.label, nation: f.nation, radius: RING_RADII[0], phase: st.phase, holderTag: st.holderTag, garrison: st.garrison, sanctums: sanctumsOverlay(war, now) }; })()
     };
 }
 function myMarchesView(state, now) {
@@ -6006,7 +6007,7 @@ var rpcDevWebOrder = function (ctx, _logger, nk, payload) {
 // Blitz Kingdoms are in blitz.ts with their own GM call (`gm_blitz`).
 var EXPANSION_COLLECTION = 'expansion';
 var EXPANSION_KEY = 'flags';
-var EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4'];
+var EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings'];
 var REPLAY_COLLECTION = 'battle_replays';
 var RANSOM_COLLECTION = 'ransom_credits';
 var CAPTIVE_SEC = 24 * 3600;
@@ -6029,6 +6030,7 @@ function syncExpansionFlags(nk, state) {
     state.expansionFlags = readExpansionFlags(nk);
     syncBlitz(nk, state); // a Blitz castle closes with its season
     syncDecree(nk, state); // package 43: the King's decree
+    syncBlessing(nk, state); // package 56: the King's Heritage Blessing
     syncShrines(nk, state); // package 42: shrines held by the castle's Guild
     settleRetrain(state, nowSeconds()); // package 45: Tactical Retrain Scroll ends
     settleBounty(state, nowSeconds()); // package 45: an unclaimed bounty comes home
@@ -9372,6 +9374,298 @@ var rpcDevWarSpoils = function (ctx, _logger, nk, payload) {
     }
     return JSON.stringify({ ok: true });
 };
+// Package 56: the King's realm.
+//
+// Outer Sanctums: four sites on the Guild Zones ring, north, east, south and west of the Wonder. During
+// a Throne War battle a registered Guild marches on one (throne_march {target}) and holds it like the
+// Wonder: the first to arrive occupies it, a stronger march drives the garrison out. Each Sanctum held
+// scores half a point a second for its Guild, the Wonder one point. All troops come home at the close.
+//
+// King's Heritage Blessing: the Nation of the Guild that won the last Throne War sets a buff for every
+// castle in the Kingdom until another Guild wins (behind the `blessings` GM switch, gm_expansion).
+//
+// Royal Reward Chests: while a King reigns, they may give five chests to players who fought in that
+// Throne War (the members of the registered Guilds), one chest per player.
+var SANCTUM_RADIUS = 115; // on the Guild Zones ring (90..180 from the centre)
+var SANCTUMS = [
+    { id: 'sanctum_north', name: 'North Sanctum', dx: 0, dy: -SANCTUM_RADIUS },
+    { id: 'sanctum_east', name: 'East Sanctum', dx: SANCTUM_RADIUS, dy: 0 },
+    { id: 'sanctum_south', name: 'South Sanctum', dx: 0, dy: SANCTUM_RADIUS },
+    { id: 'sanctum_west', name: 'West Sanctum', dx: -SANCTUM_RADIUS, dy: 0 }
+];
+function sanctumDef(id) {
+    return SANCTUMS.filter(function (x) { return x.id === id; })[0] || { id: id, name: 'Outer Sanctum', dx: 0, dy: 0 };
+}
+function sanctumPoint(id) {
+    var d = sanctumDef(id);
+    return { x: MAP_CENTER + d.dx, y: MAP_CENTER + d.dy };
+}
+function sanctumHolds(war) {
+    return (war.sanctums || []);
+}
+function sanctumHold(war, id) {
+    return sanctumHolds(war).filter(function (h) { return h.id === id; })[0] || { id: id, holderGuildId: '', garrison: [] };
+}
+// Writes one Sanctum back as a fresh object in a fresh list (nested changes are not kept otherwise).
+function putSanctum(war, h) {
+    war.sanctums = sanctumHolds(war).filter(function (x) { return x.id !== h.id; }).concat([{ id: h.id, holderGuildId: h.holderGuildId, garrison: h.garrison.slice() }]);
+}
+function sanctumPower(h) {
+    var p = 0;
+    for (var i = 0; i < h.garrison.length; i++)
+        p += h.garrison[i].power;
+    return p;
+}
+// Half a point a second for each Sanctum held: whole points from the running seconds, so nothing is lost.
+function accrueSanctums(war, gain) {
+    var hs = sanctumHolds(war).filter(function (h) { return !!h.holderGuildId; });
+    if (!hs.length || gain <= 0)
+        return;
+    war.guilds = war.guilds.map(function (g) {
+        var held = hs.filter(function (h) { return h.holderGuildId === g.guildId; }).length;
+        if (!held)
+            return g;
+        var before = g.sanctumSec || 0;
+        var after = before + gain * held;
+        return shallowWith(g, { sanctumSec: after, score: g.score + Math.floor(after / 2) - Math.floor(before / 2) });
+    });
+}
+function resolveSanctumArrival(nk, c, war, p) {
+    var at = p.arriveAt;
+    var def = sanctumDef(p.target);
+    var h = sanctumHold(war, def.id);
+    var g = warGuild(war, p.guildId);
+    var station = function (troops, power) {
+        h.garrison = h.garrison.concat([{ marchId: p.marchId, ownerId: p.ownerId, ownerName: p.ownerName, guildId: p.guildId, troops: troops, power: power }]);
+        patchMarch(nk, c, p.ownerId, p.marchId, function () { return ({ status: 'stationed', outcome: 'stationed' }); });
+    };
+    if (!h.holderGuildId || h.holderGuildId === p.guildId) {
+        var took = !h.holderGuildId;
+        h.holderGuildId = p.guildId;
+        station(p.troops, p.power);
+        putSanctum(war, h);
+        if (took)
+            warLog(war, at, "[".concat(g.tag, "] ").concat(p.ownerName, " occupied the ").concat(def.name, "."));
+        addPvpReport(warKingdom(nk, c, p.ownerId), { kind: 'attack', title: "You hold the ".concat(def.name), lines: ['Your Guild scores half a point a second while it holds the Sanctum.'], outcome: 'stationed' }, at);
+        return;
+    }
+    var dpow = sanctumPower(h);
+    var ratio = dpow > 0 ? p.power / dpow : 99;
+    var win = ratio >= 1;
+    var atkWounded = scaleTroops(p.troops, win ? Math.max(0.05, Math.min(0.3, 0.3 / ratio)) : 0.6);
+    var defFrac = win ? 0.5 : Math.max(0.05, Math.min(0.3, 0.3 * ratio));
+    var holder = warGuild(war, h.holderGuildId);
+    if (win) {
+        for (var i = 0; i < h.garrison.length; i++) {
+            var t = h.garrison[i];
+            var w = scaleTroops(t.troops, defFrac);
+            sendHome(nk, c, t, at, p.travelSec, 'driven out', w);
+            addPvpReport(warKingdom(nk, c, t.ownerId), { kind: 'defense', title: "[".concat(g.tag, "] took the ").concat(def.name, " from your Guild"), lines: ["Their ".concat(p.power, " power beat your garrison's ").concat(dpow, ". ").concat(totalTroops(w), " of your troops were wounded; the rest are marching home.")], outcome: 'defeat' }, at);
+        }
+        h.garrison = [];
+        h.holderGuildId = p.guildId;
+        var left = subTroops(p.troops, atkWounded);
+        patchMarch(nk, c, p.ownerId, p.marchId, function (m) { return ({ wounded: addTroops(m.wounded || emptyTroops(), atkWounded) }); });
+        station(left, Math.round(p.power * (1 - (totalTroops(atkWounded) / Math.max(1, totalTroops(p.troops))))));
+        warLog(war, at, "[".concat(g.tag, "] ").concat(p.ownerName, " took the ").concat(def.name, " from [").concat(holder.tag, "] (").concat(p.power, " vs ").concat(dpow, ")."));
+    }
+    else {
+        sendHome(nk, c, p, at, p.travelSec, 'repelled', atkWounded);
+        h.garrison = h.garrison.map(function (t) {
+            var w = scaleTroops(t.troops, defFrac);
+            if (totalTroops(w) === 0)
+                return t;
+            patchMarch(nk, c, t.ownerId, t.marchId, function (m) { return ({ wounded: addTroops(m.wounded || emptyTroops(), w) }); });
+            return shallowWith(t, { troops: subTroops(t.troops, w), power: Math.round(t.power * (1 - defFrac)) });
+        });
+        warLog(war, at, "[".concat(holder.tag, "] held the ").concat(def.name, " against [").concat(g.tag, "] ").concat(p.ownerName, " (").concat(dpow, " vs ").concat(p.power, ")."));
+    }
+    putSanctum(war, h);
+    addPvpReport(warKingdom(nk, c, p.ownerId), { kind: 'attack', title: win ? "You took the ".concat(def.name) : "Repelled at the ".concat(def.name), lines: ["Your ".concat(p.power, " power vs the garrison's ").concat(dpow, " (ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ")."), "".concat(totalTroops(atkWounded), " of your troops were wounded.")], outcome: win ? 'victory' : 'defeat' }, at);
+}
+// Takes this player's troops out of every Sanctum (to be sent home by the caller).
+function withdrawFromSanctums(war, userId, now) {
+    var out = [];
+    var hs = sanctumHolds(war);
+    for (var i = 0; i < hs.length; i++) {
+        var mine = hs[i].garrison.filter(function (t) { return t.ownerId === userId; });
+        if (!mine.length)
+            continue;
+        for (var j = 0; j < mine.length; j++)
+            out.push(mine[j]);
+        var h = { id: hs[i].id, holderGuildId: hs[i].holderGuildId, garrison: hs[i].garrison.filter(function (t) { return t.ownerId !== userId; }) };
+        if (!h.garrison.length && h.holderGuildId) {
+            var g = warGuild(war, h.holderGuildId);
+            warLog(war, now, "[".concat(g ? g.tag : '?', "] left the ").concat(sanctumDef(h.id).name, " empty."));
+            h.holderGuildId = '';
+        }
+        putSanctum(war, h);
+    }
+    return out;
+}
+function sanctumsView(war, state, now) {
+    var battle = warPhase(war, now) === 'battle';
+    return SANCTUMS.map(function (d) {
+        var h = sanctumHold(war, d.id);
+        var holder = battle && h.holderGuildId ? warGuild(war, h.holderGuildId) : null;
+        var count = 0;
+        var mine = 0;
+        for (var i = 0; i < h.garrison.length; i++) {
+            count += totalTroops(h.garrison[i].troops);
+            if (h.garrison[i].ownerId === state.userId)
+                mine += totalTroops(h.garrison[i].troops);
+        }
+        var p = sanctumPoint(d.id);
+        return {
+            id: d.id, name: d.name, x: p.x, y: p.y,
+            holderTag: holder ? holder.tag : '', holderGuildId: holder ? holder.guildId : '',
+            garrison: battle ? count : 0, garrisonPower: battle ? sanctumPower(h) : 0, myTroops: mine,
+            travelSec: war.travelSec || Math.max(MIN_TRAVEL_SEC, Math.ceil(pathLength(routeBetween(state.coords, p)) / TROOP_SPEED.infantry))
+        };
+    });
+}
+// For the map overlay (kingdom.ts).
+function sanctumsOverlay(war, now) {
+    var battle = warPhase(war, now) === 'battle';
+    return SANCTUMS.map(function (d) {
+        var h = sanctumHold(war, d.id);
+        var holder = battle && h.holderGuildId ? warGuild(war, h.holderGuildId) : null;
+        var p = sanctumPoint(d.id);
+        return { id: d.id, name: d.name, x: p.x, y: p.y, holderTag: holder ? holder.tag : '', holderNation: holder ? holder.nation : '', phase: warPhase(war, now) };
+    });
+}
+// Keys: march, gather, garrison, gold, food, research, training, construction, attack, infantry, cavalry.
+var BLESSINGS = {
+    indonesia: { name: 'Maritime Blessing', effect: '+10% march speed, +15% gathering', pct: { march: 10, gather: 15 } },
+    malaysia: { name: 'Melaka Bastion', effect: '+10% garrison defense, +10% Gold production', pct: { garrison: 10, gold: 10 } },
+    china: { name: 'Imperial Academy', effect: '+10% research speed, +10% attack on castles', pct: { research: 10, attack: 10 } },
+    japan: { name: 'Bushido', effect: '+10% Infantry power in castle battles, +10% training speed', pct: { infantry: 10, training: 10 } },
+    germany: { name: 'Iron Fortress', effect: '+10% Cavalry power in castle battles, +5% garrison defense', pct: { cavalry: 10, garrison: 5 } },
+    thailand: { name: 'Elephant Court', effect: '+10% training speed, +10% Food production', pct: { training: 10, food: 10 } },
+    vietnam: { name: 'Bamboo Wall', effect: '+10% garrison defense, +10% gathering', pct: { garrison: 10, gather: 10 } },
+    turkey: { name: 'Grand Bazaar', effect: '+10% Gold production, +10% construction speed', pct: { gold: 10, construction: 10 } },
+    britain: { name: 'Royal Navy', effect: '+10% march speed, +5% research speed', pct: { march: 10, research: 5 } }
+};
+// The Nation of the last Guild to win a Throne War: the current one once settled, else the one before.
+function blessingNation(war) {
+    if (war.settled && war.winner && war.winner.guildId)
+        return war.winner.nation || '';
+    if (war.last && war.last.winner && war.last.winner.guildId)
+        return war.last.winner.nation || '';
+    return '';
+}
+// Copied onto the castle when it loads (with the expansion switches), like the King's decree.
+function syncBlessing(nk, state) {
+    if (!expansionOn(state, 'blessings')) {
+        state.blessing = null;
+        return;
+    }
+    var war = readWar(nk, nowSeconds(), realmOfState(state)).war;
+    var nation = blessingNation(war);
+    var def = BLESSINGS[nation];
+    state.blessing = def ? { nation: nation, name: def.name, effect: def.effect, pct: def.pct, guildTag: war.settled && war.winner ? war.winner.tag : war.last && war.last.winner ? war.last.winner.tag : '' } : null;
+}
+function blessingPercent(state, key) {
+    var b = state.blessing;
+    return b && b.pct && b.pct[key] ? b.pct[key] : 0;
+}
+function blessingLabel(state) {
+    var b = state.blessing;
+    return b ? "King's Blessing: ".concat(b.name) : '';
+}
+// Attack power factor for a castle battle: flat attack, plus Infantry or Cavalry by their share of the march.
+function blessingAttackFactor(state, troops) {
+    var total = Math.max(1, totalTroops(troops));
+    var pct = blessingPercent(state, 'attack') + blessingPercent(state, 'infantry') * (troops.infantry / total) + blessingPercent(state, 'cavalry') * (troops.cavalry / total);
+    return 1 + pct / 100;
+}
+function blessingView(state) {
+    var b = state.blessing;
+    return {
+        on: expansionOn(state, 'blessings'),
+        active: b ? { nation: b.nation, name: b.name, effect: b.effect, guildTag: b.guildTag } : null,
+        all: Object.keys(BLESSINGS).map(function (n) { return ({ nation: n, name: BLESSINGS[n].name, effect: BLESSINGS[n].effect }); })
+    };
+}
+// ---------------------------------------------------------------- Royal Reward Chests
+var ROYAL_CHESTS = 5;
+var ROYAL_CHEST = { gold: 2000, food: 5000, timber: 5000, gems: 20 };
+var ROYAL_CHEST_KEY = 'royal_chests';
+function readChests(nk, realm) {
+    var o = nk.storageRead([{ collection: EVENTS_COLLECTION, key: realmKey(realm, ROYAL_CHEST_KEY), userId: SYSTEM_USER_ID }]);
+    return o.length ? { doc: JSON.parse(JSON.stringify(o[0].value)), version: o[0].version } : { doc: { reignId: '', given: [] }, version: '*' };
+}
+// The fighters of the war that made this King: members of the registered Guilds at the close.
+function chestCandidates(nk, realm, reignId, kingId, now) {
+    var war = readWar(nk, now, realm).war;
+    var src = war.id === reignId ? war.rewardees || {} : war.last && war.last.id === reignId ? war.last.rewardees || {} : {};
+    return Object.keys(src).filter(function (u) { return u !== kingId; });
+}
+function royalRealmView(nk, state, now) {
+    var realm = realmOfState(state);
+    var court = syncCourt(nk, now, realm);
+    var isKing = !!court.kingId && court.kingId === state.userId;
+    var doc = readChests(nk, realm).doc;
+    var given = doc.reignId === court.reignId ? doc.given : [];
+    var candidates = [];
+    if (isKing) {
+        var ids = chestCandidates(nk, realm, court.reignId, court.kingId, now).slice(0, 100);
+        var objs = ids.length ? nk.storageRead(ids.map(function (u) { return ({ collection: KINGDOM_COLLECTION, key: KINGDOM_KEY, userId: u }); })) : [];
+        candidates = objs.map(function (o) { return ({ userId: o.userId, name: playerName(o.value), given: given.some(function (x) { return x.userId === o.userId; }) }); });
+    }
+    return {
+        king: court.kingId ? { name: court.kingName, guildTag: court.guildTag, me: isKing } : null,
+        blessing: blessingView(state),
+        chests: { left: court.kingId ? Math.max(0, ROYAL_CHESTS - given.length) : 0, max: ROYAL_CHESTS, contents: ROYAL_CHEST, given: given.map(function (x) { return ({ name: x.name, at: x.at }); }), candidates: candidates }
+    };
+}
+// royal_realm {}: the King, the blessing and the chests. {chestTo: userId, requestId}: the King gives a chest.
+var rpcRoyalRealm = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    if (!req.chestTo)
+        return respond(state, royalRealmView(nk, state, now));
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var realm = realmOfState(state);
+    var court = syncCourt(nk, now, realm);
+    if (!court.kingId || court.kingId !== state.userId)
+        throw new Error('Only the King gives Royal Reward Chests.');
+    var to = String(req.chestTo);
+    if (to === state.userId)
+        throw new Error('The King gives the chests to others.');
+    if (chestCandidates(nk, realm, court.reignId, court.kingId, now).indexOf(to) < 0)
+        throw new Error('Royal Reward Chests go to players who fought in your Throne War.');
+    var _a = readChests(nk, realm), doc = _a.doc, version = _a.version;
+    var given = doc.reignId === court.reignId ? doc.given : [];
+    if (given.length >= ROYAL_CHESTS)
+        throw new Error("You have given all ".concat(ROYAL_CHESTS, " Royal Reward Chests of this reign."));
+    if (given.some(function (x) { return x.userId === to; }))
+        throw new Error('This player already has a chest from you.');
+    var target = loadKingdom(nk, to);
+    if (!target)
+        throw new Error('That player was not found.');
+    target.resources.gold += ROYAL_CHEST.gold;
+    target.resources.food += ROYAL_CHEST.food;
+    target.resources.timber += ROYAL_CHEST.timber;
+    target.resources.gems += ROYAL_CHEST.gems;
+    econLog(target, 'gems', ROYAL_CHEST.gems, 'royal_chest', now);
+    addMail(target, { category: 'system', title: 'A Royal Reward Chest from the King', body: "King ".concat(playerName(state), " sent you a Royal Reward Chest: ").concat(ROYAL_CHEST.gold, " Gold, ").concat(ROYAL_CHEST.food, " Food, ").concat(ROYAL_CHEST.timber, " Timber and ").concat(ROYAL_CHEST.gems, " Gems.") }, now);
+    var next = { reignId: court.reignId, given: given.concat([{ userId: to, name: playerName(target), at: now }]) };
+    var result = { gave: { name: playerName(target), contents: ROYAL_CHEST } };
+    logRequest(state, req.requestId, 'royal_chest', result);
+    nk.storageWrite([
+        { collection: EVENTS_COLLECTION, key: realmKey(realm, ROYAL_CHEST_KEY), userId: SYSTEM_USER_ID, value: next, version: version, permissionRead: 0, permissionWrite: 0 },
+        kingdomWrite(target),
+        kingdomWrite(state)
+    ]);
+    chronicleAdd(nk, realm, { key: "chest_".concat(court.reignId, "_").concat(to), kind: 'kingdom', text: "King ".concat(playerName(state), " gave a Royal Reward Chest to ").concat(playerName(target), ".") }, now);
+    var view = royalRealmView(nk, state, now);
+    view.gave = result.gave;
+    return respond(state, view);
+};
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
 //   when that Guild's leader accepts, members of the two Guilds cannot send attacks or scouts at
@@ -10356,7 +10650,7 @@ var rpcRoyalMark = function (ctx, _logger, nk, payload) {
 };
 // Gathering speed from the Festival Lantern and the Outlaw mark (fixed when the march leaves).
 function gatherBoost(state) {
-    return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0)) / 100);
+    return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0) + blessingPercent(state, 'gather')) / 100); // blessing: package 56
 }
 // ---------------------------------------------------------------- Forge patterns
 function patternOpen(state, r) {
@@ -11680,6 +11974,9 @@ function timerBreakdown(state, queue, base) {
         parts.push({ source: 'lantern', label: 'Festival Lantern', percent: LANTERN_PERCENT }); // items_final.ts
     if (queue === 'training' && hasRoyalMark(state, 'idle_captain'))
         parts.push({ source: 'mark', label: 'Royal Mark: Idle Captain', percent: -10 });
+    var bl = blessingPercent(state, queue); // package 56: the King's Heritage Blessing
+    if (bl > 0)
+        parts.push({ source: 'blessing', label: blessingLabel(state), percent: bl });
     var royal = royalPercent(state, queue, nowSeconds()); // package 48: a royal post held this hour
     if (royal.percent > 0)
         parts.push({ source: 'royal', label: royal.label, percent: royal.percent });
@@ -13641,7 +13938,7 @@ function defensePower(defender, embassy) {
     // Package 22: Fortification adds to the Wall; Shield Craft and Bulwark strengthen the garrison.
     var wallPercent = WALL_BONUS_PERCENT * Math.max(0, defender.buildings.wall.level - 1) + researchPercent(defender, 'siege_walls');
     var wallNow = Math.round(wallPercent * wallHpPercent(defender, nowSeconds())) / 100; // a damaged Wall protects less (items_final.ts)
-    var guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
+    var guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
     var home = homeTroopsOf(defender);
     // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
     var hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
@@ -13791,7 +14088,9 @@ function resolveEntry(nk, c, defender, doc, e) {
     var duelPower = duel && duel.winner === 'attacker' ? Math.round(amb.power * (1 + DUEL_BONUS)) : amb.power;
     // Vengeance (package 55): an attack on your Nemesis gains 15%.
     var vengeance = isNemesis(sender, defender.userId, at);
-    var vengPower = vengeance ? Math.round(duelPower * (1 + VENGEANCE_BONUS)) : duelPower;
+    var vengPower0 = vengeance ? Math.round(duelPower * (1 + VENGEANCE_BONUS)) : duelPower;
+    var blessF = blessingAttackFactor(sender, e.troops); // package 56: the King's Heritage Blessing
+    var vengPower = blessF > 1 ? Math.round(vengPower0 * blessF) : vengPower0;
     var power = trapped ? Math.round(vengPower * 0.85) : vengPower;
     var ratio = def.total > 0 ? power / def.total : 99;
     var win = ratio >= 1;
@@ -14651,6 +14950,8 @@ function accrue(war, to) {
         var gain_1 = until - from;
         war.guilds = war.guilds.map(function (g) { return (g.guildId === war.holderGuildId ? shallowWith(g, { score: g.score + gain_1 }) : g); });
     }
+    if (until > from)
+        accrueSanctums(war, until - from); // package 56: half a point a second for each Sanctum held
     if (until > war.lastTick)
         war.lastTick = until;
 }
@@ -14678,9 +14979,13 @@ function resolveArrival(nk, c, war, p) {
     var at = p.arriveAt;
     if (at >= war.battleEndAt) {
         sendHome(nk, c, p, at, p.travelSec, 'closed', emptyTroops());
-        addPvpReport(warKingdom(nk, c, p.ownerId), { kind: 'attack', title: 'Your march reached the Wonder after the war closed', lines: ['No battle; your troops are marching home.'], outcome: 'closed' }, at);
+        addPvpReport(warKingdom(nk, c, p.ownerId), { kind: 'attack', title: "Your march reached the ".concat(p.target && p.target !== 'wonder' ? sanctumDef(p.target).name : 'Wonder', " after the war closed"), lines: ['No battle; your troops are marching home.'], outcome: 'closed' }, at);
         return;
     }
+    if (p.target && p.target !== 'wonder') {
+        resolveSanctumArrival(nk, c, war, p);
+        return;
+    } // package 56
     var station = function (troops, power) {
         war.garrison = war.garrison.concat([{ marchId: p.marchId, ownerId: p.ownerId, ownerName: p.ownerName, guildId: p.guildId, troops: troops, power: power }]);
         patchMarch(nk, c, p.ownerId, p.marchId, function () { return ({ status: 'stationed', outcome: 'stationed' }); });
@@ -14733,6 +15038,11 @@ function closeWar(nk, c, war) {
     for (var i = 0; i < war.garrison.length; i++)
         sendHome(nk, c, war.garrison[i], end, war.travelSec || 30, 'war over', emptyTroops());
     war.garrison = [];
+    var hs = sanctumHolds(war); // package 56
+    for (var i = 0; i < hs.length; i++)
+        for (var j = 0; j < hs[i].garrison.length; j++)
+            sendHome(nk, c, hs[i].garrison[j], end, war.travelSec || 30, 'war over', emptyTroops());
+    war.sanctums = [];
     var sorted = war.guilds.slice().sort(function (a, b) { return b.score - a.score; });
     var winner = null;
     var reason = '';
@@ -14846,6 +15156,8 @@ function warView(nk, war, state, now) {
         lastWar: war.last ? { name: war.last.name, winnerTag: war.last.winner ? war.last.winner.tag : '', winnerName: war.last.winner ? war.last.winner.name : '', reason: war.last.winner ? war.last.winner.reason : '' } : null,
         nextRegistrationAt: war.settled && !throneSchedule(nk).paused ? war.battleEndAt + THRONE_RESULT_SEC : 0,
         log: war.log.slice(0, 10),
+        sanctums: sanctumsView(war, state, now), // package 56
+        sanctumRule: 'Each Outer Sanctum held scores half a point a second; the Wonder scores one.',
         now: now
     };
 }
@@ -14918,25 +15230,29 @@ var rpcThroneMarch = function (ctx, _logger, nk, payload) {
         var home = homeTroopsOf(state);
         if (troops.infantry > home.infantry || troops.ranged > home.ranged || troops.cavalry > home.cavalry)
             throw new Error('You do not have that many troops in the castle.');
-        var travel = war.travelSec || Math.max(MIN_TRAVEL_SEC, Math.ceil(pathLength(routeBetween(state.coords, { x: MAP_CENTER, y: MAP_CENTER })) / marchSpeed(troops)));
+        var target = req.target && req.target !== 'wonder' ? String(req.target) : 'wonder'; // package 56: an Outer Sanctum
+        if (target !== 'wonder' && !SANCTUMS.filter(function (x) { return x.id === target; })[0])
+            throw new Error('Choose the Wonder or one of the four Outer Sanctums.');
+        var spot = target === 'wonder' ? { x: MAP_CENTER, y: MAP_CENTER } : sanctumPoint(target);
+        var travel = war.travelSec || Math.max(MIN_TRAVEL_SEC, Math.ceil(pathLength(routeBetween(state.coords, spot)) / marchSpeed(troops)));
         var seq = war.seq + 1;
         war.seq = seq;
         var id = "tw_".concat(state.userId.slice(0, 8), "_").concat(now, "_").concat(seq);
         var power = Math.round(huntPower(state, troops) * (1 + researchPercent(state, 'res_wonder_march') / 100));
-        var march = { id: id, kind: 'wonder', targetId: 'wonder', targetName: wonderForm(war).label, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: MAP_CENTER, targetY: MAP_CENTER };
+        var march = { id: id, kind: 'wonder', targetId: target, targetName: target === 'wonder' ? wonderForm(war).label : sanctumDef(target).name, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: spot.x, targetY: spot.y };
         setHomeTroops(state, subTroops(home, troops));
         state.pvpMarches = (state.pvpMarches || []).concat([march]);
-        war.pending = war.pending.concat([{ marchId: id, ownerId: state.userId, ownerName: state.castleName || playerName(state), guildId: g.id, troops: troops, power: power, arriveAt: now + travel, seq: seq, travelSec: travel }]);
+        war.pending = war.pending.concat([{ marchId: id, ownerId: state.userId, ownerName: state.castleName || playerName(state), guildId: g.id, troops: troops, power: power, arriveAt: now + travel, seq: seq, travelSec: travel, target: target }]);
         return { march: march };
     });
 };
 // Calls your garrison troops home (they stop counting for your Guild's hold).
 var rpcThroneWithdraw = function (ctx, _logger, nk, payload) {
     return withWar(ctx, nk, payload, function (state, war, _req, now) {
-        var mine = war.garrison.filter(function (t) { return t.ownerId === state.userId; });
+        var mine = war.garrison.filter(function (t) { return t.ownerId === state.userId; }).concat(withdrawFromSanctums(war, state.userId, now)); // package 56
         var pend = war.pending.filter(function (p) { return p.ownerId === state.userId; });
         if (mine.length === 0 && pend.length === 0)
-            throw new Error('You have no troops at the Wonder.');
+            throw new Error('You have no troops at the Wonder or the Sanctums.');
         var c = { caller: state, kingdoms: {} };
         for (var i = 0; i < mine.length; i++)
             sendHome(nk, c, mine[i], now, war.travelSec || 30, 'withdrawn', emptyTroops());
@@ -15016,6 +15332,11 @@ var rpcDevThroneAdvance = function (ctx, _logger, nk, payload) {
     for (var i = 0; i < war.garrison.length; i++)
         if (owners.indexOf(war.garrison[i].ownerId) < 0)
             owners.push(war.garrison[i].ownerId);
+    var hs = sanctumHolds(war); // package 56
+    for (var i = 0; i < hs.length; i++)
+        for (var j = 0; j < hs[i].garrison.length; j++)
+            if (owners.indexOf(hs[i].garrison[j].ownerId) < 0)
+                owners.push(hs[i].garrison[j].ownerId);
     for (var i = 0; i < owners.length; i++) {
         var k = warKingdom(nk, c, owners[i]);
         if (k)
@@ -19170,8 +19491,8 @@ var rpcDevGuildProgress = function (ctx, _logger, nk, payload) {
 // rows are refreshed when their kingdom is read (only when a value changed) and when they open the
 // boards. Throne War wins are counted from the Chronicle.
 //
-// Outer Sanctums, royal titles and the King's blessings are not built: the plan releases them only
-// after the first Throne War format passes its settlement and participation review.
+// Outer Sanctums, the King's Heritage Blessing and Royal Reward Chests are in royal_realm.ts;
+// royal titles are Royal Marks and appointments in royal.ts.
 var CHRONICLE_COLLECTION = 'chronicle';
 var CHRONICLE_KEY = 'kingdom_1';
 var CHRONICLE_KEEP = 300;
@@ -19330,7 +19651,7 @@ var rpcChronicleView = function (ctx, logger, nk, payload) {
             entries: list.map(function (e) { return ({ key: e.key, kind: e.kind, day: e.day, at: e.at, text: e.text, mine: e.userId === state.userId || (!!e.guildId && e.guildId === state.guildId) }); }),
             total: all.length,
             hallOfFame: hall,
-            notYet: 'Outer Sanctums, royal titles and the King\'s blessings arrive after the first Throne War format is reviewed.'
+            notYet: 'Outer Sanctums, the King\'s Heritage Blessing and Royal Reward Chests are open in the King\'s Realm.'
         }
     });
 };

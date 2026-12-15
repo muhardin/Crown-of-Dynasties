@@ -554,7 +554,7 @@ function planMarch(nk: nkruntime.Nakama, state: KingdomState, tileId: string, tr
   }
   if (s.remaining <= 0) throw new Error(isMonster ? 'This monster has been slain. Another appears here later.' : 'This tile is depleted. It regrows later.');
   const path = routeFor(state.coords, tile, bySea);
-  const travelSec = tacticalTravel(nk, state, path, Math.max(1, Math.ceil(pathLength(path) / marchSpeed(troops))), now).travelSec; // weather and outposts (package 42)
+  const travelSec = tacticalTravel(nk, state, path, Math.max(1, Math.ceil(pathLength(path) / (marchSpeed(troops) * (1 + blessingPercent(state, 'march') / 100)))), now).travelSec; // weather and outposts (package 42); blessing (package 56)
   const capacity = marchCapacity(troops);
   if (isMonster) {
     return {
@@ -705,7 +705,7 @@ function mapMeta(nk: nkruntime.Nakama, now: number, realm: number): any {
     rings: RING_RADII.map((r, i) => ({ ring: i, name: RING_NAMES[i], outerRadius: r })),
     walls: [90, 180],
     passes: passPoints(),
-    wonder: (function () { const war = readWar(nk, now, realm).war; const f = wonderForm(war); const st = wonderStatus(war, now); return { x: MAP_CENTER, y: MAP_CENTER, label: f.label, nation: f.nation, radius: RING_RADII[0], phase: st.phase, holderTag: st.holderTag, garrison: st.garrison }; })()
+    wonder: (function () { const war = readWar(nk, now, realm).war; const f = wonderForm(war); const st = wonderStatus(war, now); return { x: MAP_CENTER, y: MAP_CENTER, label: f.label, nation: f.nation, radius: RING_RADII[0], phase: st.phase, holderTag: st.holderTag, garrison: st.garrison, sanctums: sanctumsOverlay(war, now) }; })()
   };
 }
 

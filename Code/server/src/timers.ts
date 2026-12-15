@@ -83,6 +83,8 @@ function timerBreakdown(state: KingdomState, queue: TimerQueue, base: number): {
   }
   if (queue === 'recovery' && lanternActive(state)) parts.push({ source: 'lantern', label: 'Festival Lantern', percent: LANTERN_PERCENT }); // items_final.ts
   if (queue === 'training' && hasRoyalMark(state, 'idle_captain')) parts.push({ source: 'mark', label: 'Royal Mark: Idle Captain', percent: -10 });
+  const bl = blessingPercent(state, queue); // package 56: the King's Heritage Blessing
+  if (bl > 0) parts.push({ source: 'blessing', label: blessingLabel(state), percent: bl });
   const royal = royalPercent(state, queue, nowSeconds()); // package 48: a royal post held this hour
   if (royal.percent > 0) parts.push({ source: 'royal', label: royal.label, percent: royal.percent });
   const gp = guildPerkPercent(state, queue); // package 41: Guild Fortress and Alliance Tech

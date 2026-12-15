@@ -14,7 +14,9 @@ namespace CrownOfDynasties.Models
 
     [Serializable] public class MapPass { public string id; public float wall; public float x; public float y; public string label; }
 
-    [Serializable] public class MapWonder { public float x; public float y; public string label; public string nation; public float radius; public string phase; public string holderTag; public int garrison; }
+    [Serializable] public class MapWonder { public float x; public float y; public string label; public string nation; public float radius; public string phase; public string holderTag; public int garrison; public MapSanctum[] sanctums; }
+    // Package 56: the four Outer Sanctums of the Throne War.
+    [Serializable] public class MapSanctum { public string id; public string name; public float x; public float y; public string holderTag; public string holderNation; public string phase; }
 
     // Moderation of Guild chat reports (one entry per reported message).
     [Serializable] public class ModReportEntry { public string guildId; public string guildName; public string messageId; public string authorId; public string authorName; public string text; public int reports; public string[] reasons; public long lastAt; public string status; public string action; public bool inChat; public bool hidden; public long authorMutedUntil; }
@@ -877,8 +879,11 @@ namespace CrownOfDynasties.Models
         public ThroneLast lastWar;
         public long nextRegistrationAt; // after the close: when the next war opens (0 = none planned)
         public ThroneLog[] log;
+        public SanctumInfo[] sanctums; // package 56
+        public string sanctumRule;
         public long now;
     }
+    [Serializable] public class SanctumInfo { public string id; public string name; public float x; public float y; public string holderTag; public string holderGuildId; public int garrison; public int garrisonPower; public int myTroops; public int travelSec; }
 
     [Serializable] public class EventHubResponse : FtueResponse { public ThroneWarInfo war; public PvpMarchInfo march; }
 

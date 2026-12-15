@@ -9,8 +9,8 @@
 // rows are refreshed when their kingdom is read (only when a value changed) and when they open the
 // boards. Throne War wins are counted from the Chronicle.
 //
-// Outer Sanctums, royal titles and the King's blessings are not built: the plan releases them only
-// after the first Throne War format passes its settlement and participation review.
+// Outer Sanctums, the King's Heritage Blessing and Royal Reward Chests are in royal_realm.ts;
+// royal titles are Royal Marks and appointments in royal.ts.
 
 const CHRONICLE_COLLECTION = 'chronicle';
 const CHRONICLE_KEY = 'kingdom_1';
@@ -183,7 +183,7 @@ const rpcChronicleView: nkruntime.RpcFunction = function (ctx, logger, nk, paylo
       entries: list.map((e) => ({ key: e.key, kind: e.kind, day: e.day, at: e.at, text: e.text, mine: e.userId === state.userId || (!!e.guildId && e.guildId === state.guildId) })),
       total: all.length,
       hallOfFame: hall,
-      notYet: 'Outer Sanctums, royal titles and the King\'s blessings arrive after the first Throne War format is reviewed.'
+      notYet: 'Outer Sanctums, the King\'s Heritage Blessing and Royal Reward Chests are open in the King\'s Realm.'
     }
   });
 };

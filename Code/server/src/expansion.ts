@@ -13,7 +13,7 @@
 
 const EXPANSION_COLLECTION = 'expansion';
 const EXPANSION_KEY = 'flags';
-const EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4'];
+const EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings'];
 const REPLAY_COLLECTION = 'battle_replays';
 const RANSOM_COLLECTION = 'ransom_credits';
 const CAPTIVE_SEC = 24 * 3600;
@@ -37,6 +37,7 @@ function syncExpansionFlags(nk: nkruntime.Nakama, state: KingdomState): void {
   (state as any).expansionFlags = readExpansionFlags(nk);
   syncBlitz(nk, state); // a Blitz castle closes with its season
   syncDecree(nk, state); // package 43: the King's decree
+  syncBlessing(nk, state); // package 56: the King's Heritage Blessing
   syncShrines(nk, state); // package 42: shrines held by the castle's Guild
   settleRetrain(state, nowSeconds()); // package 45: Tactical Retrain Scroll ends
   settleBounty(state, nowSeconds()); // package 45: an unclaimed bounty comes home

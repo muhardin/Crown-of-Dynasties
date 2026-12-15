@@ -199,6 +199,9 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - Weather forecast for the next 24 hours, at your castle or any point on the map.
 - Gold Rush meteor every 4 hours: strike it, hold it, earn Gold a minute; the last holder gets a bonus.
 - Wandering Merchant every 6 hours with 4 offers for Gold.
+- Ambush Camps: hide troops in a forest near your castle and strike attacks on their way in, harder at night.
+- Day and night on the map (Western Indonesia Time).
+- Castle banners such as Recruiting! or Ready for war, shown over your castle on the map.
 
 ## Release gates still open
 

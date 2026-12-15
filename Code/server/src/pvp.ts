@@ -304,11 +304,13 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
     addPvpReport(defender, { kind: 'defense', title: `${e.fromName}'s attack bounced off your ${blocked}`, lines: ['No battle took place.'], outcome: 'shielded' }, at);
     return;
   }
+  // Ambush Camp (package 53): a camp in the forest by the route strikes the attack before the gate.
+  const amb = ambushAttack(defender, e.fromX !== undefined && e.fromY !== undefined ? { x: e.fromX, y: e.fromY } : null, e.power, e.fromName, at, !!(m.path && m.path.length));
   const def = defensePower(defender, doc.embassy);
   // Wall Trap Blueprint (package 45): the first attack at the gate loses 15% of its power; used up.
   const trapped = !!(defender as any).wallTrapArmed;
   if (trapped) delete (defender as any).wallTrapArmed;
-  const power = trapped ? Math.round(e.power * 0.85) : e.power;
+  const power = trapped ? Math.round(amb.power * 0.85) : amb.power;
   const ratio = def.total > 0 ? power / def.total : 99;
   const win = ratio >= 1;
   const atkFrac = win ? Math.max(0.05, Math.min(0.3, 0.3 / ratio)) : 0.6;
@@ -354,11 +356,11 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   const bountyLine = win ? bountyAfterVictory(nk, c, sender, defender, at) : ''; // Bounty Warrant (45)
   const captureLine = win ? captureAfterVictory(sender, defender, at) : ''; // package 44
   const ground = terrainAt(defender.coords);
-  const factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win };
+  const factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win, ambushCut: amb.cut };
   const replayId = saveReplay(nk, sender, defender, m.id, factors, at); // package 44
   updateMarch(sender, m.id, { status: 'returning', outcome: win ? 'victory' : 'defeat', wounded: atkWounded, loot: loot });
   if (win) acRecordLoot(nk, sender.userId, defender.userId, loot, def.total, at, m.id); // package 37: feeder castles
-  const summary = `${trapped ? `Oil Gate and Iron Spikes cut the attack from ${e.power} to ${power}. ` : ''}Attack ${power} vs defense ${def.total} (garrison ${def.garrison}${def.wallPercent > 0 ? ` incl. Wall +${def.wallPercent}%` : ''}, reinforcements ${def.reinforcement}): ratio ${(Math.round(ratio * 100) / 100).toFixed(2)}. Fought on ${terrainNote(ground, '')}.`;
+  const summary = `${amb.line ? amb.line + ' ' : ''}${trapped ? `Oil Gate and Iron Spikes cut the attack from ${amb.power} to ${power}. ` : ''}Attack ${power} vs defense ${def.total} (garrison ${def.garrison}${def.wallPercent > 0 ? ` incl. Wall +${def.wallPercent}%` : ''}, reinforcements ${def.reinforcement}): ratio ${(Math.round(ratio * 100) / 100).toFixed(2)}. Fought on ${terrainNote(ground, '')}.`;
   addPvpReport(sender, {
     kind: 'attack', title: `${win ? 'Victory' : 'Defeat'} at ${dName}`,
     lines: [summary, `Your wounded: ${totalTroops(atkWounded)} (they come home with the march).`, `Defenders wounded: ${totalTroops(garrisonWounded)} garrison${reinLines.length ? ', ' + reinLines.join(', ') : ''}.`, win ? `Loot: ${loot.food} Food, ${loot.timber} Timber, ${loot.gold} Gold.` : 'No loot.'].concat(captureLine ? [captureLine] : [], bountyLine ? [bountyLine] : []),

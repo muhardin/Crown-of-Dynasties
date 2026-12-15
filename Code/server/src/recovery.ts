@@ -473,10 +473,12 @@ function troopStatusView(state: KingdomState, now: number): any {
     else if (tq.troopType === 'infantry' || tq.troopType === 'ranged' || tq.troopType === 'cavalry') (training as any)[tq.troopType] = tq.amount;
   }
   const rally = state.rally ? state.rally.troops : emptyTroops();
-  const total = addTroops(addTroops(addTroops(addTroops(home, away), addTroops(wounded, healing)), overflow), rally);
+  const camp = (state as any).ambushCamp ? ((state as any).ambushCamp.troops as MarchTroops) : emptyTroops(); // package 53: Ambush Camp
+  const total = addTroops(addTroops(addTroops(addTroops(addTroops(home, away), addTroops(wounded, healing)), overflow), rally), camp);
   return {
     home: home,
     rally: rally,
+    ambush: camp,
     rallyId: state.rally ? state.rally.rallyId : '',
     marching: away,
     marches: marches,

@@ -35,3 +35,23 @@ namespace CrownOfDynasties.Models
     [Serializable] public class MapMerchantMarker { public float x, y; public long until; }
     [Serializable] public class MapEventsOverlay { public MapRushMarker rush; public MapMerchantMarker merchant; }
 }
+
+namespace CrownOfDynasties.Models
+{
+    // Package 53 — Ambush Camps, day and night, castle banners (server ambush.ts).
+    [Serializable] public class DaylightView { public bool night; public long changesAt; public int ambushBonusPercent; }
+    [Serializable] public class ForestSpot { public float x, y; }
+    [Serializable] public class AmbushStrike { public long at, cut; public string from; }
+    [Serializable] public class AmbushCampView { public float x, y; public MarchTroops troops; public long power, until; public int strikesLeft; public AmbushStrike[] struck; public bool Active => until > 0; }
+    [Serializable] public class AmbushRules { public int range, radius, hours, minTroops, strikes, capPercent, nightCapPercent; }
+    [Serializable] public class AmbushView { public AmbushCampView camp; public DaylightView daylight; public ForestSpot[] forestSpots; public AmbushRules rules; }
+    [Serializable] public class AmbushResult { public bool camped, dismissed; public float x, y; public long until; public MarchTroops troops; }
+    [Serializable] public class AmbushResponse : FtueResponse { public AmbushView ambush; public AmbushResult result; }
+
+    [Serializable] public class BannerKind { public string id, text; }
+    [Serializable] public class BannerInfo { public string kind, text; public long until; }
+    [Serializable] public class BannerResponse : FtueResponse { public BannerInfo banner; public BannerKind[] kinds; }
+
+    // map_view overlays.tactics: your own camp (until 0 when none) and the time of day.
+    [Serializable] public class MapAmbushMarker { public float x, y; public long until; }
+}

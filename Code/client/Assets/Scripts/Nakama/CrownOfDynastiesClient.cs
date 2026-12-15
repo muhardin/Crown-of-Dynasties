@@ -596,6 +596,19 @@ namespace CrownOfDynasties.Networking
         public async Task<MapEventsResponse> MerchantBuyAsync(string offerId)
             => Apply<MapEventsResponse>(await CallWithRetryAsync("merchant_buy", Json("offerId", offerId, "requestId", NewRequestId())));
 
+        // Package 53 — Ambush Camp in a forest near your castle, and castle banners.
+        public async Task<AmbushResponse> AmbushViewAsync() => Apply<AmbushResponse>(await CallWithRetryAsync("ambush_camp", "{}"));
+
+        public async Task<AmbushResponse> AmbushCampAsync(float x, float y, int infantry, int ranged, int cavalry)
+            => Apply<AmbushResponse>(await CallWithRetryAsync("ambush_camp", Json("x", x, "y", y, "troops", new RawJson(Json("infantry", infantry, "ranged", ranged, "cavalry", cavalry)), "requestId", NewRequestId())));
+
+        public async Task<AmbushResponse> AmbushDismissAsync()
+            => Apply<AmbushResponse>(await CallWithRetryAsync("ambush_camp", Json("dismiss", true, "requestId", NewRequestId())));
+
+        // kind: recruiting, peace, war, trade, hunting, celebrate; "" lowers the banner.
+        public async Task<BannerResponse> CastleBannerAsync(string kind)
+            => Apply<BannerResponse>(await CallWithRetryAsync("castle_banner", Json("kind", kind ?? "")));
+
         // Weather Horn, Outpost Banner, Monster Lure and caravans answer with the castle; the panel re-reads field_view.
         public async Task<FtueResponse> FieldActionAsync(string rpc, params object[] fields)
             => Apply<FtueResponse>(await CallWithRetryAsync(rpc, Json(fields)));

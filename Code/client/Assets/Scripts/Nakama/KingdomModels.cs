@@ -31,7 +31,7 @@ namespace CrownOfDynasties.Models
     [Serializable] public class MapFlare { public float x, y; public string by, label; public long until; }
     [Serializable] public class MapShrine { public string id, name, effect, tag; public float x, y; public bool mine; public long until, guard; }
     [Serializable] public class MapTribe { public string id, name, kind; public float x, y; }
-    [Serializable] public class MapTactics { public MapWeather[] weather; public long weatherChangesAt; public bool highGround; public MapOutpost[] outposts; public MapLure[] lures; public MapBoss boss; public MapFlare[] flares; public MapShrine[] shrines; public MapTribe[] tribes; public MapWater water; public MapLantern[] lanterns; public MapFirework[] fireworks; public MapEventsOverlay events; }
+    [Serializable] public class MapTactics { public MapWeather[] weather; public long weatherChangesAt; public bool highGround; public MapOutpost[] outposts; public MapLure[] lures; public MapBoss boss; public MapFlare[] flares; public MapShrine[] shrines; public MapTribe[] tribes; public MapWater water; public MapLantern[] lanterns; public MapFirework[] fireworks; public MapEventsOverlay events; public DaylightView daylight; public MapAmbushMarker ambush; }
     [Serializable] public class MapOverlays { public MapPin[] pins; public MapCitadel[] citadels; public MapTactics tactics; }
 
     [Serializable]
@@ -83,6 +83,7 @@ namespace CrownOfDynasties.Models
         public int might;
         public bool mine;
         public int bountyGold; // package 45: a Bounty Warrant on this castle
+        public string banner;  // package 53: recruiting, peace, war, trade, hunting, celebrate or empty
         public Vector2 V => new Vector2(x, y);
     }
 
@@ -351,6 +352,7 @@ namespace CrownOfDynasties.Models
         public MarchTroops training;
         public long trainingFinishAt;
         public MarchTroops total;
+        public MarchTroops ambush; // package 53: troops in your Ambush Camp
         public int totalCount;
         public HospitalInfo hospital;
         public ProtectionInfo protection;

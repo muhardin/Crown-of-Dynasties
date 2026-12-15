@@ -15,7 +15,7 @@ namespace CrownOfDynasties.Map
     // caravans), and battle replays. The server decides every rule; one button sends one action.
     public partial class KingdomScreen
     {
-        public static readonly string[] FieldTabs = { "Court", "Guild", "Heroes", "Items", "Tactics", "World", "Sea", "Bounty", "Events", "Replays" };
+        public static readonly string[] FieldTabs = { "Court", "Guild", "Heroes", "Items", "Tactics", "World", "Sea", "Bounty", "Events", "Camp", "Replays" };
         public string FieldTab { get; private set; } = "Court";
         private string creatorDraft = "";
         private string replayOpen = "";
@@ -38,6 +38,7 @@ namespace CrownOfDynasties.Map
                     case "Sea": await BuildSea(); break;        // the last expansion: bridges and harbours
                     case "Bounty": await BuildBounty(); break;  // bounties, lantern and fireworks gifts
                     case "Events": await BuildMapEventsTab(); break;  // Gold Rush, Wandering Merchant, forecast
+                    case "Camp": await BuildCampTab(); break;   // Ambush Camp and castle banner
                     case "Replays": await BuildReplays(); break;
                 }
             }
@@ -47,7 +48,7 @@ namespace CrownOfDynasties.Map
         private RectTransform FieldFrame()
         {
             var panel = NewPanel("field", "Field", new Vector2(1120, 900));
-            float w = (1120 - 56 - (FieldTabs.Length - 1) * 10) / (float)FieldTabs.Length;
+            float w = (1120 - 56 - (FieldTabs.Length - 1) * 6) / (float)FieldTabs.Length; // 11 tabs: 6 px gaps
             for (int i = 0; i < FieldTabs.Length; i++)
             {
                 string t = FieldTabs[i];
@@ -55,7 +56,7 @@ namespace CrownOfDynasties.Map
                 b.gameObject.name = "FieldTab_" + t;
                 HudArt.Dress(b.image, t == FieldTab ? HudArt.ButtonPrimary : HudArt.ButtonSecondary);
                 b.gameObject.AddComponent<NoAutoStyle>();
-                float x = 28 + i * (w + 10);
+                float x = 28 + i * (w + 6);
                 UIKit.Anchor(b.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -150), new Vector2(x + w, -84));
             }
             return panel;

@@ -422,7 +422,8 @@ function marchView(m: March, now: number): any {
     returnAt: m.returnAt,
     amount: m.amount,
     recalled: m.recalled,
-    kind: m.kind || 'gather'
+    kind: m.kind || 'gather',
+    redirected: !!(m as any).redirected // package 54: a march turns once
   };
 }
 

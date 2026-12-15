@@ -699,6 +699,7 @@ namespace CrownOfDynasties.Map
             }
             BuildWater(t.water);
             BuildMapEvents(t.events);
+            BuildWarHeat(t.heat);
             if (t.ambush != null && t.ambush.until > 0)
             {
                 // Package 53: your own Ambush Camp (only you see it).
@@ -798,6 +799,32 @@ namespace CrownOfDynasties.Map
         }
 
         // Package 52: the Gold Rush meteor and the Wandering Merchant's camp (until is 0 when absent).
+        // Package 54: the War Heat-Map. Each 50×50 area with battles in the last 24 hours is tinted red,
+        // darker where more clashes happened; the label gives the count.
+        private void BuildWarHeat(WarHeatOverlay h)
+        {
+            if (h == null || h.cells == null || h.cell <= 0) return;
+            foreach (var c in h.cells)
+            {
+                if (c.count <= 0) continue;
+                float alpha = 0.12f + 0.05f * Mathf.Min(c.count, 6);
+                var img = UIKit.Box(roadLayer, "WarHeat_" + (int)c.x + "_" + (int)c.y, new Color(0.85f, 0.12f, 0.08f, alpha));
+                img.raycastTarget = false;
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = Vector2.zero;
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(c.x, c.y) * U;
+                rt.sizeDelta = new Vector2(h.cell, h.cell) * U;
+                rt.SetAsFirstSibling();
+                weatherShapes.Add(img.gameObject);
+                var lr = DynamicMarker(labelLayer, new Vector2(c.x, c.y + h.cell / 2f - 6), "WarHeatLabel_" + (int)c.x + "_" + (int)c.y);
+                var label = UIKit.Label(lr, c.count == 1 ? "1 clash today" : $"{c.count} clashes today", 17, new Color(1f, 0.72f, 0.66f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(label.rectTransform, Vector2.zero, new Vector2(260, 28));
+                label.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(label.gameObject);
+            }
+        }
+
         private void BuildMapEvents(MapEventsOverlay e)
         {
             if (e == null) return;

@@ -167,6 +167,7 @@ function tacticsOverlay(nk: nkruntime.Nakama, state: KingdomState, now: number):
     fireworks: fireworksOverlay(doc, state, now),
     events: mapEventsOverlay(nk, state, now), // map_events.ts: Gold Rush meteor and Wandering Merchant
     daylight: daylightView(now),
+    heat: warHeatOverlay(nk, state, now), // frontline.ts: where the war was in the last 24 hours
     ambush: ambushCampOf(state) && (ambushCampOf(state) as AmbushCamp).until > now ? { x: (ambushCampOf(state) as AmbushCamp).x, y: (ambushCampOf(state) as AmbushCamp).y, until: (ambushCampOf(state) as AmbushCamp).until } : null, // ambush.ts: your own camp
     tribes: tribesView(state).found.map((t: any) => ({ id: t.id, name: t.name, kind: t.kind, x: t.x, y: t.y })),
     flares: (doc.flares || []).filter((f) => f.until > now && !!state.guildId && f.guildId === state.guildId).map((f) => ({ x: f.x, y: f.y, by: f.by, label: f.label, until: f.until })),

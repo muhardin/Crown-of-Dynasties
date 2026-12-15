@@ -605,6 +605,17 @@ namespace CrownOfDynasties.Networking
         public async Task<AmbushResponse> AmbushDismissAsync()
             => Apply<AmbushResponse>(await CallWithRetryAsync("ambush_camp", Json("dismiss", true, "requestId", NewRequestId())));
 
+        // Package 54: the free tiles a march on its way can turn to, then the turn itself.
+        public async Task<RedirectOptionsResponse> MarchRedirectOptionsAsync(string marchId)
+            => JsonUtility.FromJson<RedirectOptionsResponse>(await CallWithRetryAsync("march_redirect", Json("marchId", marchId)));
+
+        public async Task<RedirectResponse> MarchRedirectAsync(string marchId, string tileId, string requestId)
+            => Apply<RedirectResponse>(await CallWithRetryAsync("march_redirect", Json("marchId", marchId, "tileId", tileId, "requestId", requestId)));
+
+        // The War Heat-Map, the latest clashes and your Champion Duel record.
+        public async Task<WarFrontResponse> WarFrontAsync()
+            => JsonUtility.FromJson<WarFrontResponse>(await CallWithRetryAsync("war_front", "{}"));
+
         // kind: recruiting, peace, war, trade, hunting, celebrate; "" lowers the banner.
         public async Task<BannerResponse> CastleBannerAsync(string kind)
             => Apply<BannerResponse>(await CallWithRetryAsync("castle_banner", Json("kind", kind ?? "")));

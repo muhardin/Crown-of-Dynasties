@@ -3393,6 +3393,7 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('dev_push', rpcDevPush);
     initializer.registerRpc('dev_map_events', rpcDevMapEvents);
     initializer.registerRpc('dev_ambush', rpcDevAmbush);
+    initializer.registerRpc('dev_war_front', rpcDevWarFront);
     initializer.registerRpc('mod_reports', rpcModReports);
     initializer.registerRpc('mod_resolve', rpcModResolve);
     initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -3480,6 +3481,9 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('map_events', rpcMapEvents);
     initializer.registerRpc('ambush_camp', rpcAmbushCamp);
     initializer.registerRpc('castle_banner', rpcCastleBanner);
+    // Package 54: turn a march, Champion Duel (pvp_dispatch duel:true), War Heat-Map
+    initializer.registerRpc('march_redirect', rpcMarchRedirect);
+    initializer.registerRpc('war_front', rpcWarFront);
     initializer.registerRpc('gold_rush', rpcGoldRush);
     initializer.registerRpc('merchant_buy', rpcMerchantBuy);
     initializer.registerRpc('creator_code', rpcCreatorCode);
@@ -7204,6 +7208,7 @@ function tacticsOverlay(nk, state, now) {
         fireworks: fireworksOverlay(doc, state, now),
         events: mapEventsOverlay(nk, state, now), // map_events.ts: Gold Rush meteor and Wandering Merchant
         daylight: daylightView(now),
+        heat: warHeatOverlay(nk, state, now), // frontline.ts: where the war was in the last 24 hours
         ambush: ambushCampOf(state) && ambushCampOf(state).until > now ? { x: ambushCampOf(state).x, y: ambushCampOf(state).y, until: ambushCampOf(state).until } : null, // ambush.ts: your own camp
         tribes: tribesView(state).found.map(function (t) { return ({ id: t.id, name: t.name, kind: t.kind, x: t.x, y: t.y }); }),
         flares: (doc.flares || []).filter(function (f) { return f.until > now && !!state.guildId && f.guildId === state.guildId; }).map(function (f) { return ({ x: f.x, y: f.y, by: f.by, label: f.label, until: f.until }); }),
@@ -8597,6 +8602,270 @@ var rpcDevAmbush = function (ctx, _logger, nk, payload) {
         delete state.bannerSetAt;
     saveKingdom(nk, state.userId, state);
     return JSON.stringify({ ok: true, ambush: ambushView(state, nowSeconds()) });
+};
+// Package 54: The living front (design §17 "Redirect marches mid-way", "War Heat-Map",
+// and the §11 war twist "1v1 Champion Duel").
+//
+// - Turn a march: a gathering or hunting march that is still on its way can change course once,
+//   to another free tile of the same kind within 120 units of where it is now. It leaves the old
+//   tile free and keeps walking from where it is.
+// - Champion Duel: an attacker can challenge the defender's lead hero. The two heroes fight one
+//   short duel before the battle; the winner's side gains 10% (attack or defense). Losing the duel
+//   costs the attacker the same. Without a defending hero the challenger wins by walkover.
+// - War Heat-Map: every castle battle, ambush and duel of the last 24 hours marks the map. The
+//   map shows the hottest areas and the Front tab lists the latest clashes, so players find the war.
+var REDIRECT_RANGE = 120;
+var REDIRECT_OPTIONS = 5;
+var DUEL_BONUS = 0.1;
+var DUEL_SWING = 0.3; // each hero's might is rolled between 85% and 115%
+var HEAT_COLLECTION = 'war_heat';
+var HEAT_SEC = 24 * 3600;
+var HEAT_LIMIT = 150;
+var HEAT_CELL = 50;
+var HEAT_FEED = 8;
+// ---------------------------------------------------------------- turn a march
+function redirectFamily(m) {
+    return m.kind === 'hunt' ? 'monster' : 'gather';
+}
+function tileFitsFamily(t, family) {
+    return family === 'monster' ? t.kind === 'monster' : t.kind === 'food' || t.kind === 'timber';
+}
+// Where the march is now, and the part of its path behind it (castle -> here).
+function marchSoFar(m, now) {
+    var progress = Math.max(0, Math.min(1, (now - m.departAt) / Math.max(1, m.arriveAt - m.departAt)));
+    var behind = subPath(m.path, progress);
+    return { here: pointAlong(m.path, progress), behind: behind, progress: progress };
+}
+function redirectableMarch(state, marchId, now) {
+    settleMarches(state, now);
+    var m = (state.marches || []).filter(function (x) { return x.id === marchId; })[0];
+    if (!m)
+        throw new Error('That march has already returned.');
+    if (m.recalled || marchPhase(m, now) !== 'outbound')
+        throw new Error('Only a march still on its way can turn.');
+    if (m.redirected)
+        throw new Error('This march has already turned once.');
+    return m;
+}
+function turnRoute(nk, state, m, tile, now) {
+    var so = marchSoFar(m, now);
+    var ahead = routeBetween(so.here, tile);
+    var path = so.behind.slice(0, so.behind.length - 1).concat(ahead);
+    var aheadLen = pathLength(ahead);
+    var baseSec = Math.max(1, Math.ceil(aheadLen / marchSpeed(m.troops)));
+    var travelSec = Math.max(1, tacticalTravel(nk, state, ahead, baseSec, now).travelSec);
+    // The whole path takes as long per unit as the part ahead, so the march's position, recall and
+    // the walk home all follow the same timeline.
+    var total = pathLength(path);
+    var fullSec = Math.max(travelSec, Math.ceil(travelSec * (total / Math.max(1, aheadLen))));
+    return { path: path, travelSec: travelSec, fullSec: fullSec };
+}
+function redirectOptions(nk, state, m, now) {
+    var here = marchSoFar(m, now).here;
+    var family = redirectFamily(m);
+    var defs = tilesInRadius(here, REDIRECT_RANGE).filter(function (d) { return tileFitsFamily(d, family) && d.id !== m.tileId; });
+    defs.sort(function (a, b) { return distance(a, here) - distance(b, here); });
+    var near = defs.slice(0, 30);
+    var states = readTileStates(nk, near.map(function (d) { return d.id; }), realmOfState(state));
+    var out = [];
+    for (var i = 0; i < near.length && out.length < REDIRECT_OPTIONS; i++) {
+        var s = effectiveTile(near[i], states[near[i].id] ? states[near[i].id].doc : undefined, now);
+        if (s.remaining <= 0 || s.occupant)
+            continue;
+        var v = tileView(near[i], s, now);
+        v.distance = Math.round(distance(near[i], here));
+        v.travelSec = turnRoute(nk, state, m, near[i], now).travelSec;
+        if (family === 'monster')
+            v.win = resolveHunt(state, near[i], m.troops).victory;
+        out.push(v);
+    }
+    return out;
+}
+var rpcMarchRedirect = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    requireMapUnlocked(state);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var now = nowSeconds();
+    var m = redirectableMarch(state, String(req.marchId || ''), now);
+    var here = marchSoFar(m, now).here;
+    if (!req.tileId) {
+        return JSON.stringify({ marchId: m.id, from: { x: Math.round(here.x), y: Math.round(here.y) }, family: redirectFamily(m), range: REDIRECT_RANGE, options: redirectOptions(nk, state, m, now) });
+    }
+    var tile = tileById(String(req.tileId));
+    if (!tile)
+        throw new Error('That tile does not exist.');
+    if (tile.id === m.tileId)
+        throw new Error('The march is already heading there.');
+    if (!tileFitsFamily(tile, redirectFamily(m)))
+        throw new Error(m.kind === 'hunt' ? 'A hunting march can only turn to another monster.' : 'A gathering march can only turn to another Food or Timber tile.');
+    if (distance(tile, here) > REDIRECT_RANGE)
+        throw new Error("The march can only turn to a tile within ".concat(REDIRECT_RANGE, " of where it is now."));
+    var stored = readTileStates(nk, [tile.id], realmOfState(state))[tile.id];
+    var s = effectiveTile(tile, stored ? stored.doc : undefined, now);
+    if (s.occupant)
+        throw new Error(s.occupant.userId === state.userId ? 'Your troops are already there.' : "".concat(s.occupant.name, " is already there."));
+    if (s.remaining <= 0)
+        throw new Error(tile.kind === 'monster' ? 'This monster has been slain. Another appears here later.' : 'This tile is depleted. It regrows later.');
+    // Free the old tile exactly as a recall would, using a copy so this march keeps walking.
+    var oldTile = recallMarch(nk, shallowWith(m, {}), now, realmOfState(state));
+    var route = turnRoute(nk, state, m, tile, now);
+    var arriveAt = now + route.travelSec;
+    var oldLabel = m.tileLabel;
+    m.tileId = tile.id;
+    m.tileLabel = "".concat(tile.label, " Lv.").concat(tile.level);
+    m.path = route.path;
+    m.departAt = arriveAt - route.fullSec;
+    m.arriveAt = arriveAt;
+    m.redirected = true;
+    var remaining = 0;
+    if (tile.kind === 'monster') {
+        var hunt = resolveHunt(state, tile, m.troops);
+        grantHuntTokenIfFirst(state, m, hunt);
+        m.hunt = hunt;
+        m.amount = 0;
+        m.gatherEndAt = arriveAt;
+        remaining = hunt.victory ? 0 : 1;
+    }
+    else {
+        m.resource = tile.kind;
+        m.boost = gatherBoost(state);
+        m.amount = Math.min(marchCapacity(m.troops), s.remaining);
+        m.gatherEndAt = arriveAt + Math.max(1, Math.ceil(m.amount / (gatherRate(m.troops, tile.level) * m.boost)));
+        remaining = s.remaining - m.amount;
+    }
+    m.returnStartAt = m.gatherEndAt;
+    m.returnFromProgress = 1;
+    m.returnAt = m.gatherEndAt + route.fullSec;
+    var tileDoc = {
+        remaining: remaining,
+        depletedAt: remaining <= 0 ? m.gatherEndAt : undefined,
+        occupant: { userId: state.userId, marchId: m.id, name: playerName(state), until: m.gatherEndAt }
+    };
+    var result = { march: marchView(m, now), from: oldLabel };
+    logRequest(state, req.requestId, 'march_redirect', result);
+    commitKingdomAndTile(nk, state, tile.id, tileDoc, stored ? stored.version : '*', oldTile ? [oldTile] : []);
+    return respond(state, { march: result.march, from: oldLabel, mine: myMarchesView(state, now) });
+};
+// ---------------------------------------------------------------- Champion Duel
+function duelSide(state) {
+    var h = leadHero(state);
+    if (!h)
+        return null;
+    var owned = ownedHero(state, h.heroId);
+    var d = heroDef(h.heroId);
+    if (!owned || !d)
+        return null;
+    return { name: heroName(h.heroId), might: heroMight(d, owned) };
+}
+function duelRoll(seed) {
+    return 1 - DUEL_SWING / 2 + ((hashString(seed) % 1000) / 1000) * DUEL_SWING;
+}
+// Fought when a challenge arrives at the gate. winner is 'attacker', 'defender' or '' (no duel).
+function championDuel(attacker, defender, seed) {
+    var a = duelSide(attacker);
+    var d = duelSide(defender);
+    var none = { winner: '', line: '', attackerHero: a ? a.name : '', defenderHero: d ? d.name : '', attackerMight: 0, defenderMight: 0 };
+    if (!a)
+        return shallowWith(none, { line: 'Champion Duel: you had no lead hero free to fight, so there was no duel.' });
+    if (!d)
+        return { winner: 'attacker', line: "Champion Duel: ".concat(a.name, " stood at the gate and no hero came out. The attack gains 10%."), attackerHero: a.name, defenderHero: '', attackerMight: a.might, defenderMight: 0 };
+    var aRoll = Math.round(a.might * duelRoll(seed + ':a'));
+    var dRoll = Math.round(d.might * duelRoll(seed + ':d'));
+    var atkWins = aRoll >= dRoll;
+    var line = atkWins
+        ? "Champion Duel: ".concat(a.name, " beat ").concat(d.name, " (").concat(aRoll.toLocaleString(), " to ").concat(dRoll.toLocaleString(), "). The attack gains 10%.")
+        : "Champion Duel: ".concat(d.name, " beat ").concat(a.name, " (").concat(dRoll.toLocaleString(), " to ").concat(aRoll.toLocaleString(), "). The defense gains 10%.");
+    return { winner: atkWins ? 'attacker' : 'defender', line: line, attackerHero: a.name, defenderHero: d.name, attackerMight: aRoll, defenderMight: dRoll };
+}
+function addDuelRecord(state, won) {
+    var r = state.duels || { won: 0, lost: 0 };
+    state.duels = { won: (r.won || 0) + (won ? 1 : 0), lost: (r.lost || 0) + (won ? 0 : 1) };
+}
+// ---------------------------------------------------------------- War Heat-Map
+function heatKey(realm) {
+    return realmKey(realm, 'heat');
+}
+function readHeat(nk, realm) {
+    var o = nk.storageRead([{ collection: HEAT_COLLECTION, key: heatKey(realm), userId: SYSTEM_USER_ID }]);
+    var v = o[0] ? o[0].value : {};
+    return { events: (v.events || []), version: o[0] ? o[0].version : '*' };
+}
+// Best effort: a lost mark never blocks a battle.
+function recordClash(nk, realm, ev) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+        var h = readHeat(nk, realm);
+        var list = [ev].concat(h.events.filter(function (e) { return e.at > ev.at - HEAT_SEC; })).slice(0, HEAT_LIMIT);
+        try {
+            nk.storageWrite([{ collection: HEAT_COLLECTION, key: heatKey(realm), userId: SYSTEM_USER_ID, value: { events: list }, version: h.version, permissionRead: 2, permissionWrite: 0 }]);
+            return;
+        }
+        catch (e) {
+            // someone else marked the map at the same moment: read again
+        }
+    }
+}
+function heatCells(events, now) {
+    var cells = {};
+    for (var i = 0; i < events.length; i++) {
+        var e = events[i];
+        if (e.at <= now - HEAT_SEC)
+            continue;
+        var cx = Math.floor(e.x / HEAT_CELL);
+        var cy = Math.floor(e.y / HEAT_CELL);
+        var k = cx + '_' + cy;
+        if (!cells[k])
+            cells[k] = { x: cx * HEAT_CELL + HEAT_CELL / 2, y: cy * HEAT_CELL + HEAT_CELL / 2, count: 0 };
+        cells[k].count++;
+    }
+    var out = [];
+    for (var k in cells)
+        out.push(cells[k]);
+    out.sort(function (a, b) { return b.count - a.count || a.x - b.x || a.y - b.y; });
+    return out;
+}
+function warHeatOverlay(nk, state, now) {
+    return { cell: HEAT_CELL, cells: heatCells(readHeat(nk, realmOfState(state)).events, now).slice(0, 12) };
+}
+function clashLine(e) {
+    if (e.kind === 'ambush')
+        return "".concat(e.d, "'s Ambush Camp struck ").concat(e.a, "'s march");
+    if (e.kind === 'duel')
+        return "".concat(e.winner === 'attacker' ? e.a : e.d, " won a Champion Duel at ").concat(e.d, "'s gate");
+    return "".concat(e.a, " attacked ").concat(e.d, ": ").concat(e.winner === 'attacker' ? e.a : e.d, " won");
+}
+var rpcWarFront = function (ctx, _logger, nk, _payload) {
+    var state = requireKingdom(ctx, nk);
+    requireMapUnlocked(state);
+    var now = nowSeconds();
+    var events = readHeat(nk, realmOfState(state)).events.filter(function (e) { return e.at > now - HEAT_SEC; });
+    var cells = heatCells(events, now);
+    var hot = cells[0] || null;
+    var r = state.duels || { won: 0, lost: 0 };
+    return JSON.stringify({
+        now: now,
+        cell: HEAT_CELL,
+        cells: cells.slice(0, 12),
+        hottest: hot ? { x: hot.x, y: hot.y, count: hot.count, ring: RING_NAMES[ringOf(hot)] || 'Sea', distance: Math.round(distance(hot, state.coords)) } : null,
+        clashes24h: events.length,
+        feed: events.slice(0, HEAT_FEED).map(function (e) { return ({ x: Math.round(e.x), y: Math.round(e.y), at: e.at, kind: e.kind, text: clashLine(e), mine: e.aId === state.userId || e.dId === state.userId }); }),
+        duels: { won: r.won || 0, lost: r.lost || 0 },
+        rules: { redirectRange: REDIRECT_RANGE, duelPercent: Math.round(DUEL_BONUS * 100), hours: HEAT_SEC / 3600 }
+    });
+};
+// Local testing only: clear the heat map, or age every mark by `ageSec`.
+var rpcDevWarFront = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Not available.');
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var h = readHeat(nk, realmOfState(state));
+    var age = Math.max(0, Math.floor(Number(req.ageSec) || 0));
+    var list = req.clear ? [] : h.events.map(function (e) { return shallowWith(e, { at: e.at - age }); });
+    nk.storageWrite([{ collection: HEAT_COLLECTION, key: heatKey(realmOfState(state)), userId: SYSTEM_USER_ID, value: { events: list }, version: h.version, permissionRead: 2, permissionWrite: 0 }]);
+    return JSON.stringify({ events: list.length });
 };
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
@@ -13002,12 +13271,20 @@ function resolveEntry(nk, c, defender, doc, e) {
     }
     // Ambush Camp (package 53): a camp in the forest by the route strikes the attack before the gate.
     var amb = ambushAttack(defender, e.fromX !== undefined && e.fromY !== undefined ? { x: e.fromX, y: e.fromY } : null, e.power, e.fromName, at, !!(m.path && m.path.length));
-    var def = defensePower(defender, doc.embassy);
+    var def0 = defensePower(defender, doc.embassy);
+    // Champion Duel (package 54): the challenger's lead hero meets the defender's before the battle.
+    var duel = m.duel ? championDuel(sender, defender, m.id) : null;
+    var def = duel && duel.winner === 'defender' ? shallowWith(def0, { total: Math.round(def0.total * (1 + DUEL_BONUS)) }) : def0;
+    if (duel && duel.winner) {
+        addDuelRecord(sender, duel.winner === 'attacker');
+        addDuelRecord(defender, duel.winner === 'defender');
+    }
     // Wall Trap Blueprint (package 45): the first attack at the gate loses 15% of its power; used up.
     var trapped = !!defender.wallTrapArmed;
     if (trapped)
         delete defender.wallTrapArmed;
-    var power = trapped ? Math.round(amb.power * 0.85) : amb.power;
+    var duelPower = duel && duel.winner === 'attacker' ? Math.round(amb.power * (1 + DUEL_BONUS)) : amb.power;
+    var power = trapped ? Math.round(duelPower * 0.85) : duelPower;
     var ratio = def.total > 0 ? power / def.total : 99;
     var win = ratio >= 1;
     var atkFrac = win ? Math.max(0.05, Math.min(0.3, 0.3 / ratio)) : 0.6;
@@ -13054,12 +13331,12 @@ function resolveEntry(nk, c, defender, doc, e) {
     var bountyLine = win ? bountyAfterVictory(nk, c, sender, defender, at) : ''; // Bounty Warrant (45)
     var captureLine = win ? captureAfterVictory(sender, defender, at) : ''; // package 44
     var ground = terrainAt(defender.coords);
-    var factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win, ambushCut: amb.cut };
+    var factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win, ambushCut: amb.cut, duel: duel };
     var replayId = saveReplay(nk, sender, defender, m.id, factors, at); // package 44
     updateMarch(sender, m.id, { status: 'returning', outcome: win ? 'victory' : 'defeat', wounded: atkWounded, loot: loot });
     if (win)
         acRecordLoot(nk, sender.userId, defender.userId, loot, def.total, at, m.id); // package 37: feeder castles
-    var summary = "".concat(amb.line ? amb.line + ' ' : '').concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(amb.power, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ". Fought on ").concat(terrainNote(ground, ''), ".");
+    var summary = "".concat(amb.line ? amb.line + ' ' : '').concat(duel && duel.line ? duel.line + ' ' : '').concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(duelPower, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ". Fought on ").concat(terrainNote(ground, ''), ".");
     addPvpReport(sender, {
         kind: 'attack', title: "".concat(win ? 'Victory' : 'Defeat', " at ").concat(dName),
         lines: [summary, "Your wounded: ".concat(totalTroops(atkWounded), " (they come home with the march)."), "Defenders wounded: ".concat(totalTroops(garrisonWounded), " garrison").concat(reinLines.length ? ', ' + reinLines.join(', ') : '', "."), win ? "Loot: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'No loot.'].concat(captureLine ? [captureLine] : [], bountyLine ? [bountyLine] : []),
@@ -13073,6 +13350,14 @@ function resolveEntry(nk, c, defender, doc, e) {
         outcome: win ? 'defeat' : 'victory',
         replayId: replayId
     }, at);
+    // War Heat-Map (package 54): the battle, any ambush and any duel mark the map for 24 hours.
+    var realm = realmOfState(defender);
+    var heat = { x: defender.coords.x, y: defender.coords.y, at: at, kind: 'attack', a: e.fromName, d: dName, aId: sender.userId, dId: defender.userId, winner: '' };
+    recordClash(nk, realm, shallowWith(heat, { kind: 'attack', winner: win ? 'attacker' : 'defender' }));
+    if (amb.cut > 0)
+        recordClash(nk, realm, shallowWith(heat, { kind: 'ambush', winner: 'defender' }));
+    if (duel && duel.winner)
+        recordClash(nk, realm, shallowWith(heat, { kind: 'duel', winner: duel.winner }));
     if (captureLine)
         addPvpReport(defender, { kind: 'defense', title: "Your hero was captured by ".concat(e.fromName), lines: [captureLine, 'Pay the ransom from Heroes → Captive, or wait.'], outcome: 'defeat' }, at);
 }
@@ -13369,7 +13654,9 @@ var rpcPvpDispatch = function (ctx, _logger, nk, payload) {
     if (kind === 'attack') {
         march.cond = attackCond;
         march.siegePercent = siegeAttackPercent(state);
-    }
+        if (req.duel)
+            march.duel = true;
+    } // Champion Duel (package 54)
     setHomeTroops(state, subTroops(homeTroopsOf(state), troops));
     var ms = (state.pvpMarches || []).slice();
     ms.push(march);

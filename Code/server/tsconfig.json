@@ -32,6 +32,7 @@
     "./src/map_events.ts",
     "./src/ambush.ts",
     "./src/frontline.ts",
+    "./src/war_spoils.ts",
     "./src/items_guild.ts",
     "./src/map_world.ts",
     "./src/map_water.ts",

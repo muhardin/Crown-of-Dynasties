@@ -3394,6 +3394,7 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('dev_map_events', rpcDevMapEvents);
     initializer.registerRpc('dev_ambush', rpcDevAmbush);
     initializer.registerRpc('dev_war_front', rpcDevWarFront);
+    initializer.registerRpc('dev_war_spoils', rpcDevWarSpoils);
     initializer.registerRpc('mod_reports', rpcModReports);
     initializer.registerRpc('mod_resolve', rpcModResolve);
     initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -3484,6 +3485,8 @@ function InitModule(_ctx, logger, _nk, initializer) {
     // Package 54: turn a march, Champion Duel (pvp_dispatch duel:true), War Heat-Map
     initializer.registerRpc('march_redirect', rpcMarchRedirect);
     initializer.registerRpc('war_front', rpcWarFront);
+    initializer.registerRpc('gather_order', rpcGatherOrder);
+    initializer.registerRpc('war_spoils', rpcWarSpoils);
     initializer.registerRpc('gold_rush', rpcGoldRush);
     initializer.registerRpc('merchant_buy', rpcMerchantBuy);
     initializer.registerRpc('creator_code', rpcCreatorCode);
@@ -4006,7 +4009,9 @@ function marchView(m, now) {
         returnAt: m.returnAt,
         amount: m.amount,
         recalled: m.recalled,
-        kind: m.kind || 'gather'
+        kind: m.kind || 'gather',
+        redirected: !!m.redirected, // package 54: a march turns once
+        ordered: !!m.orderId // package 55: a Gather Order sends it again
     };
 }
 // Credits every march that has returned home. Called from syncPassiveResources, so any request
@@ -4065,6 +4070,8 @@ function settleMarches(state, now) {
         addMail(state, marchReportMail(m, hunt, admitted), m.returnAt);
         if (m.amount > 0 && state.ftue)
             state.ftue.firstGatherDone = true;
+        if (m.orderId)
+            noteOrderReturn(state, m); // package 55: Gather Orders
         changed = true;
     }
     state.marches = keep;
@@ -4323,8 +4330,9 @@ var rpcMapView = function (ctx, _logger, nk, payload) {
     var relocated = ensureCastleOnMap(nk, state);
     var settled = settleMarches(state, now);
     var campBack = settleAmbush(state, now); // package 53
-    if (settled || relocated || campBack)
-        commitKingdomAndTile(nk, state, null, null, '*');
+    var ordered = runGatherOrders(nk, state, now); // package 55
+    if (settled || relocated || campBack || ordered.length || ordersOf(state).some(function (o) { return !!o.note; }))
+        commitKingdomAndTile(nk, state, null, null, '*', ordered);
     if (relocated && req.x === undefined) {
         center.x = state.coords.x;
         center.y = state.coords.y;
@@ -7209,6 +7217,7 @@ function tacticsOverlay(nk, state, now) {
         events: mapEventsOverlay(nk, state, now), // map_events.ts: Gold Rush meteor and Wandering Merchant
         daylight: daylightView(now),
         heat: warHeatOverlay(nk, state, now), // frontline.ts: where the war was in the last 24 hours
+        spoils: warSpoilsOverlay(nk, state, now), // war_spoils.ts: Battlefield Gem Mines
         ambush: ambushCampOf(state) && ambushCampOf(state).until > now ? { x: ambushCampOf(state).x, y: ambushCampOf(state).y, until: ambushCampOf(state).until } : null, // ambush.ts: your own camp
         tribes: tribesView(state).found.map(function (t) { return ({ id: t.id, name: t.name, kind: t.kind, x: t.x, y: t.y }); }),
         flares: (doc.flares || []).filter(function (f) { return f.until > now && !!state.guildId && f.guildId === state.guildId; }).map(function (f) { return ({ x: f.x, y: f.y, by: f.by, label: f.label, until: f.until }); }),
@@ -8800,6 +8809,7 @@ function recordClash(nk, realm, ev) {
         var list = [ev].concat(h.events.filter(function (e) { return e.at > ev.at - HEAT_SEC; })).slice(0, HEAT_LIMIT);
         try {
             nk.storageWrite([{ collection: HEAT_COLLECTION, key: heatKey(realm), userId: SYSTEM_USER_ID, value: { events: list }, version: h.version, permissionRead: 2, permissionWrite: 0 }]);
+            maybeOpenMine(nk, realm, list, ev); // package 55: a busy front opens a Gem Mine
             return;
         }
         catch (e) {
@@ -8832,6 +8842,8 @@ function warHeatOverlay(nk, state, now) {
 function clashLine(e) {
     if (e.kind === 'ambush')
         return "".concat(e.d, "'s Ambush Camp struck ").concat(e.a, "'s march");
+    if (e.kind === 'vengeance')
+        return "".concat(e.a, " took vengeance on ").concat(e.d);
     if (e.kind === 'duel')
         return "".concat(e.winner === 'attacker' ? e.a : e.d, " won a Champion Duel at ").concat(e.d, "'s gate");
     return "".concat(e.a, " attacked ").concat(e.d, ": ").concat(e.winner === 'attacker' ? e.a : e.d, " won");
@@ -8852,7 +8864,10 @@ var rpcWarFront = function (ctx, _logger, nk, _payload) {
         clashes24h: events.length,
         feed: events.slice(0, HEAT_FEED).map(function (e) { return ({ x: Math.round(e.x), y: Math.round(e.y), at: e.at, kind: e.kind, text: clashLine(e), mine: e.aId === state.userId || e.dId === state.userId }); }),
         duels: { won: r.won || 0, lost: r.lost || 0 },
-        rules: { redirectRange: REDIRECT_RANGE, duelPercent: Math.round(DUEL_BONUS * 100), hours: HEAT_SEC / 3600 }
+        mines: minesViewOf(settleMines(readMines(nk, realmOfState(state)).mines, now), state, now), // package 55
+        nemeses: nemesesView(state, now),
+        vengeanceServed: Number(state.vengeanceServed || 0),
+        rules: { redirectRange: REDIRECT_RANGE, duelPercent: Math.round(DUEL_BONUS * 100), hours: HEAT_SEC / 3600, vengeancePercent: Math.round(VENGEANCE_BONUS * 100), nemesisHits: NEMESIS_HITS, nemesisHours: NEMESIS_SEC / 3600, mine: spoilsRules() }
     });
 };
 // Local testing only: clear the heat map, or age every mark by `ageSec`.
@@ -8861,11 +8876,501 @@ var rpcDevWarFront = function (ctx, _logger, nk, payload) {
         throw new Error('Not available.');
     var state = requireKingdom(ctx, nk);
     var req = parsePayload(payload);
+    if (req.seed) {
+        // {seed: {x, y, count}} marks `count` clashes there now, through recordClash (opens mines too)
+        var n = Math.max(1, Math.min(10, Math.floor(Number(req.seed.count) || 1)));
+        var now = nowSeconds();
+        for (var i = 0; i < n; i++)
+            recordClash(nk, realmOfState(state), { x: Number(req.seed.x), y: Number(req.seed.y), at: now - (n - 1 - i), kind: 'attack', a: 'Test lord', d: 'Test castle', aId: '', dId: '', winner: 'attacker' });
+        return JSON.stringify({ seeded: n });
+    }
     var h = readHeat(nk, realmOfState(state));
     var age = Math.max(0, Math.floor(Number(req.ageSec) || 0));
     var list = req.clear ? [] : h.events.map(function (e) { return shallowWith(e, { at: e.at - age }); });
     nk.storageWrite([{ collection: HEAT_COLLECTION, key: heatKey(realmOfState(state)), userId: SYSTEM_USER_ID, value: { events: list }, version: h.version, permissionRead: 2, permissionWrite: 0 }]);
     return JSON.stringify({ events: list.length });
+};
+// Package 55: Gather Orders, Battlefield Gem Mines, Nemesis and Vengeance.
+//
+// - Gather Orders: put a standing order on a gathering march. When it gets home it goes out again
+//   with the same troops, to the same tile or, when that one is taken or empty, to the nearest free
+//   tile of the same kind within ORDER_SEARCH of the castle, up to ORDER_RUNS_MAX more times. Orders
+//   are free for every lord: one, two from Castle Lv.10. An order goes out when the map is opened
+//   (or the order list is), and a march that came home while you were away leaves from the moment it
+//   got home, up to ORDER_BACKDATE_SEC back, so gathering keeps going while you sleep.
+// - Battlefield Gem Mines: the third clash in one 50×50 area of the War Heat-Map within 24 hours
+//   opens a Gem Mine there for MINE_SEC. Lords strike it from their castle (MINE_STRIKES each, 10% of
+//   the troops sent are wounded) to take it; the holder earns 1 Gem every MINE_GEM_SEC held (up to
+//   MINE_GEM_CAP each), and whoever holds it when it closes gets MINE_FINAL_GEMS more. Gems are
+//   collected after the mine closes. A busy front draws other lords in.
+// - Nemesis and Vengeance: a lord who attacks your castle NEMESIS_HITS times within NEMESIS_SEC
+//   becomes your Nemesis. Your own attack on a Nemesis gains VENGEANCE_BONUS; a win settles it.
+var ORDER_RUNS_MAX = 5;
+var ORDER_BACKDATE_SEC = 12 * 3600;
+var ORDER_SEARCH = 150;
+var SPOILS_COLLECTION = 'war_spoils';
+var MINE_CLASHES = 3;
+var MINE_SEC = 6 * 3600;
+var MINE_COOLDOWN_SEC = 12 * 3600; // one mine per area per 12 hours
+var MINE_OPEN_MAX = 3;
+var MINE_KEEP_SEC = 48 * 3600; // closed mines stay collectable this long
+var MINE_GUARD = 15000; // the mine's own guard before anyone holds it
+var MINE_GUARD_TIRE_PER_MIN = 0.01;
+var MINE_GUARD_FLOOR = 0.5;
+var MINE_STRIKES = 3;
+var MINE_GEM_SEC = 300;
+var MINE_GEM_CAP = 60;
+var MINE_FINAL_GEMS = 10;
+var NEMESIS_HITS = 2;
+var NEMESIS_SEC = 72 * 3600;
+var VENGEANCE_BONUS = 0.15;
+var FOES_MAX = 10;
+function ordersOf(state) {
+    return (state.gatherOrders || []);
+}
+function orderSlots(state) {
+    return state.buildings.castle.level >= 10 ? 2 : 1;
+}
+// Called by settleMarches for each march that got home under an order.
+function noteOrderReturn(state, m) {
+    var id = m.orderId;
+    var list = ordersOf(state).slice();
+    var i = -1;
+    for (var k = 0; k < list.length; k++)
+        if (list[k].id === id)
+            i = k;
+    if (i < 0)
+        return;
+    var o = shallowWith(list[i], {});
+    o.runsDone += 1;
+    o.gathered += m.amount;
+    o.tileId = m.tileId; // a turned march carries the order to its new tile
+    o.tileLabel = m.tileLabel;
+    var ended = m.recalled || o.stopping ? 'you called the march home' : o.runsLeft <= 0 ? '' : null;
+    if (ended !== null) {
+        list.splice(i, 1);
+        addMail(state, { category: 'report', title: "Gather order finished: ".concat(o.tileLabel), body: "".concat(o.runsDone, " march").concat(o.runsDone === 1 ? '' : 'es', " brought home ").concat(o.gathered.toLocaleString(), " ").concat(o.resource).concat(ended ? " (it stopped because ".concat(ended, ")") : '', ".") }, m.returnAt);
+    }
+    else {
+        o.readyAt = m.returnAt;
+        o.note = '';
+        list[i] = o;
+    }
+    state.gatherOrders = list;
+}
+function orderView(state, o, now) {
+    var m = (state.marches || []).filter(function (x) { return x.id === o.marchId; })[0];
+    return {
+        id: o.id, marchId: o.marchId, tileId: o.tileId, tileLabel: o.tileLabel, resource: o.resource, troops: o.troops, troopCount: totalTroops(o.troops),
+        runsLeft: o.runsLeft, runsDone: o.runsDone, gathered: o.gathered,
+        status: o.readyAt ? 'waiting' : 'out', phase: m ? marchPhase(m, now) : '', returnAt: m ? m.returnAt : 0,
+        stopping: o.stopping || !!(m && m.recalled), note: o.note
+    };
+}
+function ordersView(state, now) {
+    return {
+        orders: ordersOf(state).map(function (o) { return orderView(state, o, now); }),
+        slots: orderSlots(state),
+        rules: { runsMax: ORDER_RUNS_MAX, searchRange: ORDER_SEARCH, backdateHours: ORDER_BACKDATE_SEC / 3600, secondSlotCastle: 10 }
+    };
+}
+// The order's own tile first, then the nearest free tiles of its kind near the castle.
+function orderTileCandidates(state, o, skip) {
+    var near = tilesInRadius(state.coords, ORDER_SEARCH)
+        .filter(function (t) { return t.kind === o.resource && t.id !== o.tileId; })
+        .sort(function (a, b) { return distance(a, state.coords) - distance(b, state.coords) || (a.id < b.id ? -1 : 1); })
+        .map(function (t) { return t.id; });
+    return [o.tileId].concat(near).filter(function (id) { return skip.indexOf(id) < 0; });
+}
+function pickOrderTile(nk, state, o, skip, now) {
+    var ids = orderTileCandidates(state, o, skip).slice(0, 40);
+    var stored = readTileStates(nk, ids, realmOfState(state));
+    for (var i = 0; i < ids.length; i++) {
+        var def = tileById(ids[i]);
+        if (!def)
+            continue;
+        var s = effectiveTile(def, stored[ids[i]] ? stored[ids[i]].doc : undefined, now);
+        if (!s.occupant && s.remaining > 0)
+            return ids[i];
+    }
+    return '';
+}
+function hasTroops(state, t) {
+    return t.infantry <= state.troops.infantry && t.ranged <= state.troops.ranged && t.cavalry <= state.troops.cavalry;
+}
+// Sends every order whose march is home. Returns the tile writes for commitKingdomAndTile; the
+// caller saves the kingdom. One send per order per call: a send that is already home by now comes
+// back on the next settle and goes out again on the next call.
+function runGatherOrders(nk, state, now) {
+    var list = ordersOf(state).slice();
+    if (!list.some(function (o) { return o.readyAt > 0; }))
+        return [];
+    var writes = [];
+    for (var i = 0; i < list.length; i++) {
+        var o = shallowWith(list[i], {});
+        list[i] = o;
+        if (!o.readyAt)
+            continue;
+        if (marchesInUse(state) >= marchSlots(state)) {
+            o.note = 'Waiting for a free march slot.';
+            continue;
+        }
+        if (!hasTroops(state, o.troops)) {
+            o.note = "Waiting for ".concat(totalTroops(o.troops).toLocaleString(), " troops to be home.");
+            continue;
+        }
+        var firstTile = o.tileId;
+        var tileId = pickOrderTile(nk, state, o, writes.map(function (w) { return w.tileId; }), now);
+        if (!tileId) {
+            o.note = "No free ".concat(o.resource, " tile within ").concat(ORDER_SEARCH, " of your castle. The order waits.");
+            continue;
+        }
+        var plan = void 0;
+        try {
+            plan = planMarch(nk, state, tileId, o.troops, now);
+        }
+        catch (e) {
+            o.note = e.message;
+            continue;
+        }
+        var depart = Math.max(o.readyAt, now - ORDER_BACKDATE_SEC);
+        var march = {
+            id: nk.uuidv4(),
+            userId: state.userId,
+            ownerName: playerName(state),
+            nation: state.nation || '',
+            tileId: plan.tile.id,
+            tileLabel: "".concat(plan.tile.label, " Lv.").concat(plan.tile.level),
+            resource: plan.tile.kind,
+            troops: o.troops,
+            path: plan.path,
+            departAt: depart,
+            arriveAt: depart + plan.travelSec,
+            gatherEndAt: depart + plan.travelSec + plan.gatherSec,
+            returnStartAt: depart + plan.travelSec + plan.gatherSec,
+            returnFromProgress: 1,
+            returnAt: depart + plan.totalSec,
+            amount: plan.amount,
+            boost: gatherBoost(state),
+            recalled: false,
+            kind: 'gather',
+            hunt: null
+        };
+        march.orderId = o.id;
+        state.troops.infantry -= o.troops.infantry;
+        state.troops.ranged -= o.troops.ranged;
+        state.troops.cavalry -= o.troops.cavalry;
+        state.marches = (state.marches || []).concat([march]);
+        var remaining = plan.tileState.remaining - plan.amount;
+        writes.push({
+            tileId: plan.tile.id,
+            doc: { remaining: remaining, depletedAt: remaining <= 0 ? march.gatherEndAt : undefined, occupant: { userId: state.userId, marchId: march.id, name: playerName(state), until: march.gatherEndAt } },
+            version: plan.tileVersion
+        });
+        o.runsLeft -= 1;
+        o.marchId = march.id;
+        o.tileId = march.tileId;
+        o.tileLabel = march.tileLabel;
+        o.readyAt = 0;
+        o.note = tileId === firstTile ? '' : "Sent to ".concat(march.tileLabel, ": the first tile was taken or empty.");
+    }
+    state.gatherOrders = list;
+    return writes;
+}
+// gather_order: {} lists orders (and sends those ready); {marchId, runs, requestId} puts an order
+// on a gathering march; {cancel: orderId, requestId} ends one (its march still comes home).
+var rpcGatherOrder = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    requireMapUnlocked(state);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var now = nowSeconds();
+    var result = null;
+    if (req.cancel) {
+        var list = ordersOf(state);
+        var o_1 = list.filter(function (x) { return x.id === req.cancel; })[0];
+        if (!o_1)
+            throw new Error('That gather order has already ended.');
+        state.gatherOrders = list.filter(function (x) { return x.id !== o_1.id; });
+        state.marches = (state.marches || []).map(function (m) { return (m.orderId === o_1.id ? shallowWith(m, { orderId: '' }) : m); });
+        result = { cancelled: o_1.id };
+    }
+    else if (req.marchId) {
+        var m_1 = (state.marches || []).filter(function (x) { return x.id === req.marchId; })[0];
+        if (!m_1)
+            throw new Error('That march is not out.');
+        if (m_1.kind === 'hunt')
+            throw new Error('Gather orders are for gathering marches.');
+        var phase = marchPhase(m_1, now);
+        if (m_1.recalled || (phase !== 'outbound' && phase !== 'gathering'))
+            throw new Error('Only a march on its way out or gathering can take an order.');
+        if (m_1.orderId && ordersOf(state).some(function (o) { return o.id === m_1.orderId; }))
+            throw new Error('This march already has an order.');
+        if (ordersOf(state).length >= orderSlots(state))
+            throw new Error(orderSlots(state) === 1 ? 'You have 1 gather order. A second opens at Castle Lv.10.' : "All ".concat(orderSlots(state), " gather orders are in use."));
+        var runs = Math.max(1, Math.min(ORDER_RUNS_MAX, Math.floor(Number(req.runs) || ORDER_RUNS_MAX)));
+        var o_2 = { id: nk.uuidv4(), marchId: m_1.id, tileId: m_1.tileId, tileLabel: m_1.tileLabel, resource: m_1.resource, troops: m_1.troops, runsLeft: runs, runsDone: 0, gathered: 0, readyAt: 0, stopping: false, note: '', made: now };
+        state.gatherOrders = ordersOf(state).concat([o_2]);
+        state.marches = (state.marches || []).map(function (x) { return (x.id === m_1.id ? shallowWith(x, { orderId: o_2.id }) : x); });
+        result = { order: orderView(state, o_2, now) };
+    }
+    var writes = runGatherOrders(nk, state, now);
+    var view = ordersView(state, now);
+    if (result) {
+        logRequest(state, req.requestId, 'gather_order', result);
+        commitKingdomAndTile(nk, state, null, null, '*', writes);
+        return respond(state, shallowWith(result, view));
+    }
+    if (writes.length)
+        commitKingdomAndTile(nk, state, null, null, '*', writes);
+    return respond(state, shallowWith(view, { mine: myMarchesView(state, now) }));
+};
+function spoilsKey(realm) {
+    return realmKey(realm, 'mines');
+}
+function readMines(nk, realm) {
+    var o = nk.storageRead([{ collection: SPOILS_COLLECTION, key: spoilsKey(realm), userId: SYSTEM_USER_ID }]);
+    var v = o[0] ? o[0].value : {};
+    return { mines: (v.mines || []).map(function (m) { return shallowWith(m, {}); }), version: o[0] ? o[0].version : '*' };
+}
+function minesWrite(realm, mines, version) {
+    return { collection: SPOILS_COLLECTION, key: spoilsKey(realm), userId: SYSTEM_USER_ID, value: { mines: mines }, version: version, permissionRead: 2, permissionWrite: 0 };
+}
+function bankMine(m, until) {
+    if (!m.holder)
+        return;
+    var sec = Math.max(0, Math.min(until, m.endsAt) - m.holder.since);
+    var prev = m.held[m.holder.userId];
+    var held = shallowWith(m.held, {});
+    held[m.holder.userId] = { name: m.holder.name, sec: (prev ? prev.sec : 0) + sec };
+    m.held = held;
+}
+// Closes mines that ran out and drops the old ones. Returns the list to keep.
+function settleMines(mines, now) {
+    var out = [];
+    for (var i = 0; i < mines.length; i++) {
+        var m = mines[i];
+        if (m.endsAt < now - MINE_KEEP_SEC)
+            continue;
+        if (!m.closed && now >= m.endsAt) {
+            bankMine(m, m.endsAt);
+            m.finalId = m.holder ? m.holder.userId : '';
+            m.finalName = m.holder ? m.holder.name : '';
+            m.holder = null;
+            m.closed = true;
+        }
+        out.push(m);
+    }
+    return out;
+}
+function mineGuard(m, now) {
+    if (!m.holder)
+        return MINE_GUARD;
+    var minutes = Math.max(0, (Math.min(now, m.endsAt) - m.holder.since) / 60);
+    return Math.round(m.holder.guard * Math.max(MINE_GUARD_FLOOR, 1 - MINE_GUARD_TIRE_PER_MIN * minutes));
+}
+function mineReward(m, userId, now) {
+    var h = m.held[userId];
+    var sec = h ? h.sec : 0;
+    if (!m.closed && m.holder && m.holder.userId === userId)
+        sec += Math.max(0, Math.min(now, m.endsAt) - m.holder.since);
+    var final = m.closed ? m.finalId === userId : false;
+    return { minutes: Math.floor(sec / 60), gems: Math.min(MINE_GEM_CAP, Math.floor(sec / MINE_GEM_SEC)) + (final ? MINE_FINAL_GEMS : 0), final: final };
+}
+// Called after a clash is marked: the MINE_CLASHES-th clash in one area within a day opens a mine there.
+function maybeOpenMine(nk, realm, events, ev) {
+    var cx = Math.floor(ev.x / HEAT_CELL);
+    var cy = Math.floor(ev.y / HEAT_CELL);
+    var count = 0;
+    for (var i = 0; i < events.length; i++) {
+        var e = events[i];
+        if (e.at > ev.at - HEAT_SEC && Math.floor(e.x / HEAT_CELL) === cx && Math.floor(e.y / HEAT_CELL) === cy)
+            count++;
+    }
+    if (count < MINE_CLASHES)
+        return;
+    var cell = cx + '_' + cy;
+    for (var attempt = 0; attempt < 3; attempt++) {
+        var r = readMines(nk, realm);
+        var mines = settleMines(r.mines, ev.at);
+        if (mines.some(function (m) { return m.cell === cell && m.openedAt > ev.at - MINE_COOLDOWN_SEC; }))
+            return;
+        if (mines.filter(function (m) { return !m.closed; }).length >= MINE_OPEN_MAX)
+            return;
+        mines.push({ id: "mine_".concat(cell, "_").concat(ev.at), cell: cell, x: cx * HEAT_CELL + HEAT_CELL / 2, y: cy * HEAT_CELL + HEAT_CELL / 2, openedAt: ev.at, endsAt: ev.at + MINE_SEC, holder: null, held: {}, strikes: {}, claimed: {}, closed: false, finalId: '', finalName: '' });
+        try {
+            nk.storageWrite([minesWrite(realm, mines, r.version)]);
+            return;
+        }
+        catch (e) {
+            // another clash opened or changed a mine at the same moment: read again
+        }
+    }
+}
+function mineView(m, state, now) {
+    var rw = mineReward(m, state.userId, now);
+    return {
+        id: m.id, x: m.x, y: m.y, openedAt: m.openedAt, endsAt: m.endsAt, open: !m.closed && now < m.endsAt,
+        holderName: m.holder ? m.holder.name : '', holderTag: m.holder ? m.holder.tag : '', mineHeld: !!(m.holder && m.holder.userId === state.userId),
+        guard: m.closed ? 0 : mineGuard(m, now), strikesLeft: MINE_STRIKES - (m.strikes[state.userId] || 0),
+        myMinutes: rw.minutes, myGems: rw.gems, final: rw.final, finalName: m.finalName,
+        canCollect: m.closed && rw.gems > 0 && !m.claimed[state.userId], collected: !!m.claimed[state.userId],
+        distance: Math.round(distance(m, state.coords))
+    };
+}
+function minesViewOf(mines, state, now) {
+    return mines
+        .filter(function (m) { return !m.closed || (mineReward(m, state.userId, now).gems > 0 && !m.claimed[state.userId]); })
+        .map(function (m) { return mineView(m, state, now); })
+        .sort(function (a, b) { return (a.open === b.open ? a.endsAt - b.endsAt : a.open ? -1 : 1); });
+}
+function warSpoilsOverlay(nk, state, now) {
+    return settleMines(readMines(nk, realmOfState(state)).mines, now).filter(function (m) { return !m.closed; }).map(function (m) { return ({ id: m.id, x: m.x, y: m.y, endsAt: m.endsAt, holderName: m.holder ? m.holder.name : '', mine: !!(m.holder && m.holder.userId === state.userId) }); });
+}
+function spoilsRules() {
+    return { clashes: MINE_CLASHES, hours: MINE_SEC / 3600, strikes: MINE_STRIKES, gemMinutes: MINE_GEM_SEC / 60, gemCap: MINE_GEM_CAP, finalGems: MINE_FINAL_GEMS, startGuard: MINE_GUARD };
+}
+// war_spoils: {} lists mines; {mineId, troops, requestId} strikes one; {mineId, collect, requestId}
+// collects the Gems from a closed one.
+var rpcWarSpoils = function (ctx, logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    requireMapUnlocked(state);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    var now = nowSeconds();
+    var realm = realmOfState(state);
+    var r = readMines(nk, realm);
+    var mines = settleMines(r.mines, now);
+    if (logged)
+        return respond(state, shallowWith(JSON.parse(logged.result), { replayed: true, mines: minesViewOf(mines, state, now), rules: spoilsRules() }));
+    if (!req.mineId)
+        return respond(state, { mines: minesViewOf(mines, state, now), rules: spoilsRules() });
+    var m = mines.filter(function (x) { return x.id === req.mineId; })[0];
+    if (!m)
+        throw new Error('That Gem Mine has gone.');
+    var result;
+    var lostBy = '';
+    if (req.collect) {
+        if (!m.closed)
+            throw new Error('Gems are collected when the mine closes.');
+        if (m.claimed[state.userId])
+            throw new Error('You already collected from this mine.');
+        var rw = mineReward(m, state.userId, now);
+        if (rw.gems <= 0)
+            throw new Error('You did not hold this mine long enough to earn a Gem.');
+        m.claimed = shallowWith(m.claimed, {});
+        m.claimed[state.userId] = true;
+        state.resources.gems += rw.gems;
+        econLog(state, 'gems', rw.gems, "war_spoils:".concat(m.id), now);
+        result = { collected: true, gems: rw.gems, minutes: rw.minutes, final: rw.final };
+    }
+    else {
+        if (m.closed)
+            throw new Error('This Gem Mine has closed.');
+        if (m.holder && m.holder.userId === state.userId)
+            throw new Error('You already hold this mine.');
+        var used = m.strikes[state.userId] || 0;
+        if (used >= MINE_STRIKES)
+            throw new Error("No strikes left on this mine (".concat(MINE_STRIKES, " each)."));
+        var guard = mineGuard(m, now);
+        var s = strikeWith(state, parseMix(req.troops), now, 'Battlefield Gem Mine');
+        m.strikes = shallowWith(m.strikes, {});
+        m.strikes[state.userId] = used + 1;
+        if (s.power > guard) {
+            var before = m.holder;
+            bankMine(m, now);
+            if (before)
+                lostBy = before.userId;
+            var g = state.guildId ? loadGuild(nk, state.guildId) : null;
+            m.holder = { userId: state.userId, name: playerName(state), tag: g ? g.tag : '', guard: s.power, since: now };
+            result = { taken: true, power: s.power, guard: guard, from: before ? before.name : '', wounded: s.wounded };
+        }
+        else
+            result = { taken: false, power: s.power, guard: guard, wounded: s.wounded };
+    }
+    logRequest(state, req.requestId, 'war_spoils', { result: result });
+    try {
+        var acks = nk.storageWrite([minesWrite(realm, mines, r.version), kingdomWrite(state)]);
+        for (var i = 0; i < acks.length; i++)
+            if (acks[i].collection === KINGDOM_COLLECTION)
+                state._version = acks[i].version;
+    }
+    catch (e) {
+        throw new Error('The mine changed while you were sending this (another lord got there first). Retry with the same requestId.');
+    }
+    if (lostBy)
+        pushNotifySafe(nk, logger, ctx.env, lostBy, 'events', 'meteor_lost', { name: playerName(state) }, now);
+    return respond(state, { result: result, mines: minesViewOf(mines, state, now), rules: spoilsRules() });
+};
+function foesOf(state) {
+    return (state.foes || {});
+}
+function recentHits(f, at) {
+    return f ? (f.hits || []).filter(function (t) { return t > at - NEMESIS_SEC && t <= at; }) : [];
+}
+function isNemesis(state, foeId, at) {
+    return recentHits(foesOf(state)[foeId], at).length >= NEMESIS_HITS;
+}
+// Marks an attack on `state` by `foeId`. Returns true when that attack made them a Nemesis.
+function recordFoeHit(state, foeId, name, p, at) {
+    var foes = shallowWith(foesOf(state), {});
+    var before = recentHits(foes[foeId], at);
+    foes[foeId] = { name: name, x: Math.round(p.x), y: Math.round(p.y), hits: before.concat([at]) };
+    var ids = Object.keys(foes).filter(function (k) { return recentHits(foes[k], at).length > 0; });
+    ids.sort(function (a, b) { return foes[b].hits[foes[b].hits.length - 1] - foes[a].hits[foes[a].hits.length - 1]; });
+    var kept = {};
+    for (var i = 0; i < ids.length && i < FOES_MAX; i++)
+        kept[ids[i]] = foes[ids[i]];
+    state.foes = kept;
+    return before.length + 1 === NEMESIS_HITS;
+}
+function settleVengeance(state, foeId) {
+    var foes = shallowWith(foesOf(state), {});
+    delete foes[foeId];
+    state.foes = foes;
+    state.vengeanceServed = Number(state.vengeanceServed || 0) + 1;
+}
+function nemesesView(state, now) {
+    var foes = foesOf(state);
+    var out = [];
+    for (var id in foes) {
+        var hits = recentHits(foes[id], now);
+        if (hits.length < NEMESIS_HITS)
+            continue;
+        out.push({ userId: id, name: foes[id].name, x: foes[id].x, y: foes[id].y, hits: hits.length, until: hits[hits.length - NEMESIS_HITS] + NEMESIS_SEC });
+    }
+    out.sort(function (a, b) { return a.until - b.until; });
+    return out;
+}
+// Local testing only: age every foe mark by `ageSec`, or clear foes and mines.
+var rpcDevWarSpoils = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Not available.');
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var realm = realmOfState(state);
+    if (req.clearMines) {
+        var r = readMines(nk, realm);
+        nk.storageWrite([minesWrite(realm, [], r.version)]);
+    }
+    if (req.mineAgeSec) {
+        var age_1 = Math.floor(Number(req.mineAgeSec));
+        var r = readMines(nk, realm);
+        var aged = r.mines.map(function (m) { return shallowWith(m, { openedAt: m.openedAt - age_1, endsAt: m.endsAt - age_1, holder: m.holder ? shallowWith(m.holder, { since: m.holder.since - age_1 }) : null }); });
+        nk.storageWrite([minesWrite(realm, aged, r.version)]);
+    }
+    if (req.foeAgeSec) {
+        var age_2 = Math.floor(Number(req.foeAgeSec));
+        var foes = foesOf(state);
+        var out = {};
+        for (var id in foes)
+            out[id] = { name: foes[id].name, x: foes[id].x, y: foes[id].y, hits: foes[id].hits.map(function (t) { return t - age_2; }) };
+        state.foes = out;
+        saveKingdom(nk, state.userId, state);
+    }
+    return JSON.stringify({ ok: true });
 };
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
@@ -13284,7 +13789,10 @@ function resolveEntry(nk, c, defender, doc, e) {
     if (trapped)
         delete defender.wallTrapArmed;
     var duelPower = duel && duel.winner === 'attacker' ? Math.round(amb.power * (1 + DUEL_BONUS)) : amb.power;
-    var power = trapped ? Math.round(duelPower * 0.85) : duelPower;
+    // Vengeance (package 55): an attack on your Nemesis gains 15%.
+    var vengeance = isNemesis(sender, defender.userId, at);
+    var vengPower = vengeance ? Math.round(duelPower * (1 + VENGEANCE_BONUS)) : duelPower;
+    var power = trapped ? Math.round(vengPower * 0.85) : vengPower;
     var ratio = def.total > 0 ? power / def.total : 99;
     var win = ratio >= 1;
     var atkFrac = win ? Math.max(0.05, Math.min(0.3, 0.3 / ratio)) : 0.6;
@@ -13331,12 +13839,18 @@ function resolveEntry(nk, c, defender, doc, e) {
     var bountyLine = win ? bountyAfterVictory(nk, c, sender, defender, at) : ''; // Bounty Warrant (45)
     var captureLine = win ? captureAfterVictory(sender, defender, at) : ''; // package 44
     var ground = terrainAt(defender.coords);
-    var factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win, ambushCut: amb.cut, duel: duel };
+    var factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win, ambushCut: amb.cut, duel: duel, vengeance: vengeance };
     var replayId = saveReplay(nk, sender, defender, m.id, factors, at); // package 44
     updateMarch(sender, m.id, { status: 'returning', outcome: win ? 'victory' : 'defeat', wounded: atkWounded, loot: loot });
     if (win)
         acRecordLoot(nk, sender.userId, defender.userId, loot, def.total, at, m.id); // package 37: feeder castles
-    var summary = "".concat(amb.line ? amb.line + ' ' : '').concat(duel && duel.line ? duel.line + ' ' : '').concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(duelPower, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ". Fought on ").concat(terrainNote(ground, ''), ".");
+    // Nemesis (package 55): the attack is marked on the defender; a won Vengeance settles the score.
+    var nowNemesis = recordFoeHit(defender, sender.userId, e.fromName, sender.coords, at);
+    if (vengeance && win)
+        settleVengeance(sender, defender.userId);
+    var vengeanceLine = vengeance ? "Vengeance: ".concat(dName, " is your Nemesis, so your attack gained ").concat(Math.round(VENGEANCE_BONUS * 100), "%.").concat(win ? ' Vengeance served: the score is settled.' : ' They stay your Nemesis.') : '';
+    var nemesisLine = nowNemesis ? "".concat(e.fromName, " has attacked you ").concat(NEMESIS_HITS, " times in ").concat(NEMESIS_SEC / 3600, " hours and is now your Nemesis. Strike back for +").concat(Math.round(VENGEANCE_BONUS * 100), "%.") : '';
+    var summary = "".concat(amb.line ? amb.line + ' ' : '').concat(duel && duel.line ? duel.line + ' ' : '').concat(vengeanceLine ? vengeanceLine + ' ' : '').concat(trapped ? "Oil Gate and Iron Spikes cut the attack from ".concat(vengPower, " to ").concat(power, ". ") : '', "Attack ").concat(power, " vs defense ").concat(def.total, " (garrison ").concat(def.garrison).concat(def.wallPercent > 0 ? " incl. Wall +".concat(def.wallPercent, "%") : '', ", reinforcements ").concat(def.reinforcement, "): ratio ").concat((Math.round(ratio * 100) / 100).toFixed(2), ". Fought on ").concat(terrainNote(ground, ''), ".");
     addPvpReport(sender, {
         kind: 'attack', title: "".concat(win ? 'Victory' : 'Defeat', " at ").concat(dName),
         lines: [summary, "Your wounded: ".concat(totalTroops(atkWounded), " (they come home with the march)."), "Defenders wounded: ".concat(totalTroops(garrisonWounded), " garrison").concat(reinLines.length ? ', ' + reinLines.join(', ') : '', "."), win ? "Loot: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'No loot.'].concat(captureLine ? [captureLine] : [], bountyLine ? [bountyLine] : []),
@@ -13346,7 +13860,7 @@ function resolveEntry(nk, c, defender, doc, e) {
     }, at);
     addPvpReport(defender, {
         kind: 'defense', title: "".concat(win ? 'Defeat' : 'Victory', ": ").concat(e.fromName, " attacked your castle"),
-        lines: [summary, "Your wounded: ".concat(totalTroops(garrisonWounded), " (").concat(totalTroops(dAdmit.hospital), " to the Hospital").concat(totalTroops(dAdmit.overflow) ? ", ".concat(totalTroops(dAdmit.overflow), " to the starter queue") : '').concat(totalTroops(dAdmit.lost) ? ", ".concat(totalTroops(dAdmit.lost), " lost") : '', ")."), reinLines.length ? "Reinforcements: ".concat(reinLines.join(', '), ".") : 'No reinforcements.', win ? "Lost: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'Nothing was taken.'],
+        lines: (nemesisLine ? [nemesisLine] : []).concat([summary, "Your wounded: ".concat(totalTroops(garrisonWounded), " (").concat(totalTroops(dAdmit.hospital), " to the Hospital").concat(totalTroops(dAdmit.overflow) ? ", ".concat(totalTroops(dAdmit.overflow), " to the starter queue") : '').concat(totalTroops(dAdmit.lost) ? ", ".concat(totalTroops(dAdmit.lost), " lost") : '', ")."), reinLines.length ? "Reinforcements: ".concat(reinLines.join(', '), ".") : 'No reinforcements.', win ? "Lost: ".concat(loot.food, " Food, ").concat(loot.timber, " Timber, ").concat(loot.gold, " Gold.") : 'Nothing was taken.']),
         outcome: win ? 'defeat' : 'victory',
         replayId: replayId
     }, at);
@@ -13358,6 +13872,8 @@ function resolveEntry(nk, c, defender, doc, e) {
         recordClash(nk, realm, shallowWith(heat, { kind: 'ambush', winner: 'defender' }));
     if (duel && duel.winner)
         recordClash(nk, realm, shallowWith(heat, { kind: 'duel', winner: duel.winner }));
+    if (vengeance && win)
+        recordClash(nk, realm, shallowWith(heat, { kind: 'vengeance', winner: 'attacker' }));
     if (captureLine)
         addPvpReport(defender, { kind: 'defense', title: "Your hero was captured by ".concat(e.fromName), lines: [captureLine, 'Pay the ransom from Heroes → Captive, or wait.'], outcome: 'defeat' }, at);
 }
@@ -22134,8 +22650,8 @@ function readFront(nk, kind, eventId, now, realm) {
     var id = eventId || frontPointer(nk, kind, realm);
     if (!id && kind === 'fortress') {
         var ev_1 = weeklyFortress(now, realm);
-        var o_1 = nk.storageRead([{ collection: EVENTS_COLLECTION, key: 'front_' + ev_1.id, userId: SYSTEM_USER_ID }]);
-        return o_1.length ? { ev: plainFront(o_1[0].value), version: o_1[0].version } : { ev: ev_1, version: '*' };
+        var o_3 = nk.storageRead([{ collection: EVENTS_COLLECTION, key: 'front_' + ev_1.id, userId: SYSTEM_USER_ID }]);
+        return o_3.length ? { ev: plainFront(o_3[0].value), version: o_3[0].version } : { ev: ev_1, version: '*' };
     }
     if (!id)
         return { ev: null, version: '*' };
@@ -23191,11 +23707,11 @@ var rpcGuildMentor = function (ctx, _logger, nk, payload) {
             return { result: { offered: menteeId_1 } };
         }
         if (action === 'accept' || action === 'decline') {
-            var m_1 = s.mentors.filter(function (x) { return !x.ended && x.pendingAccept && x.menteeId === state.userId && x.mentorId === String(req.mentorId || ''); })[0];
-            if (!m_1)
+            var m_2 = s.mentors.filter(function (x) { return !x.ended && x.pendingAccept && x.menteeId === state.userId && x.mentorId === String(req.mentorId || ''); })[0];
+            if (!m_2)
                 throw new Error('No mentor offer from that player.');
-            s.mentors = s.mentors.map(function (x) { return (x.mentorId === m_1.mentorId && x.menteeId === m_1.menteeId && !x.ended ? shallowWith(x, action === 'accept' ? { pendingAccept: false, since: now } : { ended: true }) : x); });
-            return { result: (_a = {}, _a[action === 'accept' ? 'accepted' : 'declined'] = m_1.mentorId, _a) };
+            s.mentors = s.mentors.map(function (x) { return (x.mentorId === m_2.mentorId && x.menteeId === m_2.menteeId && !x.ended ? shallowWith(x, action === 'accept' ? { pendingAccept: false, since: now } : { ended: true }) : x); });
+            return { result: (_a = {}, _a[action === 'accept' ? 'accepted' : 'declined'] = m_2.mentorId, _a) };
         }
         if (action === 'end') {
             var before = s.mentors.filter(function (x) { return !x.ended && (x.mentorId === state.userId || x.menteeId === state.userId); }).length;

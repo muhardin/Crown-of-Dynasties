@@ -365,7 +365,7 @@ const rpcRoyalMark: nkruntime.RpcFunction = function (ctx, _logger, nk, payload)
 
 // Gathering speed from the Festival Lantern and the Outlaw mark (fixed when the march leaves).
 function gatherBoost(state: KingdomState): number {
-  return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0)) / 100);
+  return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0) + blessingPercent(state, 'gather')) / 100); // blessing: package 56
 }
 
 // ---------------------------------------------------------------- Forge patterns

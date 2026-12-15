@@ -168,7 +168,7 @@ function defensePower(defender: KingdomState, embassy: EmbassyEntry[]): { garris
   // Package 22: Fortification adds to the Wall; Shield Craft and Bulwark strengthen the garrison.
   const wallPercent = WALL_BONUS_PERCENT * Math.max(0, defender.buildings.wall.level - 1) + researchPercent(defender, 'siege_walls');
   const wallNow = Math.round(wallPercent * wallHpPercent(defender, nowSeconds())) / 100; // a damaged Wall protects less (items_final.ts)
-  const guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
+  const guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
   const home = homeTroopsOf(defender);
   // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
   const hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
@@ -317,7 +317,9 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   const duelPower = duel && duel.winner === 'attacker' ? Math.round(amb.power * (1 + DUEL_BONUS)) : amb.power;
   // Vengeance (package 55): an attack on your Nemesis gains 15%.
   const vengeance = isNemesis(sender, defender.userId, at);
-  const vengPower = vengeance ? Math.round(duelPower * (1 + VENGEANCE_BONUS)) : duelPower;
+  const vengPower0 = vengeance ? Math.round(duelPower * (1 + VENGEANCE_BONUS)) : duelPower;
+  const blessF = blessingAttackFactor(sender, e.troops); // package 56: the King's Heritage Blessing
+  const vengPower = blessF > 1 ? Math.round(vengPower0 * blessF) : vengPower0;
   const power = trapped ? Math.round(vengPower * 0.85) : vengPower;
   const ratio = def.total > 0 ? power / def.total : 99;
   const win = ratio >= 1;

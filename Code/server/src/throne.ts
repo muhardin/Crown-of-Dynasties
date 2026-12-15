@@ -35,9 +35,11 @@ const WONDER_FORMS: { [nation: string]: string } = {
   germany: 'Kaiserburg, Wonder of the Rhine'
 };
 
-interface ThroneGuild { guildId: string; name: string; tag: string; nation: string; registeredAt: number; score: number; }
+interface ThroneGuild { guildId: string; name: string; tag: string; nation: string; registeredAt: number; score: number; sanctumSec?: number; }
 interface ThroneTroops { marchId: string; ownerId: string; ownerName: string; guildId: string; troops: MarchTroops; power: number; }
-interface ThronePending extends ThroneTroops { arriveAt: number; seq: number; travelSec: number; }
+interface ThronePending extends ThroneTroops { arriveAt: number; seq: number; travelSec: number; target?: string; }
+// Package 56: the four Outer Sanctums are held like the Wonder during the battle and score half as much.
+interface SanctumHold { id: string; holderGuildId: string; garrison: ThroneTroops[]; }
 
 interface ThroneWar {
   realm?: number; // the Kingdom this war is fought in (missing = 1)
@@ -60,6 +62,7 @@ interface ThroneWar {
   claimed: string[];
   number?: number; // 1 = the First Throne War (missing = 1)
   last?: ThroneLast | null; // the war before this one
+  sanctums?: SanctumHold[]; // package 56 (missing = all four empty)
 }
 
 interface ThroneLast {
@@ -183,6 +186,7 @@ function accrue(war: ThroneWar, to: number): void {
     const gain = until - from;
     war.guilds = war.guilds.map((g) => (g.guildId === war.holderGuildId ? shallowWith(g, { score: g.score + gain }) : g));
   }
+  if (until > from) accrueSanctums(war, until - from); // package 56: half a point a second for each Sanctum held
   if (until > war.lastTick) war.lastTick = until;
 }
 
@@ -212,9 +216,10 @@ function resolveArrival(nk: nkruntime.Nakama, c: WarCache, war: ThroneWar, p: Th
   const at = p.arriveAt;
   if (at >= war.battleEndAt) {
     sendHome(nk, c, p, at, p.travelSec, 'closed', emptyTroops());
-    addPvpReport(warKingdom(nk, c, p.ownerId) as KingdomState, { kind: 'attack', title: 'Your march reached the Wonder after the war closed', lines: ['No battle; your troops are marching home.'], outcome: 'closed' }, at);
+    addPvpReport(warKingdom(nk, c, p.ownerId) as KingdomState, { kind: 'attack', title: `Your march reached the ${p.target && p.target !== 'wonder' ? sanctumDef(p.target).name : 'Wonder'} after the war closed`, lines: ['No battle; your troops are marching home.'], outcome: 'closed' }, at);
     return;
   }
+  if (p.target && p.target !== 'wonder') { resolveSanctumArrival(nk, c, war, p); return; } // package 56
   const station = (troops: MarchTroops, power: number) => {
     war.garrison = war.garrison.concat([{ marchId: p.marchId, ownerId: p.ownerId, ownerName: p.ownerName, guildId: p.guildId, troops: troops, power: power }]);
     patchMarch(nk, c, p.ownerId, p.marchId, () => ({ status: 'stationed', outcome: 'stationed' }));
@@ -264,6 +269,9 @@ function closeWar(nk: nkruntime.Nakama, c: WarCache, war: ThroneWar): void {
   const end = war.battleEndAt;
   for (let i = 0; i < war.garrison.length; i++) sendHome(nk, c, war.garrison[i], end, war.travelSec || 30, 'war over', emptyTroops());
   war.garrison = [];
+  const hs = sanctumHolds(war); // package 56
+  for (let i = 0; i < hs.length; i++) for (let j = 0; j < hs[i].garrison.length; j++) sendHome(nk, c, hs[i].garrison[j], end, war.travelSec || 30, 'war over', emptyTroops());
+  war.sanctums = [];
   const sorted = war.guilds.slice().sort((a, b) => b.score - a.score);
   let winner: ThroneGuild | null = null;
   let reason = '';
@@ -369,6 +377,8 @@ function warView(nk: nkruntime.Nakama, war: ThroneWar, state: KingdomState, now:
     lastWar: war.last ? { name: war.last.name, winnerTag: war.last.winner ? war.last.winner.tag : '', winnerName: war.last.winner ? war.last.winner.name : '', reason: war.last.winner ? war.last.winner.reason : '' } : null,
     nextRegistrationAt: war.settled && !throneSchedule(nk).paused ? war.battleEndAt + THRONE_RESULT_SEC : 0,
     log: war.log.slice(0, 10),
+    sanctums: sanctumsView(war, state, now), // package 56
+    sanctumRule: 'Each Outer Sanctum held scores half a point a second; the Wonder scores one.',
     now: now
   };
 }
@@ -431,15 +441,18 @@ const rpcThroneMarch: nkruntime.RpcFunction = function (ctx, _logger, nk, payloa
     if (totalTroops(troops) <= 0) throw new Error('Choose at least one troop.');
     const home = homeTroopsOf(state);
     if (troops.infantry > home.infantry || troops.ranged > home.ranged || troops.cavalry > home.cavalry) throw new Error('You do not have that many troops in the castle.');
-    const travel = war.travelSec || Math.max(MIN_TRAVEL_SEC, Math.ceil(pathLength(routeBetween(state.coords, { x: MAP_CENTER, y: MAP_CENTER })) / marchSpeed(troops)));
+    const target = req.target && req.target !== 'wonder' ? String(req.target) : 'wonder'; // package 56: an Outer Sanctum
+    if (target !== 'wonder' && !SANCTUMS.filter((x) => x.id === target)[0]) throw new Error('Choose the Wonder or one of the four Outer Sanctums.');
+    const spot = target === 'wonder' ? { x: MAP_CENTER, y: MAP_CENTER } : sanctumPoint(target);
+    const travel = war.travelSec || Math.max(MIN_TRAVEL_SEC, Math.ceil(pathLength(routeBetween(state.coords, spot)) / marchSpeed(troops)));
     const seq = war.seq + 1;
     war.seq = seq;
     const id = `tw_${state.userId.slice(0, 8)}_${now}_${seq}`;
     const power = Math.round(huntPower(state, troops) * (1 + researchPercent(state, 'res_wonder_march') / 100));
-    const march: PvpMarch = { id: id, kind: 'wonder', targetId: 'wonder', targetName: wonderForm(war).label, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: MAP_CENTER, targetY: MAP_CENTER };
+    const march: PvpMarch = { id: id, kind: 'wonder', targetId: target, targetName: target === 'wonder' ? wonderForm(war).label : sanctumDef(target).name, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: spot.x, targetY: spot.y };
     setHomeTroops(state, subTroops(home, troops));
     state.pvpMarches = (state.pvpMarches || []).concat([march]);
-    war.pending = war.pending.concat([{ marchId: id, ownerId: state.userId, ownerName: state.castleName || playerName(state), guildId: g.id, troops: troops, power: power, arriveAt: now + travel, seq: seq, travelSec: travel }]);
+    war.pending = war.pending.concat([{ marchId: id, ownerId: state.userId, ownerName: state.castleName || playerName(state), guildId: g.id, troops: troops, power: power, arriveAt: now + travel, seq: seq, travelSec: travel, target: target }]);
     return { march: march };
   });
 };
@@ -447,9 +460,9 @@ const rpcThroneMarch: nkruntime.RpcFunction = function (ctx, _logger, nk, payloa
 // Calls your garrison troops home (they stop counting for your Guild's hold).
 const rpcThroneWithdraw: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): string {
   return withWar(ctx, nk, payload, (state, war, _req, now) => {
-    const mine = war.garrison.filter((t) => t.ownerId === state.userId);
+    const mine = war.garrison.filter((t) => t.ownerId === state.userId).concat(withdrawFromSanctums(war, state.userId, now)); // package 56
     const pend = war.pending.filter((p) => p.ownerId === state.userId);
-    if (mine.length === 0 && pend.length === 0) throw new Error('You have no troops at the Wonder.');
+    if (mine.length === 0 && pend.length === 0) throw new Error('You have no troops at the Wonder or the Sanctums.');
     const c: WarCache = { caller: state, kingdoms: {} };
     for (let i = 0; i < mine.length; i++) sendHome(nk, c, mine[i], now, war.travelSec || 30, 'withdrawn', emptyTroops());
     for (let i = 0; i < pend.length; i++) patchMarch(nk, c, state.userId, pend[i].marchId, (m) => ({ status: 'returning', returnAt: now + (now - m.departAt), outcome: 'recalled' }));
@@ -517,6 +530,8 @@ const rpcDevThroneAdvance: nkruntime.RpcFunction = function (ctx, _logger, nk, p
   const owners: string[] = [];
   for (let i = 0; i < war.pending.length; i++) if (owners.indexOf(war.pending[i].ownerId) < 0) owners.push(war.pending[i].ownerId);
   for (let i = 0; i < war.garrison.length; i++) if (owners.indexOf(war.garrison[i].ownerId) < 0) owners.push(war.garrison[i].ownerId);
+  const hs = sanctumHolds(war); // package 56
+  for (let i = 0; i < hs.length; i++) for (let j = 0; j < hs[i].garrison.length; j++) if (owners.indexOf(hs[i].garrison[j].ownerId) < 0) owners.push(hs[i].garrison[j].ownerId);
   for (let i = 0; i < owners.length; i++) {
     const k = warKingdom(nk, c, owners[i]);
     if (k) k.pvpMarches = (k.pvpMarches || []).map((m) => ((m.kind) === 'wonder' && m.status !== 'returning' ? shallowWith(m, { departAt: m.departAt - sec, arriveAt: m.arriveAt - sec, returnAt: m.returnAt - sec }) : m));

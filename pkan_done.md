@@ -208,6 +208,9 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - Gather Orders: tap Repeat and a gathering march goes out again when it gets home, up to 5 times, even while you are away.
 - Battlefield Gem Mines: where the fighting is heaviest a Gem Mine opens for 6 hours; hold it to earn Gems.
 - Nemesis and Vengeance: a lord who attacks you twice in 3 days becomes your Nemesis; striking back gains 15%.
+- Outer Sanctums: four Sanctums around the Wonder give a Guild extra Throne War points while it holds them.
+- King's Heritage Blessing: while a King reigns, the whole Kingdom gets a bonus from the King's nation (GM switch).
+- Royal Reward Chests: the King gives 5 chests of resources and Gems to lords who fought in the war.
 
 ## Release gates still open
 

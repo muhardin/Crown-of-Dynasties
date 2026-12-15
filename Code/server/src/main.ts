@@ -377,11 +377,11 @@ function productionPerSecond(state: KingdomState): { food: number; timber: numbe
   const oreMine = (state.buildings as any).oreMine ? (state.buildings as any).oreMine.level : 0;
   const fast = blitzSpeed(state); // package 44: 5 in a Blitz Kingdom
   return {
-    food: fast * 5 * state.buildings.farm.level * grow,
+    food: fast * 5 * state.buildings.farm.level * grow * (1 + blessingPercent(state, 'food') / 100), // package 56
     timber: fast * 3 * state.buildings.lumberMill.level * grow,
     stone: fast * ((2 + QUARRY_STONE_PER_LEVEL * quarry) * dig),
     ore: fast * ((2 + ORE_MINE_PER_LEVEL * oreMine) * dig),
-    gold: fast * (1 + governorPercent(state, 'gold_production') / 100)
+    gold: fast * (1 + (governorPercent(state, 'gold_production') + blessingPercent(state, 'gold')) / 100) // blessing: package 56
   };
 }
 
@@ -1267,6 +1267,7 @@ function InitModule(
   initializer.registerRpc('war_front', rpcWarFront);
   initializer.registerRpc('gather_order', rpcGatherOrder);
   initializer.registerRpc('war_spoils', rpcWarSpoils);
+  initializer.registerRpc('royal_realm', rpcRoyalRealm); // package 56
   initializer.registerRpc('gold_rush', rpcGoldRush);
   initializer.registerRpc('merchant_buy', rpcMerchantBuy);
   initializer.registerRpc('creator_code', rpcCreatorCode);

@@ -381,7 +381,7 @@ function productionPerSecond(state: KingdomState): { food: number; timber: numbe
     timber: fast * 3 * state.buildings.lumberMill.level * grow,
     stone: fast * ((2 + QUARRY_STONE_PER_LEVEL * quarry) * dig),
     ore: fast * ((2 + ORE_MINE_PER_LEVEL * oreMine) * dig),
-    gold: fast * (1 + (governorPercent(state, 'gold_production') + blessingPercent(state, 'gold')) / 100) // blessing: package 56
+    gold: fast * (1 + (governorPercent(state, 'gold_production') + blessingPercent(state, 'gold') + relicPercent(state)) / 100) // blessing: package 56; relics: package 57
   };
 }
 
@@ -1268,6 +1268,8 @@ function InitModule(
   initializer.registerRpc('gather_order', rpcGatherOrder);
   initializer.registerRpc('war_spoils', rpcWarSpoils);
   initializer.registerRpc('royal_realm', rpcRoyalRealm); // package 56
+  initializer.registerRpc('kings_council', rpcKingsCouncil); // package 57
+  initializer.registerRpc('dev_rivalry', rpcDevRivalry); // package 57
   initializer.registerRpc('gold_rush', rpcGoldRush);
   initializer.registerRpc('merchant_buy', rpcMerchantBuy);
   initializer.registerRpc('creator_code', rpcCreatorCode);

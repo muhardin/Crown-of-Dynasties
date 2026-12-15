@@ -211,6 +211,11 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - Outer Sanctums: four Sanctums around the Wonder give a Guild extra Throne War points while it holds them.
 - King's Heritage Blessing: while a King reigns, the whole Kingdom gets a bonus from the King's nation (GM switch).
 - Royal Reward Chests: the King gives 5 chests of resources and Gems to lords who fought in the war.
+- Spirit of Resistance: when your castle falls, your home defense is 15% stronger for a day (GM switch).
+- Kingdom Relics: win a KvK to take the other Kingdom's Relic for 14 days; each Relic gives +5% Gold and gathering.
+- KvK Hall of Fame: win streaks of every Kingdom.
+- Kings' Council: the Kings talk privately and sign 4-hour Non-Aggression Pacts, with 30 minutes' warning before one is broken.
+- Underdog Resistance: a Kingdom struck by both rivals at once in a Tri-Realm War defends 25% stronger.
 
 ## Release gates still open
 

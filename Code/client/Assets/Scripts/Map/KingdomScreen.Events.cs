@@ -53,7 +53,7 @@ namespace CrownOfDynasties.Map
             var schedule = PanelText(panel, $"<b>{w.name}</b> · {phase}\nBattle {LocalDay(w.battleStartAt)}–{DateTimeOffset.FromUnixTimeSeconds(w.battleEndAt).ToLocalTime():HH:mm} (your time) · two Guilds · hold the Central Wonder: 1 point a second",
                 290, 70, 24); // below the two button rows
             schedule.gameObject.name = "WarSchedule";
-            // Every event place, as full-size buttons (§22.2): four on the first row, three on the second.
+            // Every event place, as full-size buttons (§22.2), four to a row.
             var places = new (string label, string name, Action open, bool main)[]
             {
                 ("Events", "HubLiveEvents", () => _ = ShowLiveEvents(), true),
@@ -63,7 +63,8 @@ namespace CrownOfDynasties.Map
                 ("Rankings", "HubRankings", () => _ = ShowMonument("rankings"), false),
                 ("Royal Court", "HubRoyal", () => _ = ShowRoyalCourt(), false),
                 ("Invite friends", "HubInvite", () => _ = ShowInvite(), false),
-                ("King's Realm", "HubRealm", () => _ = ShowRoyalRealm(), false) // package 56
+                ("King's Realm", "HubRealm", () => _ = ShowRoyalRealm(), false), // package 56
+                ("Kings' Council", "HubCouncil", () => _ = ShowKingsCouncil(), false) // package 57
             };
             for (int i = 0; i < places.Length; i++)
             {
@@ -71,10 +72,10 @@ namespace CrownOfDynasties.Map
                 float w0 = 287;
                 var b = UIKit.Button(panel, place.label, () => place.open(), place.main ? UIKit.ButtonColor : UIKit.PanelLight, 26);
                 b.gameObject.name = place.name;
-                PlaceLeft(b, i < 4 ? 76 : 180, 28 + (i % 4) * (w0 + 12), w0);
+                PlaceLeft(b, 76 + (i / 4) * 104, 28 + (i % 4) * (w0 + 12), w0);
                 ((RectTransform)b.transform).sizeDelta = new Vector2(w0, 96);
             }
-            float top = 366;
+            float top = 366 + Mathf.Max(0, (places.Length - 1) / 4 - 1) * 104;
 
             PanelText(panel, "<b>Guilds</b>", top, 32, 24); top += 34;
             if (w.guilds == null || w.guilds.Length == 0) { PanelText(panel, "No Guild has registered yet.", top, 32, 24).color = UIKit.Muted; top += 36; }

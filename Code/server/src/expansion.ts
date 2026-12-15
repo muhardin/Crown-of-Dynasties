@@ -9,11 +9,13 @@
 //   gazette    Weekly Kingdom Gazette
 //   roster50   Five more heroes for each launch nation (heroes_waves.ts; draft texts)
 //   nations4   Thailand, Vietnam, Ottoman/Turkey and Britain with ten heroes each (draft texts)
+//   blessings  The King's Heritage Blessing for the whole Kingdom (royal_realm.ts)
+//   rivalry    Spirit of Resistance, Kingdom Relics, Underdog Resistance and Kings' Council pacts (rivalry.ts)
 // Blitz Kingdoms are in blitz.ts with their own GM call (`gm_blitz`).
 
 const EXPANSION_COLLECTION = 'expansion';
 const EXPANSION_KEY = 'flags';
-const EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings'];
+const EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings', 'rivalry'];
 const REPLAY_COLLECTION = 'battle_replays';
 const RANSOM_COLLECTION = 'ransom_credits';
 const CAPTIVE_SEC = 24 * 3600;
@@ -38,6 +40,7 @@ function syncExpansionFlags(nk: nkruntime.Nakama, state: KingdomState): void {
   syncBlitz(nk, state); // a Blitz castle closes with its season
   syncDecree(nk, state); // package 43: the King's decree
   syncBlessing(nk, state); // package 56: the King's Heritage Blessing
+  syncRivalry(nk, state); // package 57: Kingdom Relics
   syncShrines(nk, state); // package 42: shrines held by the castle's Guild
   settleRetrain(state, nowSeconds()); // package 45: Tactical Retrain Scroll ends
   settleBounty(state, nowSeconds()); // package 45: an unclaimed bounty comes home

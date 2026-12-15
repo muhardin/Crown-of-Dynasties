@@ -168,7 +168,7 @@ function defensePower(defender: KingdomState, embassy: EmbassyEntry[]): { garris
   // Package 22: Fortification adds to the Wall; Shield Craft and Bulwark strengthen the garrison.
   const wallPercent = WALL_BONUS_PERCENT * Math.max(0, defender.buildings.wall.level - 1) + researchPercent(defender, 'siege_walls');
   const wallNow = Math.round(wallPercent * wallHpPercent(defender, nowSeconds())) / 100; // a damaged Wall protects less (items_final.ts)
-  const guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
+  const guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + resistancePercent(defender) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
   const home = homeTroopsOf(defender);
   // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
   const hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
@@ -358,6 +358,7 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
     defender.resources.timber -= loot.timber;
     defender.resources.gold -= loot.gold;
     applyCastleDefeat(defender, at, e.fromName);
+    markResistance(defender, at); // package 57: Spirit of Resistance
     if (defender.activeBuffs && defender.activeBuffs.guardiansSealArmed) {
       defender.activeBuffs = { shieldUntil: Math.max(shieldUntil(defender), at + GUARDIAN_SHIELD_SEC), antiScoutUntil: defender.activeBuffs.antiScoutUntil, guardiansSealArmed: false };
     }
@@ -385,7 +386,7 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   } as any, at);
   addPvpReport(defender, {
     kind: 'defense', title: `${win ? 'Defeat' : 'Victory'}: ${e.fromName} attacked your castle`,
-    lines: (nemesisLine ? [nemesisLine] : []).concat([summary, `Your wounded: ${totalTroops(garrisonWounded)} (${totalTroops(dAdmit.hospital)} to the Hospital${totalTroops(dAdmit.overflow) ? `, ${totalTroops(dAdmit.overflow)} to the starter queue` : ''}${totalTroops(dAdmit.lost) ? `, ${totalTroops(dAdmit.lost)} lost` : ''}).`, reinLines.length ? `Reinforcements: ${reinLines.join(', ')}.` : 'No reinforcements.', win ? `Lost: ${loot.food} Food, ${loot.timber} Timber, ${loot.gold} Gold.` : 'Nothing was taken.']),
+    lines: (nemesisLine ? [nemesisLine] : []).concat([summary, `Your wounded: ${totalTroops(garrisonWounded)} (${totalTroops(dAdmit.hospital)} to the Hospital${totalTroops(dAdmit.overflow) ? `, ${totalTroops(dAdmit.overflow)} to the starter queue` : ''}${totalTroops(dAdmit.lost) ? `, ${totalTroops(dAdmit.lost)} lost` : ''}).`, reinLines.length ? `Reinforcements: ${reinLines.join(', ')}.` : 'No reinforcements.', win ? `Lost: ${loot.food} Food, ${loot.timber} Timber, ${loot.gold} Gold.` : 'Nothing was taken.'].concat(win && expansionOn(defender, 'rivalry') ? ['Spirit of Resistance: your home defense is 15% stronger for the next 24 hours.'] : [])),
     outcome: win ? 'defeat' : 'victory',
     replayId: replayId
   } as any, at);

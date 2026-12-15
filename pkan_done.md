@@ -196,6 +196,9 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - Phone pushes for attacks, scouts, Guild rallies, Guild mail and the daily event reset, with quiet hours. Needs a Firebase project to send for real.
 - Web shop page for Gems top-up with a Top-up ID. Needs a payment provider to take real money.
 - Asset check: no broken references; the missing art and audio are listed in [Code/asset_audit.md](Code/asset_audit.md). Hang Tuah's portrait is now used.
+- Weather forecast for the next 24 hours, at your castle or any point on the map.
+- Gold Rush meteor every 4 hours: strike it, hold it, earn Gold a minute; the last holder gets a bonus.
+- Wandering Merchant every 6 hours with 4 offers for Gold.
 
 ## Release gates still open
 

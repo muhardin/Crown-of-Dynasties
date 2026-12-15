@@ -37,7 +37,7 @@ interface PushLogEntry { at: number; category: string; title: string; body: stri
 
 // --------------------------------------------------------------------------- texts
 
-type PushTextKey = 'attack' | 'scout' | 'rally' | 'guild_mail' | 'event' | 'held_many';
+type PushTextKey = 'attack' | 'scout' | 'rally' | 'guild_mail' | 'event' | 'held_many' | 'meteor_lost';
 const PUSH_TEXTS: { [lang: string]: { [k: string]: [string, string] } } = {
   en: {
     attack: ['Your castle is under attack', '{name} is marching on your castle and arrives in {min} min.'],
@@ -45,7 +45,8 @@ const PUSH_TEXTS: { [lang: string]: { [k: string]: [string, string] } } = {
     rally: ['Guild rally', '{name} opened a rally on {target}. Departure in {min} min.'],
     guild_mail: ['Guild mail', '{name}: {title}'],
     event: ['Today\'s event', '{event} has started. {detail}'],
-    held_many: ['Crown of Dynasties', '{count} things happened while you were away.']
+    held_many: ['Crown of Dynasties', '{count} things happened while you were away.'],
+    meteor_lost: ['Gold Rush', '{name} took the meteor from you. Strike back before it burns out.']
   },
   id: {
     attack: ['Kastilmu diserang', '{name} sedang bergerak menyerang kastilmu dan tiba dalam {min} menit.'],
@@ -53,7 +54,8 @@ const PUSH_TEXTS: { [lang: string]: { [k: string]: [string, string] } } = {
     rally: ['Rally Guild', '{name} membuka rally ke {target}. Berangkat dalam {min} menit.'],
     guild_mail: ['Surat Guild', '{name}: {title}'],
     event: ['Event hari ini', '{event} sudah dimulai. {detail}'],
-    held_many: ['Crown of Dynasties', '{count} hal terjadi selama kamu pergi.']
+    held_many: ['Crown of Dynasties', '{count} hal terjadi selama kamu pergi.'],
+    meteor_lost: ['Gold Rush', '{name} merebut meteor darimu. Rebut kembali sebelum padam.']
   },
   ms: {
     attack: ['Istana anda diserang', '{name} sedang mara ke istana anda dan tiba dalam {min} minit.'],
@@ -61,7 +63,8 @@ const PUSH_TEXTS: { [lang: string]: { [k: string]: [string, string] } } = {
     rally: ['Rali Guild', '{name} membuka rali ke {target}. Bertolak dalam {min} minit.'],
     guild_mail: ['Surat Guild', '{name}: {title}'],
     event: ['Acara hari ini', '{event} telah bermula. {detail}'],
-    held_many: ['Crown of Dynasties', '{count} perkara berlaku semasa anda tiada.']
+    held_many: ['Crown of Dynasties', '{count} perkara berlaku semasa anda tiada.'],
+    meteor_lost: ['Gold Rush', '{name} merampas meteor daripada anda. Rampas semula sebelum ia padam.']
   }
 };
 

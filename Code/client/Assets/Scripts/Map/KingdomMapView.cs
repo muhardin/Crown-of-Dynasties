@@ -687,6 +687,7 @@ namespace CrownOfDynasties.Map
                 zoomLabels.Add(l.gameObject);
             }
             BuildWater(t.water);
+            BuildMapEvents(t.events);
             foreach (var l in t.lanterns ?? new MapLantern[0])
             {
                 // Festival Lantern (package 45): a Guild's lantern over the castle that lit it.
@@ -765,6 +766,39 @@ namespace CrownOfDynasties.Map
                 sail.raycastTarget = false;
                 UIKit.Place(sail.rectTransform, new Vector2(16, 14), new Vector2(16, 20));
                 var l = UIKit.Label(root, h.Held ? $"{h.name} · [{h.tag}]" : h.name, 15, h.mine ? GuildMarch : new Color(0.75f, 0.88f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(l.rectTransform, new Vector2(0, -18), new Vector2(260, 22));
+                l.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(l.gameObject);
+            }
+        }
+
+        // Package 52: the Gold Rush meteor and the Wandering Merchant's camp (until is 0 when absent).
+        private void BuildMapEvents(MapEventsOverlay e)
+        {
+            if (e == null) return;
+            if (e.rush != null && e.rush.until > 0)
+            {
+                var root = DynamicMarker(castleLayer, new Vector2(e.rush.x, e.rush.y), "GoldRushMeteor");
+                var glow = UIKit.Dot(root, "Glow", new Color(1f, 0.78f, 0.2f, 0.55f), 46);
+                glow.raycastTarget = false;
+                var rock = UIKit.Dot(root, "Rock", e.rush.mine ? GuildMarch : new Color(0.98f, 0.62f, 0.12f), 26);
+                rock.raycastTarget = false;
+                string who = string.IsNullOrEmpty(e.rush.holder) ? "unclaimed" : e.rush.holder;
+                var l = UIKit.Label(root, $"Gold Rush · {who}", 15, e.rush.mine ? GuildMarch : new Color(1f, 0.85f, 0.4f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(l.rectTransform, new Vector2(0, -30), new Vector2(280, 22));
+                l.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(l.gameObject);
+            }
+            if (e.merchant != null && e.merchant.until > 0)
+            {
+                var root = DynamicMarker(castleLayer, new Vector2(e.merchant.x, e.merchant.y), "WanderingMerchant");
+                var tent = UIKit.Box(root, "Tent", new Color(0.55f, 0.2f, 0.45f));
+                tent.raycastTarget = false;
+                UIKit.Place(tent.rectTransform, new Vector2(0, 6), new Vector2(30, 22));
+                var flag = UIKit.Box(root, "Flag", new Color(1f, 0.82f, 0.3f));
+                flag.raycastTarget = false;
+                UIKit.Place(flag.rectTransform, new Vector2(0, 22), new Vector2(8, 12));
+                var l = UIKit.Label(root, "Wandering Merchant", 15, new Color(0.95f, 0.8f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIKit.Place(l.rectTransform, new Vector2(0, -18), new Vector2(260, 22));
                 l.gameObject.AddComponent<Shadow>();
                 zoomLabels.Add(l.gameObject);

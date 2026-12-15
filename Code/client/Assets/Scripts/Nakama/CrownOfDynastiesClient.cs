@@ -581,6 +581,21 @@ namespace CrownOfDynasties.Networking
 
         public async Task<FieldResponse> FieldViewAsync() => Apply<FieldResponse>(await CallWithRetryAsync("field_view", "{}"));
 
+        // Package 52 — map events. forecastX/Y: the 24-hour forecast for any point (default: your castle).
+        public async Task<MapEventsResponse> MapEventsAsync(int forecastX = -1, int forecastY = -1)
+            => Apply<MapEventsResponse>(await CallWithRetryAsync("map_events", forecastX < 0 ? "{}" : Json("forecastAt", new RawJson(Json("x", forecastX, "y", forecastY)))));
+
+        // Strike the Gold Rush meteor with Infantry (3 strikes per meteor).
+        public async Task<MapEventsResponse> GoldRushStrikeAsync(int infantry, int ranged = 0, int cavalry = 0)
+            => Apply<MapEventsResponse>(await CallWithRetryAsync("gold_rush", Json("troops", new RawJson(Json("infantry", infantry, "ranged", ranged, "cavalry", cavalry)), "requestId", NewRequestId())));
+
+        // Collect the Gold (and, for the last holder, the Speedups) from the meteor that burnt out.
+        public async Task<MapEventsResponse> GoldRushCollectAsync()
+            => Apply<MapEventsResponse>(await CallWithRetryAsync("gold_rush", Json("collect", true, "requestId", NewRequestId())));
+
+        public async Task<MapEventsResponse> MerchantBuyAsync(string offerId)
+            => Apply<MapEventsResponse>(await CallWithRetryAsync("merchant_buy", Json("offerId", offerId, "requestId", NewRequestId())));
+
         // Weather Horn, Outpost Banner, Monster Lure and caravans answer with the castle; the panel re-reads field_view.
         public async Task<FtueResponse> FieldActionAsync(string rpc, params object[] fields)
             => Apply<FtueResponse>(await CallWithRetryAsync(rpc, Json(fields)));

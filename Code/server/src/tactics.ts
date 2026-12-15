@@ -165,6 +165,7 @@ function tacticsOverlay(nk: nkruntime.Nakama, state: KingdomState, now: number):
     water: waterOverlay(doc, state, now), // bridges and harbours
     lanterns: lanternsOverlay(doc, state, now), // items_final.ts
     fireworks: fireworksOverlay(doc, state, now),
+    events: mapEventsOverlay(nk, state, now), // map_events.ts: Gold Rush meteor and Wandering Merchant
     tribes: tribesView(state).found.map((t: any) => ({ id: t.id, name: t.name, kind: t.kind, x: t.x, y: t.y })),
     flares: (doc.flares || []).filter((f) => f.until > now && !!state.guildId && f.guildId === state.guildId).map((f) => ({ x: f.x, y: f.y, by: f.by, label: f.label, until: f.until })),
     boss: doc.boss && !doc.boss.killedAt ? { id: doc.boss.id, level: doc.boss.level, hp: doc.boss.hp, maxHp: doc.boss.maxHp, x: MAP_CENTER, y: MAP_CENTER - 120 } : null
@@ -386,6 +387,7 @@ const rpcFieldView: nkruntime.RpcFunction = function (ctx, _logger, nk, _payload
     field: {
       weather: weatherAt(doc, realm, state.coords, now),
       weatherChangesAt: ov.weatherChangesAt,
+      forecast: weatherForecast(doc, realm, state.coords, now), // map_events.ts: the next 24 hours at the castle
       highGround: !!ov.highGround,
       terrain: terrainView(terrainAt(state.coords), huntConditions(state).heroId), // terrain.ts: how your garrison fights at home
       passes: passes,

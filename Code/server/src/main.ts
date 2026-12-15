@@ -1171,6 +1171,7 @@ function InitModule(
   initializer.registerRpc('push_register', rpcPushRegister); // package 50
   initializer.registerRpc('push_unregister', rpcPushUnregister);
   initializer.registerRpc('dev_push', rpcDevPush);
+  initializer.registerRpc('dev_map_events', rpcDevMapEvents);
   initializer.registerRpc('mod_reports', rpcModReports);
   initializer.registerRpc('mod_resolve', rpcModResolve);
   initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -1253,6 +1254,10 @@ function InitModule(
   initializer.registerRpc('web_topup_paid', rpcWebTopupPaid);
   initializer.registerRpc('web_shop_catalog', rpcWebShopCatalog); // package 51
   initializer.registerRpc('web_topup_lookup', rpcWebTopupLookup);
+  // Package 52: weather forecast, Gold Rush meteor, Wandering Merchant
+  initializer.registerRpc('map_events', rpcMapEvents);
+  initializer.registerRpc('gold_rush', rpcGoldRush);
+  initializer.registerRpc('merchant_buy', rpcMerchantBuy);
   initializer.registerRpc('creator_code', rpcCreatorCode);
   initializer.registerRpc('gm_commerce', rpcGmCommerce);
   initializer.registerRpc('dev_web_order', rpcDevWebOrder);

@@ -31,7 +31,7 @@ namespace CrownOfDynasties.Models
     [Serializable] public class MapFlare { public float x, y; public string by, label; public long until; }
     [Serializable] public class MapShrine { public string id, name, effect, tag; public float x, y; public bool mine; public long until, guard; }
     [Serializable] public class MapTribe { public string id, name, kind; public float x, y; }
-    [Serializable] public class MapTactics { public MapWeather[] weather; public long weatherChangesAt; public bool highGround; public MapOutpost[] outposts; public MapLure[] lures; public MapBoss boss; public MapFlare[] flares; public MapShrine[] shrines; public MapTribe[] tribes; public MapWater water; public MapLantern[] lanterns; public MapFirework[] fireworks; }
+    [Serializable] public class MapTactics { public MapWeather[] weather; public long weatherChangesAt; public bool highGround; public MapOutpost[] outposts; public MapLure[] lures; public MapBoss boss; public MapFlare[] flares; public MapShrine[] shrines; public MapTribe[] tribes; public MapWater water; public MapLantern[] lanterns; public MapFirework[] fireworks; public MapEventsOverlay events; }
     [Serializable] public class MapOverlays { public MapPin[] pins; public MapCitadel[] citadels; public MapTactics tactics; }
 
     [Serializable]

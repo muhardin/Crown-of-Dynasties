@@ -3390,6 +3390,7 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('push_register', rpcPushRegister); // package 50
     initializer.registerRpc('push_unregister', rpcPushUnregister);
     initializer.registerRpc('dev_push', rpcDevPush);
+    initializer.registerRpc('dev_map_events', rpcDevMapEvents);
     initializer.registerRpc('mod_reports', rpcModReports);
     initializer.registerRpc('mod_resolve', rpcModResolve);
     initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -3473,6 +3474,10 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('web_topup_paid', rpcWebTopupPaid);
     initializer.registerRpc('web_shop_catalog', rpcWebShopCatalog); // package 51
     initializer.registerRpc('web_topup_lookup', rpcWebTopupLookup);
+    // Package 52: weather forecast, Gold Rush meteor, Wandering Merchant
+    initializer.registerRpc('map_events', rpcMapEvents);
+    initializer.registerRpc('gold_rush', rpcGoldRush);
+    initializer.registerRpc('merchant_buy', rpcMerchantBuy);
     initializer.registerRpc('creator_code', rpcCreatorCode);
     initializer.registerRpc('gm_commerce', rpcGmCommerce);
     initializer.registerRpc('dev_web_order', rpcDevWebOrder);
@@ -7192,6 +7197,7 @@ function tacticsOverlay(nk, state, now) {
         water: waterOverlay(doc, state, now), // bridges and harbours
         lanterns: lanternsOverlay(doc, state, now), // items_final.ts
         fireworks: fireworksOverlay(doc, state, now),
+        events: mapEventsOverlay(nk, state, now), // map_events.ts: Gold Rush meteor and Wandering Merchant
         tribes: tribesView(state).found.map(function (t) { return ({ id: t.id, name: t.name, kind: t.kind, x: t.x, y: t.y }); }),
         flares: (doc.flares || []).filter(function (f) { return f.until > now && !!state.guildId && f.guildId === state.guildId; }).map(function (f) { return ({ x: f.x, y: f.y, by: f.by, label: f.label, until: f.until }); }),
         boss: doc.boss && !doc.boss.killedAt ? { id: doc.boss.id, level: doc.boss.level, hp: doc.boss.hp, maxHp: doc.boss.maxHp, x: MAP_CENTER, y: MAP_CENTER - 120 } : null
@@ -7441,6 +7447,7 @@ var rpcFieldView = function (ctx, _logger, nk, _payload) {
         field: {
             weather: weatherAt(doc, realm, state.coords, now),
             weatherChangesAt: ov.weatherChangesAt,
+            forecast: weatherForecast(doc, realm, state.coords, now), // map_events.ts: the next 24 hours at the castle
             highGround: !!ov.highGround,
             terrain: terrainView(terrainAt(state.coords), huntConditions(state).heroId), // terrain.ts: how your garrison fights at home
             passes: passes,
@@ -7628,7 +7635,8 @@ var PUSH_TEXTS = {
         rally: ['Guild rally', '{name} opened a rally on {target}. Departure in {min} min.'],
         guild_mail: ['Guild mail', '{name}: {title}'],
         event: ['Today\'s event', '{event} has started. {detail}'],
-        held_many: ['Crown of Dynasties', '{count} things happened while you were away.']
+        held_many: ['Crown of Dynasties', '{count} things happened while you were away.'],
+        meteor_lost: ['Gold Rush', '{name} took the meteor from you. Strike back before it burns out.']
     },
     id: {
         attack: ['Kastilmu diserang', '{name} sedang bergerak menyerang kastilmu dan tiba dalam {min} menit.'],
@@ -7636,7 +7644,8 @@ var PUSH_TEXTS = {
         rally: ['Rally Guild', '{name} membuka rally ke {target}. Berangkat dalam {min} menit.'],
         guild_mail: ['Surat Guild', '{name}: {title}'],
         event: ['Event hari ini', '{event} sudah dimulai. {detail}'],
-        held_many: ['Crown of Dynasties', '{count} hal terjadi selama kamu pergi.']
+        held_many: ['Crown of Dynasties', '{count} hal terjadi selama kamu pergi.'],
+        meteor_lost: ['Gold Rush', '{name} merebut meteor darimu. Rebut kembali sebelum padam.']
     },
     ms: {
         attack: ['Istana anda diserang', '{name} sedang mara ke istana anda dan tiba dalam {min} minit.'],
@@ -7644,7 +7653,8 @@ var PUSH_TEXTS = {
         rally: ['Rali Guild', '{name} membuka rali ke {target}. Bertolak dalam {min} minit.'],
         guild_mail: ['Surat Guild', '{name}: {title}'],
         event: ['Acara hari ini', '{event} telah bermula. {detail}'],
-        held_many: ['Crown of Dynasties', '{count} perkara berlaku semasa anda tiada.']
+        held_many: ['Crown of Dynasties', '{count} perkara berlaku semasa anda tiada.'],
+        meteor_lost: ['Gold Rush', '{name} merampas meteor daripada anda. Rampas semula sebelum ia padam.']
     }
 };
 function pushText(lang, key, vars) {
@@ -7943,6 +7953,400 @@ var rpcDevPush = function (ctx, logger, nk, payload) {
     var objs = nk.storageRead([{ collection: PUSH_LOG, key: 'log', userId: ctx.userId }]);
     var held = readOutbox(nk).items.filter(function (n) { return n.userId === ctx.userId; }).length;
     return JSON.stringify({ log: objs.length ? objs[0].value.entries || [] : [], held: held, sweep: sweep, devices: readPushDoc(nk, ctx.userId).devices.length });
+};
+// Package 52: map events from the design's map list (§17.3, §17.6) that were still missing.
+//   * Weather forecast: weather regions change every 2 hours from a fixed roll, so the next 24 hours
+//     are known. A Weather Horn already blown counts; a horn blown later can still change it.
+//   * Gold Rush: every 4 hours a meteor falls in the Guild Zones and burns for 90 minutes. A lord takes
+//     it with one strike stronger than the holder's guard (10% of the troops sent come home wounded, as
+//     at a shrine). The holder's guard tires 1% a minute, down to half, so it can be won back. Each lord
+//     has 3 strikes per meteor. Gold is earned for every minute held; whoever holds it when it burns out
+//     also gets a bonus. Rewards are collected after the meteor burns out.
+//   * Wandering Merchant: every 6 hours a merchant camps in the Starter Lands for 2 hours with 4 offers
+//     for Gold. Each lord can buy each offer once per visit.
+var MAP_EVENTS_COLLECTION = 'map_events';
+var RUSH_PERIOD_SEC = 4 * 3600;
+var RUSH_BURN_SEC = 90 * 60;
+var RUSH_STRIKES = 3;
+var RUSH_GOLD_PER_MIN = 1500;
+var RUSH_FINAL_BONUS = { gold: 20000, items: { item_speedup_60m: 2 } };
+var RUSH_START_GUARD = 30000; // the meteor's own heat before anyone holds it
+var RUSH_GUARD_TIRE_PER_MIN = 0.01;
+var RUSH_GUARD_FLOOR = 0.5;
+var MERCHANT_PERIOD_SEC = 6 * 3600;
+var MERCHANT_STAY_SEC = 2 * 3600;
+var MERCHANT_OFFERS = 4;
+var FORECAST_SEC = 24 * 3600;
+var MERCHANT_POOL = [
+    { id: 'm_speedup', items: { item_speedup_60m: 1 }, gold: 12000 },
+    { id: 'm_food', items: { item_food_pack_1k: 5 }, gold: 3000 },
+    { id: 'm_timber', items: { item_timber_pack_1k: 5 }, gold: 3000 },
+    { id: 'm_stone', items: { item_stone_pack_500: 4 }, gold: 4000 },
+    { id: 'm_shield', items: { item_peace_shield_4h: 1 }, gold: 20000 },
+    { id: 'm_horn', items: { item_weather_horn: 1 }, gold: 15000 },
+    { id: 'm_lure', items: { item_monster_lure: 1 }, gold: 10000 },
+    { id: 'm_hawk', items: { item_scout_hawk: 1 }, gold: 8000 },
+    { id: 'm_recall', items: { item_march_recall: 1 }, gold: 10000 }
+];
+function mapEventsKey(realm) {
+    return realmKey(realm, 'events');
+}
+function readMapEvents(nk, realm) {
+    var o = nk.storageRead([{ collection: MAP_EVENTS_COLLECTION, key: mapEventsKey(realm), userId: SYSTEM_USER_ID }]);
+    var v = (o[0] ? o[0].value : {});
+    return { doc: { rush: v.rush || null, last: v.last || null, merchantForcedUntil: v.merchantForcedUntil || 0, rushForcedPeriod: v.rushForcedPeriod || 0 }, version: o[0] ? o[0].version : '*' };
+}
+function mapEventsWrite(realm, doc, version) {
+    return { collection: MAP_EVENTS_COLLECTION, key: mapEventsKey(realm), userId: SYSTEM_USER_ID, value: doc, version: version, permissionRead: 2, permissionWrite: 0 };
+}
+// The events document and the castle in one write: both change or neither does.
+function commitMapEvents(nk, state, realm, doc, version) {
+    var writes = [mapEventsWrite(realm, doc, version)];
+    if (state)
+        writes.push(kingdomWrite(state));
+    try {
+        var acks = nk.storageWrite(writes);
+        if (state)
+            for (var i = 0; i < acks.length; i++)
+                if (acks[i].collection === KINGDOM_COLLECTION)
+                    state._version = acks[i].version;
+    }
+    catch (e) {
+        throw new Error('The map changed while you were sending this (another request or player got there first). Retry with the same requestId.');
+    }
+}
+// ---------------------------------------------------------------- weather forecast
+// The weather at one point for the next 24 hours, as spans of one kind ("clear", "fog", "monsoon").
+// Changes come at the 2-hour marks and when a Weather Horn already blown runs out.
+function weatherForecast(doc, realm, p, now) {
+    var end = now + FORECAST_SEC;
+    var marks = [now, end];
+    for (var t = (Math.floor(now / WEATHER_PERIOD_SEC) + 1) * WEATHER_PERIOD_SEC; t < end; t += WEATHER_PERIOD_SEC)
+        marks.push(t);
+    var r = regionOf(p);
+    for (var _i = 0, _a = doc.horns; _i < _a.length; _i++) {
+        var h = _a[_i];
+        if (h.rx === r.rx && h.ry === r.ry && h.until > now && h.until < end)
+            marks.push(h.until);
+    }
+    marks.sort(function (a, b) { return a - b; });
+    var out = [];
+    var _loop_5 = function (i) {
+        var a = marks[i], b = marks[i + 1];
+        if (b <= a)
+            return "continue";
+        var kind = weatherAt(doc, realm, p, a);
+        var horn = doc.horns.some(function (h) { return h.rx === r.rx && h.ry === r.ry && h.until > a; });
+        var prev = out[out.length - 1];
+        if (prev && prev.kind === kind && prev.horn === horn)
+            prev.until = b;
+        else
+            out.push({ from: a, until: b, kind: kind, horn: horn });
+    };
+    for (var i = 0; i + 1 < marks.length; i++) {
+        _loop_5(i);
+    }
+    return out;
+}
+// ---------------------------------------------------------------- Gold Rush
+function rushPeriodOf(now) {
+    return Math.floor(now / RUSH_PERIOD_SEC);
+}
+// Where a meteor falls: somewhere in the Guild Zones (ring 2), away from the ring walls.
+function rushPoint(realm, period) {
+    var h = hash4(realm + 11, period, 52, 3);
+    var angle = ((h % 3600) / 10) * (Math.PI / 180);
+    var radius = 105 + ((Math.floor(h / 3600) % 60));
+    return { x: round1(MAP_CENTER + radius * Math.cos(angle)), y: round1(MAP_CENTER + radius * Math.sin(angle)) };
+}
+function rushGuard(r, now) {
+    if (!r.holder)
+        return RUSH_START_GUARD;
+    var minutes = Math.max(0, (Math.min(now, r.until) - r.holder.since) / 60);
+    return Math.round(r.holder.guard * Math.max(RUSH_GUARD_FLOOR, 1 - RUSH_GUARD_TIRE_PER_MIN * minutes));
+}
+function bankHolder(r, until) {
+    if (!r.holder)
+        return;
+    var sec = Math.max(0, Math.min(until, r.until) - r.holder.since);
+    var prev = r.held[r.holder.userId];
+    r.held[r.holder.userId] = { name: r.holder.name, sec: (prev ? prev.sec : 0) + sec };
+}
+// Brings the document up to date: a burnt-out meteor becomes the result to collect, and the meteor of
+// the current 4 hours appears while it burns. Returns true when something changed.
+function settleRush(doc, now) {
+    var changed = false;
+    if (doc.rush && now >= doc.rush.until) {
+        var r = doc.rush;
+        bankHolder(r, r.until);
+        doc.last = { period: r.period, endedAt: r.until, held: r.held, finalId: r.holder ? r.holder.userId : '', finalName: r.holder ? r.holder.name : '', claimed: {} };
+        doc.rush = null;
+        changed = true;
+    }
+    var period = rushPeriodOf(now);
+    var start = period * RUSH_PERIOD_SEC;
+    var burning = now < start + RUSH_BURN_SEC || doc.rushForcedPeriod === period;
+    if (!doc.rush && burning && !(doc.last && doc.last.period === period)) {
+        doc.rush = { period: period, until: doc.rushForcedPeriod === period ? Math.max(now + RUSH_BURN_SEC, start + RUSH_BURN_SEC) : start + RUSH_BURN_SEC, holder: null, held: {}, strikes: {} };
+        changed = true;
+    }
+    return changed;
+}
+function rushReward(res, userId) {
+    var h = res.held[userId];
+    var minutes = h ? Math.floor(h.sec / 60) : 0;
+    var final = res.finalId === userId;
+    return { gold: minutes * RUSH_GOLD_PER_MIN + (final ? RUSH_FINAL_BONUS.gold : 0), items: final ? RUSH_FINAL_BONUS.items : {}, minutes: minutes, final: final };
+}
+function rushView(doc, state, realm, now) {
+    var period = rushPeriodOf(now);
+    var r = doc.rush;
+    var next = (period + 1) * RUSH_PERIOD_SEC;
+    var p = rushPoint(realm, r ? r.period : period + 1);
+    var me = r && r.held[state.userId];
+    var mineSec = me ? me.sec : 0;
+    if (r && r.holder && r.holder.userId === state.userId)
+        mineSec += Math.max(0, Math.min(now, r.until) - r.holder.since);
+    var last = doc.last;
+    var reward = last && !last.claimed[state.userId] ? rushReward(last, state.userId) : null;
+    return {
+        active: !!r,
+        x: p.x,
+        y: p.y,
+        until: r ? r.until : 0,
+        nextAt: r ? next : (now < period * RUSH_PERIOD_SEC + RUSH_BURN_SEC ? period * RUSH_PERIOD_SEC : next),
+        holder: r && r.holder ? { name: r.holder.name, tag: r.holder.tag, since: r.holder.since, mine: r.holder.userId === state.userId } : null,
+        guard: r ? rushGuard(r, now) : RUSH_START_GUARD,
+        strikesLeft: r ? RUSH_STRIKES - (r.strikes[state.userId] || 0) : RUSH_STRIKES,
+        heldMinutes: Math.floor(mineSec / 60),
+        goldPerMinute: RUSH_GOLD_PER_MIN,
+        finalBonus: { gold: RUSH_FINAL_BONUS.gold, speedups60m: RUSH_FINAL_BONUS.items.item_speedup_60m },
+        toCollect: reward && (reward.gold > 0 || reward.final) ? { gold: reward.gold, minutes: reward.minutes, final: reward.final, speedups60m: reward.items.item_speedup_60m || 0 } : null,
+        lastHolder: last ? last.finalName : ''
+    };
+}
+// ---------------------------------------------------------------- Wandering Merchant
+function merchantVisitOf(now) {
+    return Math.floor(now / MERCHANT_PERIOD_SEC);
+}
+function merchantOpen(doc, now) {
+    var visit = merchantVisitOf(now);
+    return now < visit * MERCHANT_PERIOD_SEC + MERCHANT_STAY_SEC || (doc.merchantForcedUntil || 0) > now;
+}
+function merchantPoint(realm, visit) {
+    var h = hash4(realm + 23, visit, 52, 9);
+    var angle = ((h % 3600) / 10) * (Math.PI / 180);
+    var radius = 195 + (Math.floor(h / 3600) % 70);
+    return { x: round1(MAP_CENTER + radius * Math.cos(angle)), y: round1(MAP_CENTER + radius * Math.sin(angle)) };
+}
+function merchantOffers(realm, visit) {
+    var pool = MERCHANT_POOL.slice();
+    var out = [];
+    for (var i = 0; i < MERCHANT_OFFERS && pool.length; i++) {
+        var k = hash4(realm + 29, visit, i, 52) % pool.length;
+        out.push(pool.splice(k, 1)[0]);
+    }
+    return out;
+}
+function merchantBought(state, visit) {
+    var b = state.merchantBuys;
+    return b && b.visit === visit ? b.ids : [];
+}
+// Signature items (Weather Horn, Monster Lure, Scout Hawk, March Recall) keep their names in their own list.
+function offerItemName(id) {
+    var n = itemName(id);
+    if (n !== id)
+        return n;
+    var sig = SIGNATURE_DEFS.filter(function (d) { return d.id === id; })[0];
+    return sig ? sig.name : id;
+}
+function merchantView(doc, state, realm, now) {
+    var visit = merchantVisitOf(now);
+    var open = merchantOpen(doc, now);
+    var p = merchantPoint(realm, open ? visit : visit + 1);
+    var bought = merchantBought(state, visit);
+    var stayEnd = visit * MERCHANT_PERIOD_SEC + MERCHANT_STAY_SEC;
+    return {
+        open: open,
+        x: p.x,
+        y: p.y,
+        until: open ? Math.max(stayEnd, doc.merchantForcedUntil || 0) : 0,
+        nextAt: open ? (visit + 1) * MERCHANT_PERIOD_SEC : (now < stayEnd ? visit * MERCHANT_PERIOD_SEC : (visit + 1) * MERCHANT_PERIOD_SEC),
+        offers: open ? merchantOffers(realm, visit).map(function (o) { return ({
+            id: o.id,
+            name: Object.keys(o.items).map(function (k) { return "".concat(o.items[k], "\u00D7 ").concat(offerItemName(k)); }).join(', '),
+            gold: o.gold,
+            bought: bought.indexOf(o.id) >= 0
+        }); }) : []
+    };
+}
+// ---------------------------------------------------------------- views
+function mapEventsOverlay(nk, state, now) {
+    var realm = realmOfState(state);
+    var doc = readMapEvents(nk, realm).doc;
+    settleRush(doc, now); // shown up to date; written on the next strike or collect
+    var rush = rushView(doc, state, realm, now);
+    var merchant = merchantView(doc, state, realm, now);
+    return {
+        rush: rush.active ? { x: rush.x, y: rush.y, until: rush.until, holder: rush.holder ? (rush.holder.tag ? "[".concat(rush.holder.tag, "] ") : '') + rush.holder.name : '', mine: !!(rush.holder && rush.holder.mine) } : null,
+        merchant: merchant.open ? { x: merchant.x, y: merchant.y, until: merchant.until } : null
+    };
+}
+function mapEventsResponse(nk, state, doc, now, at) {
+    var realm = realmOfState(state);
+    var tactics = readTactics(nk, realm).doc;
+    var point = at || state.coords;
+    return {
+        rush: rushView(doc, state, realm, now),
+        merchant: merchantView(doc, state, realm, now),
+        forecast: { x: point.x, y: point.y, spans: weatherForecast(tactics, realm, point, now) }
+    };
+}
+var rpcMapEvents = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    var doc = readMapEvents(nk, realmOfState(state)).doc;
+    settleRush(doc, now);
+    var at;
+    if (req.forecastAt) {
+        var x = Number(req.forecastAt.x), y = Number(req.forecastAt.y);
+        if (!isFinite(x) || !isFinite(y) || x < 0 || y < 0 || x > 600 || y > 600)
+            throw new Error('Choose a point on the map.');
+        at = { x: x, y: y };
+    }
+    return respond(state, { events: mapEventsResponse(nk, state, doc, now, at) });
+};
+// A replayed request answers with what it did then and the events as they stand now.
+function replayWithEvents(nk, state, logged) {
+    var out = JSON.parse(replayResponse(state, logged));
+    var now = nowSeconds();
+    var doc = readMapEvents(nk, realmOfState(state)).doc;
+    settleRush(doc, now);
+    out.events = mapEventsResponse(nk, state, doc, now);
+    return JSON.stringify(out);
+}
+// Strike the meteor ({troops}) or collect what the last one earned ({collect: true}).
+var rpcGoldRush = function (ctx, logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayWithEvents(nk, state, logged);
+    requireMapUnlocked(state);
+    var now = nowSeconds();
+    var realm = realmOfState(state);
+    var ev = readMapEvents(nk, realm);
+    var doc = ev.doc;
+    settleRush(doc, now);
+    var result;
+    var lostBy = null;
+    if (req.collect) {
+        var last = doc.last;
+        if (!last || last.claimed[state.userId])
+            throw new Error('Nothing to collect from the last Gold Rush.');
+        var rw = rushReward(last, state.userId);
+        if (rw.gold <= 0 && !rw.final)
+            throw new Error('You did not hold the last meteor.');
+        last.claimed[state.userId] = true;
+        state.resources.gold += rw.gold;
+        if (Object.keys(rw.items).length)
+            addItems(state, rw.items);
+        result = { collected: true, gold: rw.gold, minutes: rw.minutes, final: rw.final, items: rw.items };
+    }
+    else {
+        var r = doc.rush;
+        if (!r)
+            throw new Error('No meteor is burning now. The next Gold Rush starts at the next 4-hour mark.');
+        if (r.holder && r.holder.userId === state.userId)
+            throw new Error('You already hold the meteor.');
+        var used = r.strikes[state.userId] || 0;
+        if (used >= RUSH_STRIKES)
+            throw new Error("No strikes left on this meteor (".concat(RUSH_STRIKES, " each)."));
+        var guard = rushGuard(r, now);
+        var s = strikeWith(state, parseMix(req.troops), now, 'Gold Rush meteor');
+        r.strikes[state.userId] = used + 1;
+        var g = state.guildId ? loadGuild(nk, state.guildId) : null;
+        if (s.power > guard) {
+            var before = r.holder;
+            bankHolder(r, now);
+            if (before)
+                lostBy = { userId: before.userId };
+            r.holder = { userId: state.userId, name: playerName(state), tag: g ? g.tag : '', guard: s.power, since: now };
+            result = { taken: true, power: s.power, guard: guard, from: before ? before.name : '', wounded: s.wounded };
+        }
+        else
+            result = { taken: false, power: s.power, guard: guard, wounded: s.wounded };
+    }
+    logRequest(state, req.requestId, 'gold_rush', { result: result });
+    commitMapEvents(nk, state, realm, doc, ev.version);
+    if (lostBy)
+        pushNotifySafe(nk, logger, ctx.env, lostBy.userId, 'events', 'meteor_lost', { name: playerName(state) }, now);
+    return respond(state, { result: result, events: mapEventsResponse(nk, state, doc, now) });
+};
+var rpcMerchantBuy = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayWithEvents(nk, state, logged);
+    requireMapUnlocked(state);
+    var now = nowSeconds();
+    var realm = realmOfState(state);
+    var doc = readMapEvents(nk, realm).doc;
+    if (!merchantOpen(doc, now))
+        throw new Error('The Wandering Merchant has moved on. The next visit starts at the next 6-hour mark.');
+    var visit = merchantVisitOf(now);
+    var offer = merchantOffers(realm, visit).filter(function (o) { return o.id === req.offerId; })[0];
+    if (!offer)
+        throw new Error('The merchant does not have that offer on this visit.');
+    var bought = merchantBought(state, visit);
+    if (bought.indexOf(offer.id) >= 0)
+        throw new Error('You already bought that offer on this visit.');
+    if (state.resources.gold < offer.gold)
+        throw new Error("You need ".concat(offer.gold.toLocaleString(), " Gold."));
+    state.resources.gold -= offer.gold;
+    addItems(state, offer.items);
+    state.merchantBuys = { visit: visit, ids: bought.concat([offer.id]) };
+    var result = { bought: offer.id, gold: offer.gold, items: offer.items };
+    logRequest(state, req.requestId, 'merchant_buy', { result: result });
+    saveKingdom(nk, state.userId, state);
+    return respond(state, { result: result, events: mapEventsResponse(nk, state, doc, now) });
+};
+// Local dev only: make the meteor or the merchant appear now, burn the meteor out, or set its guard.
+var rpcDevMapEvents = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Dev tools are off.');
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var now = nowSeconds();
+    var realm = realmOfState(state);
+    var ev = readMapEvents(nk, realm);
+    var doc = ev.doc;
+    if (req.reset) {
+        doc.rush = null;
+        doc.last = null;
+        doc.rushForcedPeriod = 0;
+        doc.merchantForcedUntil = 0;
+    }
+    if (req.rushNow) {
+        doc.rushForcedPeriod = rushPeriodOf(now);
+        if (doc.last && doc.last.period === doc.rushForcedPeriod)
+            doc.last = null;
+    }
+    settleRush(doc, now);
+    if (req.burnOut && doc.rush) {
+        // The meteor burns out now: the holder banks the time held so far, then it becomes the result.
+        doc.rush.until = now;
+        doc.rushForcedPeriod = 0;
+        settleRush(doc, now + 1);
+    }
+    if (req.holderSince && doc.rush && doc.rush.holder)
+        doc.rush.holder.since = now - Number(req.holderSince);
+    if (req.merchantNow)
+        doc.merchantForcedUntil = now + MERCHANT_STAY_SEC;
+    commitMapEvents(nk, null, realm, doc, ev.version);
+    return JSON.stringify({ ok: true, rushPoint: rushPoint(realm, rushPeriodOf(now)), events: mapEventsResponse(nk, state, doc, now) });
 };
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
@@ -8319,7 +8723,7 @@ function liveHarbour(doc, id, now) {
 // The bridge a route crosses (a route passes at most one Imperial gate) and what it does to the trip.
 function bridgeEffect(doc, state, path, now) {
     var gates = passPoints().filter(function (p) { return p.wall === 90; });
-    var _loop_5 = function (i) {
+    var _loop_6 = function (i) {
         var gate = gates.filter(function (g) { return Math.abs(g.x - path[i].x) < 0.5 && Math.abs(g.y - path[i].y) < 0.5; })[0];
         if (!gate)
             return "continue";
@@ -8332,7 +8736,7 @@ function bridgeEffect(doc, state, path, now) {
         return { value: { factor: 1, note: '' } };
     };
     for (var i = 1; i < path.length - 1; i++) {
-        var state_3 = _loop_5(i);
+        var state_3 = _loop_6(i);
         if (typeof state_3 === "object")
             return state_3.value;
     }
@@ -9369,14 +9773,14 @@ function setGearOwner(state, uid, heroId) {
         throw new Error('You do not own that item.');
     if (heroId) {
         var recipe = FORGE_RECIPES.filter(function (r) { return r.id === item.recipeId; })[0];
-        var _loop_6 = function (i) {
+        var _loop_7 = function (i) {
             var r = FORGE_RECIPES.filter(function (x) { return x.id === list[i].recipeId; })[0];
             if (list[i].uid !== uid && list[i].heroId === heroId && r && recipe && r.slot === recipe.slot)
                 list[i].heroId = null;
         };
         // One item per slot per hero: the old one goes back to the armory.
         for (var i = 0; i < list.length; i++) {
-            _loop_6(i);
+            _loop_7(i);
         }
     }
     item.heroId = heroId;
@@ -12015,13 +12419,13 @@ var rpcRallyStart = function (ctx, _logger, nk, payload) {
         addSystemChat(g, "".concat(me.name, " opened a rally on ").concat(def.label, " (Lv.").concat(def.level, "). Departure at ").concat(new Date((now + wait) * 1000).toISOString().slice(11, 16), " UTC. Join from the Citadel tab."), now);
         var auto = autoJoinRally(nk, g, r, state, now); // package 41
         g.citadel = { rally: r, history: c.history || [], seq: seq };
-        var _loop_7 = function (i) {
+        var _loop_8 = function (i) {
             var uid = g.members[i].userId;
             if (uid !== me.userId && !r.participants.some(function (p) { return p.userId === uid; }))
                 pushNotifySafe(nk, _logger, ctx.env, uid, 'guild', 'rally', { name: me.name, target: "".concat(def.label, " (Lv.").concat(def.level, ")"), min: Math.max(1, Math.round(wait / 60)) }, now);
         };
         for (var i = 0; i < g.members.length; i++) {
-            _loop_7(i);
+            _loop_8(i);
         }
         return { kingdoms: auto, result: { started: r.id, autoJoined: auto.length } };
     });
@@ -13807,7 +14211,7 @@ function groupReports(all, includeResolved, nk) {
     var page = list.slice(0, MOD_LIST_LIMIT);
     // Whether the message is still in chat, and hidden.
     var guilds = {};
-    var _loop_8 = function (i) {
+    var _loop_9 = function (i) {
         var e = page[i];
         if (!(e.guildId in guilds))
             guilds[e.guildId] = loadGuild(nk, e.guildId);
@@ -13819,7 +14223,7 @@ function groupReports(all, includeResolved, nk) {
         e.authorMutedUntil = m ? m.mutedUntil || 0 : 0;
     };
     for (var i = 0; i < page.length; i++) {
-        _loop_8(i);
+        _loop_9(i);
     }
     return page;
 }
@@ -14535,13 +14939,13 @@ function rewardText(r) {
     if (r.gems)
         parts.push("+".concat(fmt(r.gems), " Gems"));
     if (r.items) {
-        var _loop_9 = function (k) {
+        var _loop_10 = function (k) {
             var def = INVENTORY_DEFS.filter(function (d) { return d.id === k; })[0];
             if (r.items[k] > 0)
                 parts.push("".concat(r.items[k], "\u00D7 ").concat(def ? def.name : k));
         };
         for (var k in r.items) {
-            _loop_9(k);
+            _loop_10(k);
         }
     }
     return parts.join(' · ');
@@ -17132,14 +17536,14 @@ function notifyDue(state, now) {
     var n = notifyOf(state);
     var raw = [];
     var b = state.buildings;
-    var _loop_10 = function (k) {
+    var _loop_11 = function (k) {
         if (b[k] && b[k].upgradeFinishAt > now) {
             var def = CITY_BUILDINGS.filter(function (x) { return x.key === k; })[0];
             raw.push({ category: 'construction', title: "".concat(def ? def.name : k, " Lv.").concat(b[k].level + 1, " is finished."), at: b[k].upgradeFinishAt });
         }
     };
     for (var k in b) {
-        _loop_10(k);
+        _loop_11(k);
     }
     if (state.activeResearch && state.activeResearch.finishAt > now) {
         var r = researchNode(state.activeResearch.researchId);
@@ -19147,7 +19551,7 @@ function acGuard(ctx, nk, rpc) {
     var refused = null;
     var doc = updateRateDoc(nk, ctx.userId, function (d) {
         refused = null;
-        var _loop_11 = function (i) {
+        var _loop_12 = function (i) {
             var b = g.buckets[i];
             var lim = AC_LIMITS[b];
             var list = (d.b[b] || []).filter(function (t) { return t > now - lim.windowSec; });
@@ -19156,7 +19560,7 @@ function acGuard(ctx, nk, rpc) {
             d.b[b] = list;
         };
         for (var i = 0; i < g.buckets.length; i++) {
-            _loop_11(i);
+            _loop_12(i);
         }
         if (refused) {
             d.hits = pruneTimes(d.hits.concat([now]), now - 3600, 50);
@@ -19374,7 +19778,7 @@ var rpcGmAcAppealResolve = function (ctx, _logger, nk, payload) {
 function detectorStats(nk) {
     var all = allAlerts(nk);
     var out = [];
-    var _loop_12 = function (kind) {
+    var _loop_13 = function (kind) {
         var list = all.filter(function (a) { return a.kind === kind; });
         var confirmed = list.filter(function (a) { return a.status === 'confirmed'; }).length;
         var dismissed = list.filter(function (a) { return a.status === 'dismissed'; }).length;
@@ -19388,7 +19792,7 @@ function detectorStats(nk) {
         });
     };
     for (var kind in AC_DETECTORS) {
-        _loop_12(kind);
+        _loop_13(kind);
     }
     return out;
 }
@@ -19634,7 +20038,7 @@ function findOpponent(nk, state, a, mine, seed) {
         return true;
     });
     var bands = [100, 200, 400];
-    var _loop_13 = function (b) {
+    var _loop_14 = function (b) {
         var fit = candidates.filter(function (r) { return Math.abs(r.score - a.rating) <= bands[b]; });
         if (fit.length > 0) {
             var r = fit[seed % fit.length];
@@ -19642,7 +20046,7 @@ function findOpponent(nk, state, a, mine, seed) {
         }
     };
     for (var b = 0; b < bands.length; b++) {
-        var state_4 = _loop_13(b);
+        var state_4 = _loop_14(b);
         if (typeof state_4 === "object")
             return state_4.value;
     }
@@ -19661,7 +20065,7 @@ function simulateArena(mine, theirs, seed) {
         round++;
         // Faster heroes act first; ties alternate by slot, attacker first.
         var order = fighters.filter(function (f) { return f.hp > 0; }).sort(function (x, y) { return (y.spd - x.spd) || (x.slot - y.slot) || (x.side - y.side); });
-        var _loop_14 = function (i) {
+        var _loop_15 = function (i) {
             var f = order[i];
             if (f.hp <= 0)
                 return "continue";
@@ -19707,7 +20111,7 @@ function simulateArena(mine, theirs, seed) {
             }
         };
         for (var i = 0; i < order.length; i++) {
-            var state_5 = _loop_14(i);
+            var state_5 = _loop_15(i);
             if (state_5 === "break")
                 break;
         }
@@ -19860,7 +20264,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
     var ids = (req.heroIds || []).map(function (x) { return String(x); });
     if (ids.length < 1 || ids.length > ARENA_TEAM_SIZE)
         throw new Error("Choose 1 to ".concat(ARENA_TEAM_SIZE, " heroes."));
-    var _loop_15 = function (i) {
+    var _loop_16 = function (i) {
         if (ids.indexOf(ids[i]) !== i)
             throw new Error('Each hero can stand in one place only.');
         var lent = borrowedHeroOf(state, now);
@@ -19868,7 +20272,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
             throw new Error('You can only field heroes you own or have borrowed.');
     };
     for (var i = 0; i < ids.length; i++) {
-        _loop_15(i);
+        _loop_16(i);
     }
     a.team = ids;
     saveArena(state, a);
@@ -20905,7 +21309,7 @@ function syncCourt(nk, now, realm) {
         var cleared = court.bookings.filter(function (b) { return b.status === 'pending' || (b.status === 'approved' && b.start > now); });
         var writes = [];
         var touched = {};
-        var _loop_16 = function (i) {
+        var _loop_17 = function (i) {
             var b = cleared[i];
             var wasApproved = b.status === 'approved';
             b.status = 'cleared';
@@ -20923,7 +21327,7 @@ function syncCourt(nk, now, realm) {
             addMail(k, { category: 'system', title: 'Royal appointment cleared', body: "A new reign began, so your ".concat(ROYAL_POSTS[b.position].name, " slot that had not started was cleared.") }, now);
         };
         for (var i = 0; i < cleared.length; i++) {
-            _loop_16(i);
+            _loop_17(i);
         }
         for (var u in touched)
             writes.push(kingdomWrite(touched[u]));
@@ -21856,7 +22260,7 @@ function settleSocial(s, now) {
 // Runs an action, then copies the perks to the caller (and to every member when they changed).
 function withSocial(ctx, nk, payload, act) {
     var req = parsePayload(payload);
-    var _loop_17 = function (attempt) {
+    var _loop_18 = function (attempt) {
         var now = nowSeconds();
         var state = requireKingdom(ctx, nk);
         var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
@@ -21871,7 +22275,7 @@ function withSocial(ctx, nk, payload, act) {
         var perks = perksFor(g, s);
         state.guildPerks = perks;
         if (s.perkVersion !== before) {
-            var _loop_18 = function (m) {
+            var _loop_19 = function (m) {
                 if (m.userId === state.userId)
                     return "continue";
                 var k = others.filter(function (o) { return o.userId === m.userId; })[0];
@@ -21886,7 +22290,7 @@ function withSocial(ctx, nk, payload, act) {
             };
             for (var _i = 0, _b = g.members; _i < _b.length; _i++) {
                 var m = _b[_i];
-                _loop_18(m);
+                _loop_19(m);
             }
         }
         try {
@@ -21898,7 +22302,7 @@ function withSocial(ctx, nk, payload, act) {
         return { value: respond(state, shallowWith(out.result || {}, { social: socialView(nk, g, me, s, state, now) })) };
     };
     for (var attempt = 0; attempt < 6; attempt++) {
-        var state_6 = _loop_17(attempt);
+        var state_6 = _loop_18(attempt);
         if (typeof state_6 === "object")
             return state_6.value;
     }
@@ -21926,7 +22330,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
     return withSocial(ctx, nk, payload, function (state, g, me, s, _req, now) {
         // Mentorship milestones are settled here, for whichever side looks first.
         var paidTo = [];
-        var _loop_19 = function (m) {
+        var _loop_20 = function (m) {
             if (m.ended || m.pendingAccept)
                 return "continue";
             var mentee = m.menteeId === state.userId ? state : loadKingdom(nk, m.menteeId);
@@ -21955,7 +22359,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
         };
         for (var _i = 0, _a = s.mentors; _i < _a.length; _i++) {
             var m = _a[_i];
-            _loop_19(m);
+            _loop_20(m);
         }
         return { kingdoms: paidTo };
     });
@@ -22020,7 +22424,7 @@ function translateText(text, from, to) {
     var words = text.split(/(\s+|[.,!?;:])/);
     var unknown = 0;
     var out = [];
-    var _loop_20 = function (i) {
+    var _loop_21 = function (i) {
         var w = words[i];
         if (!w || /^\s+$/.test(w) || /^[.,!?;:]$/.test(w)) {
             out.push(w);
@@ -22049,7 +22453,7 @@ function translateText(text, from, to) {
     };
     var out_i_1;
     for (var i = 0; i < words.length; i++) {
-        _loop_20(i);
+        _loop_21(i);
         i = out_i_1;
     }
     return { text: out.join('').replace(/\s+/g, ' ').trim(), unknown: unknown };

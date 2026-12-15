@@ -168,7 +168,7 @@ function defensePower(defender: KingdomState, embassy: EmbassyEntry[]): { garris
   // Package 22: Fortification adds to the Wall; Shield Craft and Bulwark strengthen the garrison.
   const wallPercent = WALL_BONUS_PERCENT * Math.max(0, defender.buildings.wall.level - 1) + researchPercent(defender, 'siege_walls');
   const wallNow = Math.round(wallPercent * wallHpPercent(defender, nowSeconds())) / 100; // a damaged Wall protects less (items_final.ts)
-  const guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + resistancePercent(defender) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
+  const guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + resistancePercent(defender) + territoryPercent(defender) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
   const home = homeTroopsOf(defender);
   // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
   const hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
@@ -359,6 +359,7 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
     defender.resources.gold -= loot.gold;
     applyCastleDefeat(defender, at, e.fromName);
     markResistance(defender, at); // package 57: Spirit of Resistance
+    markCastleAftermath(nk, defender, at); // package 58: smoke and the shield timer on the map
     if (defender.activeBuffs && defender.activeBuffs.guardiansSealArmed) {
       defender.activeBuffs = { shieldUntil: Math.max(shieldUntil(defender), at + GUARDIAN_SHIELD_SEC), antiScoutUntil: defender.activeBuffs.antiScoutUntil, guardiansSealArmed: false };
     }
@@ -392,7 +393,7 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   } as any, at);
   // War Heat-Map (package 54): the battle, any ambush and any duel mark the map for 24 hours.
   const realm = realmOfState(defender);
-  const heat: HeatEvent = { x: defender.coords.x, y: defender.coords.y, at: at, kind: 'attack', a: e.fromName, d: dName, aId: sender.userId, dId: defender.userId, winner: '' };
+  const heat: HeatEvent = { x: defender.coords.x, y: defender.coords.y, at: at, kind: 'attack', a: e.fromName, d: dName, aId: sender.userId, dId: defender.userId, winner: '', ap: power, dp: def.total, aw: Math.round(atkFrac * 100), dw: Math.round(defFrac * 100), ah: heroNameOf(sender), dh: heroNameOf(defender), an: sender.nation || '', dn: defender.nation || '' }; // live clash HUD: package 58
   recordClash(nk, realm, shallowWith(heat, { kind: 'attack', winner: win ? 'attacker' : 'defender' }));
   if (amb.cut > 0) recordClash(nk, realm, shallowWith(heat, { kind: 'ambush', winner: 'defender' }));
   if (duel && duel.winner) recordClash(nk, realm, shallowWith(heat, { kind: 'duel', winner: duel.winner }));
@@ -497,6 +498,8 @@ function pvpMapMarches(nk: nkruntime.Nakama, state: KingdomState, now: number): 
     const from = { x: m.fromX !== undefined ? m.fromX : state.coords.x, y: m.fromY !== undefined ? m.fromY : state.coords.y };
     const line = pvpLine(m.id, state.userId, name, state.nation || '', m.kind, m.targetName, from, { x: m.targetX, y: m.targetY }, totalTroops(m.troops), m.departAt, m.arriveAt, m.status, m.returnAt, m.travelSec, now);
     if (m.path) line.path = m.path;
+    const lead = leadHero(state); // package 58: hero icon over your own attack
+    line.heroId = lead ? lead.heroId : '';
     out.push(line);
   }
   const w = watchtowerLevel(state);
@@ -601,6 +604,7 @@ const rpcPvpDispatch: nkruntime.RpcFunction = function (ctx, _logger, nk, payloa
   const t = loadKingdom(nk, targetId);
   if (!t || !t.nation) throw new Error('That castle is gone.');
   if (realmOfState(t) !== realmOfState(state)) throw new Error('That castle is in another Kingdom.');
+  if (kind === 'attack') { const lock = kvkUnityLock(nk, state, now); if (lock) throw new Error(lock); } // package 61
   const tName = t.castleName || playerName(t);
   if (marchesInUse(state) >= marchSlots(state)) throw new Error(`All ${marchSlots(state)} march slots are in use.`);
   const sameGuild = !!state.guildId && state.guildId === t.guildId && !!guildOf(nk, state) && !!memberOf(guildOf(nk, state) as Guild, targetId);
@@ -650,12 +654,15 @@ const rpcPvpDispatch: nkruntime.RpcFunction = function (ctx, _logger, nk, payloa
   const id = `pm_${state.userId.slice(0, 8)}_${targetId.slice(0, 8)}_${now}_${seq}`; // the target in the id: the seq counts per target, so two castles attacked in one second gave one id
   const ground = terrainAt(t.coords); // the battle is fought at the target castle (terrain.ts)
   const attackCond = withTerrain(huntConditions(state), ground);
-  const power = kind === 'scout' ? 0
+  const power0 = kind === 'scout' ? 0
     : kind === 'attack' ? Math.round(powerWith(attackCond, troops) * (1 + siegeAttackPercent(state) / 100) * (itemEffectActive(state, 'battle_elixir', now) ? 1.15 : 1)) // Siege Engineers (package 22), Battle Elixir (45)
     : huntPower(state, troops);
+  const squad = kind === 'attack' ? useTribeSquad(state, now) : null; // package 59: a hired tribe warband joins the attack
+  const power = power0 + (squad ? squad.power : 0);
   const march: PvpMarch = { id: id, kind: kind, targetId: targetId, targetName: tName, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: t.coords.x, targetY: t.coords.y };
   if (req.sea) march.path = path;
   if (kind === 'attack') { march.cond = attackCond; march.siegePercent = siegeAttackPercent(state); if (req.duel) (march as any).duel = true; } // Champion Duel (package 54)
+  if (squad) (march as any).squad = { name: squad.name, power: squad.power }; // package 59
   setHomeTroops(state, subTroops(homeTroopsOf(state), troops));
   const ms = (state.pvpMarches || []).slice();
   ms.push(march);

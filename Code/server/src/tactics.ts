@@ -31,6 +31,7 @@ interface TacticsDoc {
   harbours?: { [id: string]: HarbourHold };
   lanterns?: { [guildId: string]: FestivalLantern }; // items_final.ts
   fireworks?: FireworkShow[];
+  biome?: string; // package 59 (wilds.ts): read with the document, never relied on from storage
 }
 
 function tacticsKey(realm: number): string {
@@ -40,7 +41,7 @@ function tacticsKey(realm: number): string {
 function readTactics(nk: nkruntime.Nakama, realm: number): { doc: TacticsDoc; version: string } {
   const o = nk.storageRead([{ collection: TACTICS_COLLECTION, key: tacticsKey(realm), userId: SYSTEM_USER_ID }]);
   const v = (o[0] ? o[0].value : {}) as any;
-  return { doc: { horns: v.horns || [], outposts: v.outposts || {}, lures: v.lures || [], boss: v.boss || null, flares: v.flares || [], shrines: v.shrines || {}, bridges: v.bridges || {}, harbours: v.harbours || {}, lanterns: v.lanterns || {}, fireworks: v.fireworks || [] }, version: o[0] ? o[0].version : '*' };
+  return { doc: { horns: v.horns || [], outposts: v.outposts || {}, lures: v.lures || [], boss: v.boss || null, flares: v.flares || [], shrines: v.shrines || {}, bridges: v.bridges || {}, harbours: v.harbours || {}, lanterns: v.lanterns || {}, fireworks: v.fireworks || [], biome: biomeForTactics(nk, realm) }, version: o[0] ? o[0].version : '*' };
 }
 
 // Drops everything that ended, so the Kingdom's document stays small.
@@ -96,6 +97,8 @@ function weatherAt(doc: TacticsDoc, realm: number, p: MapPoint, now: number): 'c
   const horn = doc.horns.filter((h) => h.rx === r.rx && h.ry === r.ry && h.until > now)[0];
   if (horn) return horn.kind;
   const v = hash4(realm, r.rx, r.ry, Math.floor(now / WEATHER_PERIOD_SEC)) % 10;
+  const b = doc.biome ? biomeWeather(doc.biome, v) : null; // package 59: the Kingdom's biome
+  if (b) return b;
   return v < 2 ? 'fog' : v < 4 ? 'monsoon' : 'clear';
 }
 
@@ -117,6 +120,7 @@ function marchTactics(doc: TacticsDoc, realm: number, state: KingdomState, path:
   const hw = highwayFactor(path); // Royal Highways (map_world.ts)
   if (sea) { f *= sea.factor; sea.notes.forEach((n) => notes.push(n)); }
   else if (hw.roadPercent > 0) { f *= hw.factor; notes.push(`Royal Highway on ${hw.roadPercent}% of the route: 30% faster there`); }
+  if (doc.biome) { const bt = biomeTravel(doc.biome, !!sea, !sea && hw.roadPercent > 0); if (bt.note) { f *= bt.factor; notes.push(bt.note); } } // package 59
   if (state.guildId) {
     const passes = passPoints();
     for (let i = 1; i < path.length - 1; i++) {
@@ -390,6 +394,7 @@ const rpcFieldView: nkruntime.RpcFunction = function (ctx, _logger, nk, _payload
   return respond(state, {
     field: {
       weather: weatherAt(doc, realm, state.coords, now),
+      biome: biomeView(realm, !!doc.biome), // package 59
       weatherChangesAt: ov.weatherChangesAt,
       forecast: weatherForecast(doc, realm, state.coords, now), // map_events.ts: the next 24 hours at the castle
       highGround: !!ov.highGround,

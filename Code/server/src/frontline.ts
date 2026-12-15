@@ -20,7 +20,7 @@ const HEAT_LIMIT = 150;
 const HEAT_CELL = 50;
 const HEAT_FEED = 8;
 
-interface HeatEvent { x: number; y: number; at: number; kind: string; a: string; d: string; aId: string; dId: string; winner: string }
+interface HeatEvent { x: number; y: number; at: number; kind: string; a: string; d: string; aId: string; dId: string; winner: string; ap?: number; dp?: number; aw?: number; dw?: number; ah?: string; dh?: string; an?: string; dn?: string }
 
 // ---------------------------------------------------------------- turn a march
 

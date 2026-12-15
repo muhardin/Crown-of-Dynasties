@@ -216,6 +216,27 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - KvK Hall of Fame: win streaks of every Kingdom.
 - Kings' Council: the Kings talk privately and sign 4-hour Non-Aggression Pacts, with 30 minutes' warning before one is broken.
 - Underdog Resistance: a Kingdom struck by both rivals at once in a Tri-Realm War defends 25% stronger.
+- Guild territory on the map: Guild borders in nation colours, and +5% defense inside your own Guild's land (GM switch).
+- Border timelapse: watch the Guild borders move over the last 10 days in the Chronicle.
+- Smoking castles, shield timers and the King's statue on the map.
+- Heroes and nation flags on every march.
+- Live battles: crossed swords on the map; tap to watch both sides' health drain.
+- Kingdom Biomes: Archipelago, Highland and Frontier Kingdoms with their own weather and march speeds (GM switch).
+- Tribe warbands: hire a tribe your scouts found to join your next attack (GM switch).
+- Tribes take sides in a Tri-Realm War: Kingdoms bid Gold for +10% on fort strikes, and the Kingdom in last place counts its bids twice.
+- Behemoth Lairs: a Guild of 10 hunters tames the Leviathan or the Volcanic Garuda for Gold and Gems (GM switch).
+- Summon a tamed Behemoth once in a Throne War: 600 war points, or burn 30% of the throne holder's garrison.
+- War Report Cards after every war-front event, ready to copy and share.
+- Rally Break: in a Tri-Realm or Grand Emperor War, repelling a strong attack takes 10% of the attacker's points.
+- Truce badges and the betrayal countdown in the war front.
+- The Golden Tri-Realm Trophy in the winning Kingdom's capital for 30 days.
+- The Supreme Emperor: 30 days with a crown castle and +5% gathering and training for all three Kingdoms.
+- The Grand Emperor's 90-day reign: Global Royal Titles, Gift Chests, one Global Festival and the Hall of Emperors.
+- KvK themed preparation days: timers of the day's theme score double.
+- The KvK War Buff: the preparation winner strikes forts with +10%.
+- Unity Lock: no castle attacks inside your own Kingdom during the KvK battle.
+- Cross-Realm Teleport with a crimson [K#] nameplate and half-time marches to the forts.
+- No KvK capture points for castles under level 10, 14-day MVP titles with Gems, and matchmaking by Might bracket.
 
 ## Release gates still open
 

@@ -21,6 +21,7 @@ namespace CrownOfDynasties.Map
 
         public event Action<MapTile> TileTapped;
         public event Action<MapCastle> CastleTapped;
+        public event Action<LiveClash> ClashTapped; // package 58: crossed swords on a battle in the last five minutes
         public event Action<Vector2> EmptyTapped;
         public event Action ViewChanged;
 
@@ -404,6 +405,7 @@ namespace CrownOfDynasties.Map
         }
 
         private readonly List<RectTransform> dynamicMarkers = new List<RectTransform>();
+        private readonly List<GameObject> territoryShapes = new List<GameObject>(); // package 58
 
         private void RebuildDynamic()
         {
@@ -411,6 +413,8 @@ namespace CrownOfDynasties.Map
             dynamicMarkers.Clear();
             UIKit.Clear(lineLayer);
             tokens.Clear();
+            foreach (var g in territoryShapes) if (g != null) Destroy(g);
+            territoryShapes.Clear();
             if (Data == null) return;
 
             if (Data.tiles != null) foreach (var t in Data.tiles) BuildTile(t);
@@ -421,6 +425,10 @@ namespace CrownOfDynasties.Map
                 if (Data.overlays.pins != null) foreach (var p in Data.overlays.pins) BuildPin(p);
                 if (Data.overlays.tactics != null) BuildTactics(Data.overlays.tactics);
             }
+            BuildTerritory(Data.territory); // package 58
+            BuildClashes(Data.clashes);     // package 58
+            BuildLairs(Data.lairs);         // package 59
+            BuildGlory(Data.glory);         // package 60
             var all = new List<MapMarch>();
             if (Data.mine != null && Data.mine.marches != null) all.AddRange(Data.mine.marches);
             if (Data.marches != null) all.AddRange(Data.marches);
@@ -569,6 +577,175 @@ namespace CrownOfDynasties.Map
                 UIKit.Place(bounty.rectTransform, new Vector2(40, 36), new Vector2(120, 26));
                 var bt = UIKit.Label(bounty.transform, $"Bounty {c.bountyGold:N0}", 15, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIKit.Stretch(bt.rectTransform, 4, 0, 4, 0);
+            }
+            BuildCastleLife(root, c);
+        }
+
+        // Package 58: smoke over a castle that fell in the last hour, its shield timer, and the King's statue.
+        private void BuildCastleLife(RectTransform root, MapCastle c)
+        {
+            long now = (long)ServerNow;
+            if (c.burningUntil > now)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var puff = UIKit.Dot(root, "Smoke_" + i, new Color(0.22f, 0.2f, 0.2f, 0.55f - i * 0.12f), 34 + i * 12);
+                    puff.raycastTarget = false;
+                    puff.rectTransform.anchoredPosition = new Vector2(-14 + i * 14, 70 + i * 20);
+                }
+                var fire = UIKit.Dot(root, "Embers", new Color(1f, 0.45f, 0.1f, 0.8f), 22);
+                fire.raycastTarget = false;
+                fire.rectTransform.anchoredPosition = new Vector2(10, 46);
+            }
+            if (c.shieldUntil > now)
+            {
+                var shield = UIKit.Box(root, "ShieldTimer", new Color(0.12f, 0.28f, 0.55f, 0.92f));
+                shield.raycastTarget = false;
+                UIKit.Place(shield.rectTransform, new Vector2(0, -64), new Vector2(170, 24));
+                string until = DateTimeOffset.FromUnixTimeSeconds(c.shieldUntil).ToLocalTime().ToString("HH:mm");
+                var sl = UIKit.Label(shield.transform, $"Shield until {until}", 14, new Color(0.82f, 0.92f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Stretch(sl.rectTransform, 4, 0, 4, 0);
+                zoomLabels.Add(shield.gameObject);
+            }
+            if (!string.IsNullOrEmpty(c.enemyTag))
+            {
+                // Package 61: a rival lord teleported in for the KvK battle, with a crimson [K#] nameplate.
+                var plate = UIKit.Box(root, "InvaderPlate", new Color(0.55f, 0.05f, 0.08f, 0.95f));
+                plate.raycastTarget = false;
+                UIKit.Place(plate.rectTransform, new Vector2(0, 66), new Vector2(200, 24));
+                var pl = UIKit.Label(plate.transform, $"[{c.enemyTag}] {c.label}", 14, new Color(1f, 0.86f, 0.86f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Stretch(pl.rectTransform, 4, 0, 4, 0);
+                zoomLabels.Add(plate.gameObject);
+            }
+            if (c.skin == "supreme" || c.skin == "emperor")
+            {
+                bool grand = c.skin == "emperor";
+                Color aura = grand ? new Color(0.55f, 0.25f, 0.85f, 0.35f) : new Color(1f, 0.82f, 0.2f, 0.35f);
+                var ring = UIKit.Dot(root, "EmperorAura", aura, 150);
+                ring.raycastTarget = false;
+                ring.transform.SetAsFirstSibling();
+                var tag = UIKit.Label(root, grand ? "Grand Emperor" : "Supreme Emperor", 15, grand ? new Color(0.85f, 0.7f, 1f) : UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(tag.rectTransform, new Vector2(0, 92), new Vector2(220, 22));
+                tag.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(tag.gameObject);
+            }
+            if (c.statue == "king")
+            {
+                var plinth = UIKit.Box(root, "KingStatue", new Color(0.62f, 0.58f, 0.5f));
+                plinth.raycastTarget = false;
+                UIKit.Place(plinth.rectTransform, new Vector2(62, -6), new Vector2(22, 12));
+                var figure = UIKit.Dot(root, "KingStatueFigure", UIKit.Gold, 18);
+                figure.raycastTarget = false;
+                figure.rectTransform.anchoredPosition = new Vector2(62, 10);
+                var crown = UIKit.Label(root, "King", 13, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(crown.rectTransform, new Vector2(62, 30), new Vector2(60, 18));
+                crown.gameObject.AddComponent<Shadow>();
+            }
+        }
+
+        // Package 58: each Guild's territory as squares in its nation colour, with the Guild tag.
+        private void BuildTerritory(TerritoryOverlay t)
+        {
+            if (t == null || t.cells == null || t.size <= 0) return;
+            foreach (var c in t.cells)
+            {
+                Color col = NationColor(c.nation);
+                var img = UIKit.Box(roadLayer, "Territory_" + (int)c.x + "_" + (int)c.y, new Color(col.r, col.g, col.b, c.mine ? 0.2f : 0.13f));
+                img.raycastTarget = false;
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = Vector2.zero;
+                rt.pivot = Vector2.zero;
+                rt.anchoredPosition = new Vector2(c.x, c.y) * U;
+                rt.sizeDelta = new Vector2(t.size, t.size) * U;
+                rt.SetAsFirstSibling();
+                territoryShapes.Add(img.gameObject);
+                var lr = DynamicMarker(labelLayer, new Vector2(c.x + t.size / 2f, c.y + t.size - 3), "TerritoryLabel_" + (int)c.x + "_" + (int)c.y);
+                var label = UIKit.Label(lr, $"[{c.tag}] territory", 17, Color.Lerp(col, Color.white, 0.55f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(label.rectTransform, Vector2.zero, new Vector2(260, 26));
+                label.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(label.gameObject);
+            }
+        }
+
+        // Package 59: the two Behemoth Lairs (the Leviathan's in blue, the Volcanic Garuda's in fire).
+        private void BuildLairs(MapLair[] list)
+        {
+            if (list == null) return;
+            foreach (var l in list)
+            {
+                if (string.IsNullOrEmpty(l.id)) continue;
+                var root = DynamicMarker(castleLayer, new Vector2(l.x, l.y), "Lair_" + l.id);
+                Color col = l.id == "leviathan" ? new Color(0.15f, 0.4f, 0.7f, 0.95f) : new Color(0.75f, 0.25f, 0.08f, 0.95f);
+                var cave = UIKit.Dot(root, "Cave", new Color(0.1f, 0.08f, 0.07f, 0.92f), 96);
+                cave.raycastTarget = false;
+                var eye = UIKit.Dot(root, "Beast", col, 56);
+                eye.raycastTarget = false;
+                eye.rectTransform.anchoredPosition = new Vector2(0, 6);
+                var label = UIKit.Label(root, $"{l.name}'s Lair", 17, Color.Lerp(col, Color.white, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(label.rectTransform, new Vector2(0, -60), new Vector2(300, 26));
+                label.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(label.gameObject);
+            }
+        }
+
+        // Package 60: the Golden Tri-Realm Trophy in the winning Kingdom's capital, and the emperor's notice.
+        private GameObject gloryBanner;
+        private void BuildGlory(MapGlory g)
+        {
+            if (gloryBanner != null) Destroy(gloryBanner);
+            gloryBanner = null;
+            if (g == null) return;
+            if (g.trophy != null && !string.IsNullOrEmpty(g.trophy.name))
+            {
+                var root = DynamicMarker(castleLayer, new Vector2(g.trophy.x, g.trophy.y), "GoldenTrophy");
+                var plinth = UIKit.Box(root, "TrophyPlinth", new Color(0.35f, 0.28f, 0.2f, 0.95f));
+                plinth.raycastTarget = false;
+                UIKit.Place(plinth.rectTransform, new Vector2(0, -22), new Vector2(54, 16));
+                var cup = UIKit.Dot(root, "TrophyCup", UIKit.Gold, 46);
+                cup.raycastTarget = false;
+                cup.rectTransform.anchoredPosition = new Vector2(0, 8);
+                var shine = UIKit.Dot(root, "TrophyShine", new Color(1f, 0.95f, 0.7f, 0.9f), 14);
+                shine.raycastTarget = false;
+                shine.rectTransform.anchoredPosition = new Vector2(-9, 16);
+                var label = UIKit.Label(root, g.trophy.name, 16, UIKit.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(label.rectTransform, new Vector2(0, -48), new Vector2(320, 24));
+                label.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(label.gameObject);
+            }
+            if (!string.IsNullOrEmpty(g.notice))
+            {
+                var box = UIKit.Box(transform, "GloryNotice", new Color(0.18f, 0.1f, 0.28f, 0.88f));
+                box.raycastTarget = false;
+                var rt = box.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f); rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0, -128); rt.sizeDelta = new Vector2(980, 34);
+                var t = UIKit.Label(box.transform, g.notice, 16, new Color(1f, 0.9f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Stretch(t.rectTransform, 8, 0, 8, 0);
+                gloryBanner = box.gameObject;
+            }
+        }
+
+        // Package 58: crossed swords on every attack in the last five minutes. A tap opens the battle.
+        private void BuildClashes(LiveClash[] list)
+        {
+            if (list == null) return;
+            for (int i = 0; i < list.Length; i++)
+            {
+                var c = list[i];
+                var root = DynamicMarker(tokenLayer, c.V + new Vector2(0, 3), "Clash_" + i);
+                var glow = UIKit.Dot(root, "ClashGlow", new Color(0.9f, 0.2f, 0.1f, 0.45f), 58);
+                glow.raycastTarget = false;
+                for (int k = 0; k < 2; k++)
+                {
+                    var blade = UIKit.Box(root, "Blade_" + k, new Color(0.92f, 0.9f, 0.85f));
+                    blade.raycastTarget = false;
+                    UIKit.Place(blade.rectTransform, Vector2.zero, new Vector2(6, 44));
+                    blade.rectTransform.localRotation = Quaternion.Euler(0, 0, k == 0 ? 40 : -40);
+                }
+                var l = UIKit.Label(root, $"{c.attacker} vs {c.defender}", 15, new Color(1f, 0.78f, 0.7f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(l.rectTransform, new Vector2(0, -38), new Vector2(300, 22));
+                l.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(l.gameObject);
             }
         }
 
@@ -933,6 +1110,20 @@ namespace CrownOfDynasties.Map
             var banner = HudArt.IconImage(token, m.nation == "malaysia" ? "guild" : "bookmark",
                 new Vector2(-43, 28), 43, new Vector2(.5f, .5f));
             banner.color = Color.Lerp(col, Color.white, .65f);
+            if (!string.IsNullOrEmpty(m.nation))
+            {
+                // Package 58: the nation's flag colour and the hero who leads the march.
+                var flag = UIKit.Box(token, "NationFlag", NationColor(m.nation));
+                flag.raycastTarget = false;
+                UIKit.Place(flag.rectTransform, new Vector2(40, 40), new Vector2(22, 14));
+            }
+            if (!string.IsNullOrEmpty(m.heroId))
+            {
+                var hero = UIKit.Label(token, HeroLabel(m.heroId), 15, new Color(1f, 0.92f, 0.7f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(hero.rectTransform, new Vector2(0, 74), new Vector2(200, 22));
+                hero.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(hero.gameObject);
+            }
             var ring = UIKit.Dot(token, "Ring", col, 42);
             ring.rectTransform.anchoredPosition = new Vector2(0, -21);
             var body = UIKit.Dot(ring.transform, "Body", new Color(0.08f, 0.16f, 0.14f), 36);
@@ -1053,10 +1244,23 @@ namespace CrownOfDynasties.Map
             TapAt(Cam.ViewToMap(local));
         }
 
+        // "id_gajah_mada" -> "Gajah Mada" (the nation prefix is dropped)
+        public static string HeroLabel(string heroId)
+        {
+            int cut = heroId.IndexOf('_');
+            string s = cut > 0 && cut <= 4 ? heroId.Substring(cut + 1) : heroId;
+            var parts = s.Split('_');
+            for (int i = 0; i < parts.Length; i++) if (parts[i].Length > 0) parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i].Substring(1);
+            return string.Join(" ", parts);
+        }
+
         // Hit test in map units: nearest castle or tile within a finger-sized radius.
         public void TapAt(Vector2 mapPoint)
         {
             float reach = Mathf.Max(2.5f, 34f * MarkerScale / Cam.PixelsPerUnit);
+            if (Data != null && Data.clashes != null)
+                foreach (var c in Data.clashes)
+                    if (Vector2.Distance(c.V + new Vector2(0, 3), mapPoint) < reach * 0.8f) { ClashTapped?.Invoke(c); return; }
             MapCastle bestCastle = null;
             MapTile bestTile = null;
             float best = reach;

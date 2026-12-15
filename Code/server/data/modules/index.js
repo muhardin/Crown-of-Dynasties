@@ -3490,6 +3490,16 @@ function InitModule(_ctx, logger, _nk, initializer) {
     initializer.registerRpc('royal_realm', rpcRoyalRealm); // package 56
     initializer.registerRpc('kings_council', rpcKingsCouncil); // package 57
     initializer.registerRpc('dev_rivalry', rpcDevRivalry); // package 57
+    initializer.registerRpc('dev_territory', rpcDevTerritory); // package 58
+    initializer.registerRpc('tribe_alliance', rpcTribeAlliance); // package 59
+    initializer.registerRpc('front_tribe_bid', rpcFrontTribeBid); // package 59
+    initializer.registerRpc('behemoth', rpcBehemoth); // package 59
+    initializer.registerRpc('behemoth_summon', rpcBehemothSummon); // package 59
+    initializer.registerRpc('dev_behemoth', rpcDevBehemoth); // package 59
+    initializer.registerRpc('war_report_card', rpcWarReportCard); // package 60
+    initializer.registerRpc('grand_emperor', rpcGrandEmperor); // package 60
+    initializer.registerRpc('dev_glory', rpcDevGlory); // package 60
+    initializer.registerRpc('kvk_teleport', rpcKvkTeleport); // package 61
     initializer.registerRpc('gold_rush', rpcGoldRush);
     initializer.registerRpc('merchant_buy', rpcMerchantBuy);
     initializer.registerRpc('creator_code', rpcCreatorCode);
@@ -4014,7 +4024,8 @@ function marchView(m, now) {
         recalled: m.recalled,
         kind: m.kind || 'gather',
         redirected: !!m.redirected, // package 54: a march turns once
-        ordered: !!m.orderId // package 55: a Gather Order sends it again
+        ordered: !!m.orderId, // package 55: a Gather Order sends it again
+        heroId: (m.hunt && m.hunt.heroId) || m.heroId || '' // package 58: hero icon over the march
     };
 }
 // Credits every march that has returned home. Called from syncPassiveResources, so any request
@@ -4229,10 +4240,12 @@ function updateCastleTileInfo(nk, state) {
     if (objs.length === 0)
         return;
     var t = objs[0].value;
-    if (t.level === state.buildings.castle.level && t.might === state.might)
+    var safe = protectedUntilOf(state, nowSeconds()); // package 58: the shield timer on the map
+    if (t.level === state.buildings.castle.level && t.might === state.might && (t.shieldUntil || 0) === safe)
         return;
     t.level = state.buildings.castle.level;
     t.might = state.might;
+    t.shieldUntil = safe;
     try {
         nk.storageWrite([{ collection: CASTLE_COLLECTION, key: state.userId, userId: SYSTEM_USER_ID, value: t, version: objs[0].version, permissionRead: 2, permissionWrite: 0 }]);
     }
@@ -4344,8 +4357,12 @@ var rpcMapView = function (ctx, _logger, nk, payload) {
     var defs = tilesInRadius(center, radius);
     var states = readTileStates(nk, defs.map(function (d) { return d.id; }), realmOfState(state));
     var tiles = defs.map(function (d) { return tileView(d, effectiveTile(d, states[d.id] ? states[d.id].doc : undefined, now), now); });
+    var reign = reignFromWar(nk, now, realmOfState(state)); // package 58: the King's statue
+    var kingId = reign ? reign.kingId : '';
+    var glory = gloryMapView(nk, state, now); // package 60: trophy, emperor notice, castle skins
     var castles = castleTilesNear(nk, center, radius + 2, realmOfState(state))
-        .map(function (c) { return ({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, c.disguise, c.ownerUserId || '', state, now), bountyGold: c.bounty && c.bounty.until > now ? c.bounty.gold : 0, ownerUserId: c.ownerUserId, might: c.might || 0, mine: c.ownerUserId === state.userId, banner: castleBannerOf(c, now) }); });
+        .map(function (c) { return shallowWith({ id: c.id, x: c.x, y: c.y, label: c.label, level: c.level, nation: shownNation(c.nation, c.disguise, c.ownerUserId || '', state, now), bountyGold: c.bounty && c.bounty.until > now ? c.bounty.gold : 0, ownerUserId: c.ownerUserId, might: c.might || 0, mine: c.ownerUserId === state.userId, banner: castleBannerOf(c, now) }, shallowWith(castleLifeView(c, now, kingId), { skin: glory.skins[c.ownerUserId || ''] || '' })); })
+        .concat(kvkInvadersMapView(nk, state, now)); // package 61: teleported rival castles
     var tacticsDoc = readTactics(nk, realmOfState(state)).doc;
     var marches = listPublicMarches(nk, realmOfState(state))
         .filter(function (m) { return m.userId !== state.userId && marchPhase(m, now) !== 'done' && segmentNearCircle(m.path, center, radius); })
@@ -4364,6 +4381,10 @@ var rpcMapView = function (ctx, _logger, nk, payload) {
         mine: myMarchesView(state, now),
         bookmarks: state.bookmarks || [],
         overlays: mapOverlays(nk, state),
+        territory: territoryOverlay(nk, state, center, radius, now), // package 58
+        clashes: liveClashes(nk, realmOfState(state), center, radius, now), // package 58
+        lairs: lairsMapView(state), // package 59: Behemoth Lairs
+        glory: { trophy: glory.trophy, notice: glory.notice }, // package 60
         moderator: isModerator(ctx, state),
         kingdom: kingdomView(state),
         objective: nextObjective(state)
@@ -4454,6 +4475,9 @@ var rpcMarchDispatch = function (ctx, _logger, nk, payload) {
         kind: plan.hunt ? 'hunt' : 'gather',
         hunt: plan.hunt
     };
+    var lead = leadHero(state); // package 58: the lead hero rides with the march on the map
+    if (lead)
+        march.heroId = lead.heroId;
     if (plan.hunt)
         grantHuntTokenIfFirst(state, march, plan.hunt);
     state.troops.infantry -= troops.infantry;
@@ -6008,10 +6032,15 @@ var rpcDevWebOrder = function (ctx, _logger, nk, payload) {
 //   nations4   Thailand, Vietnam, Ottoman/Turkey and Britain with ten heroes each (draft texts)
 //   blessings  The King's Heritage Blessing for the whole Kingdom (royal_realm.ts)
 //   rivalry    Spirit of Resistance, Kingdom Relics, Underdog Resistance and Kings' Council pacts (rivalry.ts)
+//   territory  +5% defense for a castle inside its own Guild's territory (map_life.ts)
+//   biomes, mercenaries, behemoths  the wilds (wilds.ts)
+//   glory      War Report Cards, Rally Break, the Golden Tri-Realm Trophy and the Supreme Emperor (war_glory.ts)
+//   emperor    the Grand Emperor's 90-day reign: Royal Titles, Global Festival, Gift Chests (war_glory.ts)
+//   clash      KvK Clash of Realms: themed prep days, War Buff, Unity Lock, teleports, MVPs, brackets (kvk_clash.ts)
 // Blitz Kingdoms are in blitz.ts with their own GM call (`gm_blitz`).
 var EXPANSION_COLLECTION = 'expansion';
 var EXPANSION_KEY = 'flags';
-var EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings', 'rivalry'];
+var EXPANSION_PARTS = ['castle30', 't5', 'awakening', 'capture', 'replays', 'comeback', 'gazette', 'roster50', 'nations4', 'blessings', 'rivalry', 'territory', 'biomes', 'mercenaries', 'behemoths', 'glory', 'emperor', 'clash'];
 var REPLAY_COLLECTION = 'battle_replays';
 var RANSOM_COLLECTION = 'ransom_credits';
 var CAPTIVE_SEC = 24 * 3600;
@@ -6036,6 +6065,8 @@ function syncExpansionFlags(nk, state) {
     syncDecree(nk, state); // package 43: the King's decree
     syncBlessing(nk, state); // package 56: the King's Heritage Blessing
     syncRivalry(nk, state); // package 57: Kingdom Relics
+    syncTerritory(nk, state); // package 58: Guild territory
+    syncGlory(nk, state); // package 60: Supreme Emperor, Global Festival, Royal Titles
     syncShrines(nk, state); // package 42: shrines held by the castle's Guild
     settleRetrain(state, nowSeconds()); // package 45: Tactical Retrain Scroll ends
     settleBounty(state, nowSeconds()); // package 45: an unclaimed bounty comes home
@@ -7073,7 +7104,7 @@ function tacticsKey(realm) {
 function readTactics(nk, realm) {
     var o = nk.storageRead([{ collection: TACTICS_COLLECTION, key: tacticsKey(realm), userId: SYSTEM_USER_ID }]);
     var v = (o[0] ? o[0].value : {});
-    return { doc: { horns: v.horns || [], outposts: v.outposts || {}, lures: v.lures || [], boss: v.boss || null, flares: v.flares || [], shrines: v.shrines || {}, bridges: v.bridges || {}, harbours: v.harbours || {}, lanterns: v.lanterns || {}, fireworks: v.fireworks || [] }, version: o[0] ? o[0].version : '*' };
+    return { doc: { horns: v.horns || [], outposts: v.outposts || {}, lures: v.lures || [], boss: v.boss || null, flares: v.flares || [], shrines: v.shrines || {}, bridges: v.bridges || {}, harbours: v.harbours || {}, lanterns: v.lanterns || {}, fireworks: v.fireworks || [], biome: biomeForTactics(nk, realm) }, version: o[0] ? o[0].version : '*' };
 }
 // Drops everything that ended, so the Kingdom's document stays small.
 function pruneTactics(doc, now) {
@@ -7134,6 +7165,9 @@ function weatherAt(doc, realm, p, now) {
     if (horn)
         return horn.kind;
     var v = hash4(realm, r.rx, r.ry, Math.floor(now / WEATHER_PERIOD_SEC)) % 10;
+    var b = doc.biome ? biomeWeather(doc.biome, v) : null; // package 59: the Kingdom's biome
+    if (b)
+        return b;
     return v < 2 ? 'fog' : v < 4 ? 'monsoon' : 'clear';
 }
 function onHighGround(p) {
@@ -7162,6 +7196,13 @@ function marchTactics(doc, realm, state, path, now) {
         f *= hw.factor;
         notes.push("Royal Highway on ".concat(hw.roadPercent, "% of the route: 30% faster there"));
     }
+    if (doc.biome) {
+        var bt = biomeTravel(doc.biome, !!sea, !sea && hw.roadPercent > 0);
+        if (bt.note) {
+            f *= bt.factor;
+            notes.push(bt.note);
+        }
+    } // package 59
     if (state.guildId) {
         var passes = passPoints();
         var _loop_4 = function (i) {
@@ -7474,6 +7515,7 @@ var rpcFieldView = function (ctx, _logger, nk, _payload) {
     return respond(state, {
         field: {
             weather: weatherAt(doc, realm, state.coords, now),
+            biome: biomeView(realm, !!doc.biome), // package 59
             weatherChangesAt: ov.weatherChangesAt,
             forecast: weatherForecast(doc, realm, state.coords, now), // map_events.ts: the next 24 hours at the castle
             highGround: !!ov.highGround,
@@ -10084,6 +10126,1293 @@ var rpcDevRivalry = function (ctx, _logger, nk, payload) {
     }
     return JSON.stringify({ ok: true });
 };
+// Package 58: a living map (design §17 "Complete Interactive Map Features").
+//   Burn and cooldown  a castle that falls smokes on the map for 1 hour; every castle shows its shield
+//                      or protection timer.
+//   Hero and flag      each march on the map carries its lead hero and its nation.
+//   Guild territory    every 50×50 area where a Guild has the most castles (at least 2) is that Guild's
+//                      territory, drawn in the Guild Leader's nation colours (Dynamic Cultural Territory
+//                      Style). Recomputed at most every 10 minutes. With the GM switch `territory`, a
+//                      lord whose castle stands in their own Guild's territory defends with +5%.
+//   Territory timelapse  one frame of the borders a day, the last 10 days, for the Kingdom Chronicle.
+//   Live clash HUD     castle battles of the last 5 minutes, with both sides' power, heroes and losses.
+//   Trophy statue      the reigning King's castle carries a statue on the map.
+var TERRITORY_CELL = 50;
+var TERRITORY_MIN = 2;
+var TERRITORY_REFRESH_SEC = 600;
+var TERRITORY_FRAMES = 10;
+var TERRITORY_GUILD_LIMIT = 300;
+var TERRITORY_DEFENSE_PCT = 5;
+var BURN_SEC = 3600;
+var LIVE_CLASH_SEC = 300;
+function territoryCellOf(p) {
+    return { x: Math.floor(p.x / TERRITORY_CELL) * TERRITORY_CELL, y: Math.floor(p.y / TERRITORY_CELL) * TERRITORY_CELL };
+}
+function readTerritory(nk, realm) {
+    var o = nk.storageRead([{ collection: EVENTS_COLLECTION, key: realmKey(realm, 'territory'), userId: SYSTEM_USER_ID }]);
+    var v = (o[0] ? o[0].value : {});
+    return { doc: { computedAt: v.computedAt || 0, cells: v.cells || [], frames: v.frames || [] }, version: o[0] ? o[0].version : '*' };
+}
+function readInChunks(nk, collection, keys, userIdOf) {
+    var out = [];
+    for (var i = 0; i < keys.length; i += 100) {
+        var part = keys.slice(i, i + 100);
+        var objs = nk.storageRead(part.map(function (k) { return ({ collection: collection, key: k, userId: userIdOf(k) }); }));
+        for (var j = 0; j < objs.length; j++)
+            out.push(objs[j]);
+    }
+    return out;
+}
+function computeTerritory(nk, realm) {
+    var guildIds = realmGuildIds(nk, realm).slice(0, TERRITORY_GUILD_LIMIT);
+    var guilds = readInChunks(nk, GUILD_COLLECTION, guildIds, function () { return SYSTEM_USER_ID; }).map(function (o) { return o.value; }).filter(function (g) { return g && g.members && g.members.length > 0; });
+    var owner = {};
+    var ids = [];
+    for (var _i = 0, guilds_1 = guilds; _i < guilds_1.length; _i++) {
+        var g = guilds_1[_i];
+        for (var _a = 0, _b = g.members; _a < _b.length; _a++) {
+            var m = _b[_a];
+            owner[m.userId] = g;
+            ids.push(m.userId);
+        }
+    }
+    var castles = readInChunks(nk, CASTLE_COLLECTION, ids, function () { return SYSTEM_USER_ID; }).map(function (o) { return o.value; });
+    var leaderNation = {};
+    var counts = {};
+    for (var _c = 0, castles_1 = castles; _c < castles_1.length; _c++) {
+        var t = castles_1[_c];
+        if (!t || !t.ownerUserId || realmOfTile(t) !== realm)
+            continue;
+        var g = owner[t.ownerUserId];
+        if (!g)
+            continue;
+        if (g.leaderId === t.ownerUserId)
+            leaderNation[g.id] = t.nation || '';
+        var c = territoryCellOf(t);
+        var k = "".concat(c.x, "_").concat(c.y);
+        var row = counts[k] || {};
+        row[g.id] = (row[g.id] || 0) + 1;
+        counts[k] = row;
+    }
+    var byId = {};
+    for (var _d = 0, guilds_2 = guilds; _d < guilds_2.length; _d++) {
+        var g = guilds_2[_d];
+        byId[g.id] = g;
+    }
+    var cells = [];
+    for (var k in counts) {
+        var row = counts[k];
+        var best = '', bestN = 0, tie = false;
+        for (var gid in row) {
+            if (row[gid] > bestN) {
+                best = gid;
+                bestN = row[gid];
+                tie = false;
+            }
+            else if (row[gid] === bestN)
+                tie = true;
+        }
+        if (!best || tie || bestN < TERRITORY_MIN)
+            continue;
+        var parts = k.split('_');
+        var g = byId[best];
+        cells.push({ x: Number(parts[0]), y: Number(parts[1]), guildId: best, tag: g.tag, nation: leaderNation[best] || '', castles: bestN });
+    }
+    cells.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    return cells;
+}
+function realmOfTile(t) {
+    var r = Number(t.realm || 1);
+    return r > 0 ? r : 1;
+}
+// The Kingdom's borders, recomputed when older than 10 minutes (or when forced), with today's frame.
+function territoryOf(nk, realm, now, force) {
+    var cur = readTerritory(nk, realm);
+    if (!force && cur.doc.computedAt + TERRITORY_REFRESH_SEC > now)
+        return cur.doc;
+    var cells = computeTerritory(nk, realm);
+    var day = Math.floor(now / 86400);
+    var frame = { day: day, at: now, cells: cells.map(function (c) { return ({ x: c.x, y: c.y, tag: c.tag, nation: c.nation }); }) };
+    var frames = cur.doc.frames.filter(function (f) { return f.day !== day; }).concat([frame]).sort(function (a, b) { return a.day - b.day; }).slice(-TERRITORY_FRAMES);
+    var next = { computedAt: now, cells: cells, frames: frames };
+    try {
+        nk.storageWrite([{ collection: EVENTS_COLLECTION, key: realmKey(realm, 'territory'), userId: SYSTEM_USER_ID, value: next, version: cur.version, permissionRead: 0, permissionWrite: 0 }]);
+    }
+    catch (_e) { /* another request computed it at the same moment */ }
+    return next;
+}
+function territoryOverlay(nk, state, center, radius, now) {
+    var doc = territoryOf(nk, realmOfState(state), now);
+    var reach = radius + TERRITORY_CELL;
+    return {
+        size: TERRITORY_CELL,
+        cells: doc.cells.filter(function (c) { return Math.abs(c.x + TERRITORY_CELL / 2 - center.x) <= reach && Math.abs(c.y + TERRITORY_CELL / 2 - center.y) <= reach; })
+            .map(function (c) { return ({ x: c.x, y: c.y, tag: c.tag, nation: c.nation, castles: c.castles, mine: !!state.guildId && c.guildId === state.guildId }); }),
+        bonus: expansionOn(state, 'territory') ? "Castles inside their own Guild's territory defend with +".concat(TERRITORY_DEFENSE_PCT, "%.") : ''
+    };
+}
+function territoryTimelapse(nk, realm, now) {
+    var doc = territoryOf(nk, realm, now);
+    return { size: TERRITORY_CELL, frames: doc.frames };
+}
+// Copied onto the castle when it loads (from syncExpansionFlags), so the defense can read it.
+function syncTerritory(nk, state) {
+    if (!expansionOn(state, 'territory') || !state.guildId || !state.coords) {
+        state.territory = null;
+        return;
+    }
+    var c = territoryCellOf(state.coords);
+    var cell = territoryOf(nk, realmOfState(state), nowSeconds()).cells.filter(function (x) { return x.x === c.x && x.y === c.y; })[0];
+    state.territory = cell && cell.guildId === state.guildId ? { tag: cell.tag, nation: cell.nation, pct: TERRITORY_DEFENSE_PCT } : null;
+}
+function territoryPercent(state) {
+    var t = state.territory;
+    return t ? t.pct : 0;
+}
+// ---------------------------------------------------------------- burn and shield timers
+function protectedUntilOf(state, now) {
+    var p = protectionOf(state, now);
+    return Math.max(shieldUntil(state), p.beginnerUntil || 0, p.postDefeatUntil || 0);
+}
+// Called when a castle falls: smoke for an hour and the new protection timer on the map.
+function markCastleAftermath(nk, state, at) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+        var objs = nk.storageRead([{ collection: CASTLE_COLLECTION, key: state.userId, userId: SYSTEM_USER_ID }]);
+        if (!objs.length)
+            return;
+        var t = shallowWith(objs[0].value, { burnUntil: at + BURN_SEC, shieldUntil: protectedUntilOf(state, at) });
+        try {
+            nk.storageWrite([{ collection: CASTLE_COLLECTION, key: state.userId, userId: SYSTEM_USER_ID, value: t, version: objs[0].version, permissionRead: 2, permissionWrite: 0 }]);
+            return;
+        }
+        catch (_e) { /* read again */ }
+    }
+}
+function castleLifeView(c, now, kingId) {
+    return {
+        burningUntil: c.burnUntil && c.burnUntil > now ? c.burnUntil : 0,
+        shieldUntil: c.shieldUntil && c.shieldUntil > now ? c.shieldUntil : 0,
+        statue: !!kingId && c.ownerUserId === kingId ? 'king' : ''
+    };
+}
+// ---------------------------------------------------------------- live clashes
+function liveClashes(nk, realm, center, radius, now) {
+    var events = readHeat(nk, realm).events;
+    return events.filter(function (e) { return e.kind === 'attack' && e.at > now - LIVE_CLASH_SEC && Math.abs(e.x - center.x) <= radius + 5 && Math.abs(e.y - center.y) <= radius + 5; })
+        .slice(0, 10)
+        .map(function (e) { return ({
+        x: e.x, y: e.y, at: e.at, winner: e.winner, attacker: e.a, defender: e.d,
+        attackPower: e.ap || 0, defensePower: e.dp || 0, attackerLossPercent: e.aw || 0, defenderLossPercent: e.dw || 0,
+        attackerHero: e.ah || '', defenderHero: e.dh || '', attackerNation: e.an || '', defenderNation: e.dn || ''
+    }); });
+}
+function heroNameOf(state) {
+    var h = leadHero(state);
+    var d = h ? heroDef(h.heroId) : null;
+    return d ? d.name : '';
+}
+// Dev only: recompute the borders now, or move the stored frames back by whole days.
+var rpcDevTerritory = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Not available.');
+    var req = parsePayload(payload);
+    var state = requireKingdom(ctx, nk);
+    var realm = realmOfState(state);
+    var now = nowSeconds();
+    if (req.placeAt) {
+        // Move the caller's castle to the first free spot near a Starter Lands point of its own Kingdom.
+        var want = { x: Math.floor(Number(req.placeAt.x)), y: Math.floor(Number(req.placeAt.y)) };
+        var placed = null;
+        for (var r = 0; r <= 24 && !placed; r += 6) {
+            for (var dx = -r; dx <= r && !placed; dx += 6)
+                for (var dy = -r; dy <= r && !placed; dy += 6) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r)
+                        continue;
+                    var p = { x: want.x + dx, y: want.y + dy };
+                    if (ringOf(p) !== 3)
+                        continue;
+                    if (state.coords && p.x === state.coords.x && p.y === state.coords.y) {
+                        placed = p;
+                        break;
+                    }
+                    if (claimCastleSpotChecked(nk, p, state.userId, realm)) {
+                        releaseCastleCell(nk, p, state.userId, realm);
+                        placed = p;
+                    }
+                }
+        }
+        if (!placed)
+            throw new Error('No free spot there.');
+        moveCastleToRealm(nk, state, realm, placed);
+        saveKingdom(nk, state.userId, state);
+        return JSON.stringify({ coords: state.coords });
+    }
+    if (req.shiftDays) {
+        var cur = readTerritory(nk, realm);
+        var s_1 = Math.floor(Number(req.shiftDays));
+        var frames_1 = cur.doc.frames.map(function (f) { return ({ day: f.day - s_1, at: f.at - s_1 * 86400, cells: f.cells }); });
+        nk.storageWrite([{ collection: EVENTS_COLLECTION, key: realmKey(realm, 'territory'), userId: SYSTEM_USER_ID, value: { computedAt: 0, cells: cur.doc.cells, frames: frames_1 }, version: cur.version, permissionRead: 0, permissionWrite: 0 }]);
+    }
+    var doc = territoryOf(nk, realm, now, !!req.recompute || !!req.shiftDays);
+    return JSON.stringify({ cells: doc.cells, frames: doc.frames.length });
+};
+// Package 59: the wilds (design §16.6 "Distinct Kingdom Biomes", §17 "Minor Tribe Alliances",
+// "Neutral Tribe Bidding" and "Tameable World Bosses (Behemoth Lairs)"). Each part has its own GM
+// switch, all off by default.
+//   Biomes (`biomes`)       every Kingdom has a biome by its number: Archipelago (Monsoon & coastal
+//                           ports), Highland (snowy passes & cliffs) or Frontier Oasis (golden valleys &
+//                           sandstorms). The biome changes the weather mix and travel times.
+//   Tribe warbands          a lord who found a Neutral Tribe can hire its warband once a day; it joins
+//   (`mercenaries`)         the next castle attack or war-front strike with extra power.
+//   Tribe bidding           in a war-front event with 3 or more Kingdoms (Tri-Realm), lords bid Gold for
+//                           the tribes; Gold from the Kingdom in last place counts double. The side with
+//                           the highest bid strikes forts with +10%.
+//   Behemoth Lairs          the Leviathan and the Volcanic Garuda. A Guild officer calls a 30-minute hunt;
+//   (`behemoths`)           the beast is tamed only if 10 or more Guildmates strike it in that hunt. A
+//                           tamed beast can be summoned once in a Throne War.
+function wildsNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+var WILDS_LAIR_PREFIX = 'behemoth_';
+var MERC_HIRE_GOLD = 15000;
+var MERC_SEC = 2 * 3600;
+var MERC_POWER_PER_LEVEL = 600;
+var TRIBE_BID_MIN = 1000;
+var TRIBE_BID_MAX = 100000;
+var TRIBE_BID_PCT = 10;
+var LAIR_HUNT_SEC = 30 * 60;
+var LAIR_MIN_HUNTERS = 10;
+var LAIR_STRIKES_PER_HUNT = 2;
+var LAIR_REWARD = { gold: 20000, gems: 30 };
+var LEVIATHAN_POINTS = 600;
+var GARUDA_POINTS = 300;
+var GARUDA_BURN_PCT = 30;
+var BIOMES = {
+    archipelago: { id: 'archipelago', name: 'Archipelago', rules: ['Monsoon comes twice as often.', 'Marches by sea are 10% faster (the islanders are sailors).'] },
+    highland: { id: 'highland', name: 'Highland', rules: ['Snow mist (fog) comes twice as often; monsoon rarely.', 'Marches over land are 10% slower in the snowy passes, except on a Royal Highway.'] },
+    frontier: { id: 'frontier', name: 'Frontier Oasis', rules: ['No monsoon. Sandstorms hide marches like fog.', 'Marches over land are 10% faster across the open valleys.'] }
+};
+function biomeIdOf(realm) {
+    var r = (((Math.floor(realm) || 1) % 3) + 3) % 3;
+    return r === 1 ? 'archipelago' : r === 2 ? 'highland' : 'frontier';
+}
+// Read with the Kingdom's map document (tactics.ts), so the weather knows it.
+function biomeForTactics(nk, realm) {
+    return readExpansionFlags(nk).biomes ? biomeIdOf(realm) : '';
+}
+// A weather roll (0-9) in a biome; null keeps the normal mix (2 fog, 2 monsoon, 6 clear).
+function biomeWeather(biome, v) {
+    if (biome === 'archipelago')
+        return v < 2 ? 'fog' : v < 6 ? 'monsoon' : 'clear';
+    if (biome === 'highland')
+        return v < 4 ? 'fog' : v < 5 ? 'monsoon' : 'clear';
+    if (biome === 'frontier')
+        return v < 3 ? 'fog' : 'clear';
+    return null;
+}
+function biomeTravel(biome, bySea, onHighway) {
+    if (biome === 'archipelago' && bySea)
+        return { factor: 0.9, note: 'Archipelago sailors: 10% faster at sea' };
+    if (biome === 'highland' && !bySea && !onHighway)
+        return { factor: 1.1, note: 'Highland snow passes: 10% slower' };
+    if (biome === 'frontier' && !bySea)
+        return { factor: 0.9, note: 'Open frontier valleys: 10% faster' };
+    return { factor: 1, note: '' };
+}
+function biomeView(realm, on) {
+    if (!on)
+        return null;
+    var b = BIOMES[biomeIdOf(realm)];
+    return { id: b.id, name: b.name, rules: b.rules };
+}
+function squadOf(state, now) {
+    var s = state.tribeSquad;
+    return s && s.until > now ? s : null;
+}
+// Taken by the next castle attack or war-front strike.
+function useTribeSquad(state, now) {
+    if (!expansionOn(state, 'mercenaries'))
+        return null;
+    var s = squadOf(state, now);
+    if (!s)
+        return null;
+    delete state.tribeSquad;
+    return s;
+}
+function tribeAllianceView(state, now) {
+    var found = (state.tribesFound || {});
+    var level = state.buildings.castle.level;
+    var day = dailyDayOf(now);
+    var s = squadOf(state, now);
+    return {
+        on: expansionOn(state, 'mercenaries'),
+        hireGold: MERC_HIRE_GOLD,
+        squadPower: level * MERC_POWER_PER_LEVEL,
+        hiredToday: state.tribeHireDay === day,
+        squad: s ? { tribeId: s.tribeId, name: s.name, power: s.power, until: s.until } : null,
+        tribes: tribesOf(realmOfState(state)).filter(function (t) { return !!found[t.id]; }).map(function (t) { return ({ id: t.id, name: t.name, kind: t.kind }); }),
+        rules: [
+            "Hire the warband of a tribe your scouts found: ".concat(wildsNum(MERC_HIRE_GOLD), " Gold, once a day."),
+            "It waits 2 hours and joins your next castle attack or war-front strike with ".concat(MERC_POWER_PER_LEVEL, " power per castle level."),
+            "In a war with 3 or more Kingdoms, bid Gold for the tribes in the War Front: the side with the highest bid strikes forts with +".concat(TRIBE_BID_PCT, "%. Gold from the Kingdom in last place counts double.")
+        ]
+    };
+}
+var rpcTribeAlliance = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var now = nowSeconds();
+    if (!req.hire)
+        return respond(state, { alliance: tribeAllianceView(state, now) });
+    if (!expansionOn(state, 'mercenaries'))
+        throw new Error('Tribe warbands open later in this Kingdom.');
+    var found = (state.tribesFound || {});
+    var tribe = tribesOf(realmOfState(state)).filter(function (t) { return t.id === String(req.hire); })[0];
+    if (!tribe || !found[tribe.id])
+        throw new Error('Your scouts have not found that tribe yet.');
+    var day = dailyDayOf(now);
+    if (state.tribeHireDay === day)
+        throw new Error('You hired a warband today already. The tribes answer again tomorrow.');
+    if (squadOf(state, now))
+        throw new Error('A warband already waits at your castle.');
+    if (state.resources.gold < MERC_HIRE_GOLD)
+        throw new Error("A warband costs ".concat(wildsNum(MERC_HIRE_GOLD), " Gold."));
+    state.resources.gold -= MERC_HIRE_GOLD;
+    econLog(state, 'gold', -MERC_HIRE_GOLD, "tribe_warband:".concat(tribe.id), now);
+    var squad = { tribeId: tribe.id, name: "".concat(tribe.name, " warband"), power: state.buildings.castle.level * MERC_POWER_PER_LEVEL, until: now + MERC_SEC };
+    state.tribeSquad = squad;
+    state.tribeHireDay = day;
+    var result = { hired: squad, alliance: tribeAllianceView(state, now) };
+    logRequest(state, req.requestId, 'tribe_alliance', result);
+    saveKingdom(nk, state.userId, state);
+    return respond(state, result);
+};
+// ---------------------------------------------------------------- tribe bidding (war front)
+function tribeLastSide(ev) {
+    if (ev.sides.length < 3)
+        return '';
+    var min = Math.min.apply(null, ev.sides.map(function (s) { return s.score; }));
+    var last = ev.sides.filter(function (s) { return s.score === min; });
+    return last.length === 1 ? last[0].id : '';
+}
+function tribeHolder(ev) {
+    var bids = (ev.tribeBids || {});
+    var best = '', top = 0, tie = false;
+    for (var k in bids) {
+        if (bids[k] > top) {
+            best = k;
+            top = bids[k];
+            tie = false;
+        }
+        else if (bids[k] === top && top > 0)
+            tie = true;
+    }
+    return tie ? '' : best;
+}
+function tribalFactor(nk, ev, side) {
+    if (ev.sides.length < 3 || !ev.tribeBids)
+        return 1;
+    if (tribeHolder(ev) !== side)
+        return 1;
+    if (!readExpansionFlags(nk).mercenaries)
+        return 1;
+    return 1 + TRIBE_BID_PCT / 100;
+}
+function tribeBidView(ev, state) {
+    if (ev.sides.length < 3 || !expansionOn(state, 'mercenaries'))
+        return null;
+    var bids = (ev.tribeBids || {});
+    var holder = tribeHolder(ev);
+    var last = tribeLastSide(ev);
+    return {
+        holder: holder ? (frontSide(ev, holder) || { name: '' }).name : '',
+        last: last ? (frontSide(ev, last) || { name: '' }).name : '',
+        bids: ev.sides.map(function (s) { return ({ side: s.name, bid: bids[s.id] || 0 }); }),
+        min: TRIBE_BID_MIN, max: TRIBE_BID_MAX, percent: TRIBE_BID_PCT
+    };
+}
+var rpcFrontTribeBid = function (ctx, _logger, nk, payload) {
+    return withFront(ctx, nk, payload, function (state, ev, req, now) {
+        if (!expansionOn(state, 'mercenaries'))
+            throw new Error('The tribes do not take sides in this Kingdom yet.');
+        if (ev.sides.length < 3)
+            throw new Error('The tribes take sides only in a war of three or more Kingdoms.');
+        if (ev.settled || now >= ev.battleEndAt)
+            throw new Error('The war is over.');
+        var m = ev.members[state.userId];
+        if (!m)
+            throw new Error('Join the event first.');
+        var reqs = (ev.tribeBidReqs || []);
+        var reqId = String(req.requestId || '');
+        if (reqId && reqs.indexOf(reqId) >= 0)
+            return { already: true, tribes: tribeBidView(ev, state) };
+        var gold = Math.floor(Number(req.gold || 0));
+        if (!(gold >= TRIBE_BID_MIN && gold <= TRIBE_BID_MAX))
+            throw new Error("Bid between ".concat(wildsNum(TRIBE_BID_MIN), " and ").concat(wildsNum(TRIBE_BID_MAX), " Gold."));
+        if (state.resources.gold < gold)
+            throw new Error('You do not have that much Gold.');
+        state.resources.gold -= gold;
+        econLog(state, 'gold', -gold, "tribe_bid:".concat(ev.id), now);
+        var double = tribeLastSide(ev) === m.side;
+        var bids = shallowWith((ev.tribeBids || {}), {});
+        bids[m.side] = (bids[m.side] || 0) + gold * (double ? 2 : 1);
+        ev.tribeBids = bids;
+        if (reqId)
+            ev.tribeBidReqs = reqs.concat([reqId]).slice(-200);
+        var before = ev.tribeHolderLogged || '';
+        var holder = tribeHolder(ev);
+        if (holder && holder !== before) {
+            frontLog(ev, now, "The tribes now fight for ".concat((frontSide(ev, holder) || { name: holder }).name, " (+").concat(TRIBE_BID_PCT, "% on fort strikes)."));
+            ev.tribeHolderLogged = holder;
+        }
+        return { bid: gold, counted: gold * (double ? 2 : 1), doubled: double, tribes: tribeBidView(ev, state) };
+    });
+};
+var BEHEMOTHS = [
+    { id: 'leviathan', name: 'Leviathan', dx: 210, dy: -160, hp: 6000000, summon: "Tidal Surge: +".concat(LEVIATHAN_POINTS, " Throne War points for your Guild at once.") },
+    { id: 'volcanic_garuda', name: 'Volcanic Garuda', dx: -200, dy: 190, hp: 6000000, summon: "Firestorm: the other Guild's Wonder garrison loses ".concat(GARUDA_BURN_PCT, "% of its power and your Guild gains ").concat(GARUDA_POINTS, " points.") }
+];
+function lairDef(id) {
+    return BEHEMOTHS.filter(function (b) { return b.id === id; })[0] || null;
+}
+function readLairs(nk, guildId) {
+    var o = nk.storageRead([{ collection: EVENTS_COLLECTION, key: WILDS_LAIR_PREFIX + guildId, userId: SYSTEM_USER_ID }]);
+    var v = (o[0] ? o[0].value : {});
+    return { doc: { lairs: v.lairs || {} }, version: o[0] ? o[0].version : '*' };
+}
+function writeLairs(nk, guildId, doc, version) {
+    try {
+        nk.storageWrite([{ collection: EVENTS_COLLECTION, key: WILDS_LAIR_PREFIX + guildId, userId: SYSTEM_USER_ID, value: doc, version: version, permissionRead: 0, permissionWrite: 0 }]);
+    }
+    catch (_e) {
+        throw new Error('Your Guild\'s hunt changed while you were sending this. Retry with the same requestId.');
+    }
+}
+function lairOf(doc, def, now) {
+    var cur = doc.lairs[def.id];
+    var fresh = { hp: def.hp, maxHp: def.hp, huntUntil: 0, calledBy: '', hunters: {}, tamedAt: 0, rewardees: (cur && cur.rewardees) || [], claimed: (cur && cur.claimed) || [], summonedIn: (cur && cur.summonedIn) || '' };
+    if (!cur)
+        return fresh;
+    // A hunt that ran out before the beast was tamed starts again from full health.
+    if (!cur.tamedAt && cur.huntUntil && cur.huntUntil <= now)
+        return fresh;
+    return cur;
+}
+function lairPoint(def) {
+    return { x: MAP_CENTER + def.dx, y: MAP_CENTER + def.dy };
+}
+function lairsMapView(state) {
+    if (!expansionOn(state, 'behemoths'))
+        return [];
+    return BEHEMOTHS.map(function (b) { var p = lairPoint(b); return { id: b.id, name: b.name, x: p.x, y: p.y }; });
+}
+function behemothView(nk, state, now) {
+    var on = expansionOn(state, 'behemoths');
+    var g = state.guildId ? loadGuild(nk, state.guildId) : null;
+    var doc = g ? readLairs(nk, g.id).doc : { lairs: {} };
+    return {
+        on: on,
+        guild: g ? { tag: g.tag, name: g.name } : null,
+        minHunters: LAIR_MIN_HUNTERS, huntSec: LAIR_HUNT_SEC, strikesPerHunt: LAIR_STRIKES_PER_HUNT,
+        lairs: BEHEMOTHS.map(function (b) {
+            var l = lairOf(doc, b, now);
+            var me = l.hunters[state.userId];
+            var p = lairPoint(b);
+            return {
+                id: b.id, name: b.name, x: p.x, y: p.y, hp: l.hp, maxHp: l.maxHp, huntUntil: l.huntUntil > now ? l.huntUntil : 0,
+                hunters: Object.keys(l.hunters).length, strikesLeft: LAIR_STRIKES_PER_HUNT - (me ? me.strikes : 0),
+                tamed: !!l.tamedAt, summon: b.summon,
+                reward: l.rewardees.indexOf(state.userId) >= 0 && l.claimed.indexOf(state.userId) < 0 ? "".concat(wildsNum(LAIR_REWARD.gold), " Gold and ").concat(LAIR_REWARD.gems, " Gems") : '',
+                ranking: Object.keys(l.hunters).map(function (k) { return ({ name: l.hunters[k].name, damage: l.hunters[k].dmg }); }).sort(function (a, c) { return c.damage - a.damage; }).slice(0, 10)
+            };
+        }),
+        rules: [
+            'A Guild officer calls a 30-minute hunt. Every Guildmate can strike twice in a hunt.',
+            "The beast is tamed only when it falls with ".concat(LAIR_MIN_HUNTERS, " or more Guildmates in the hunt; with fewer it holds on at the last breath."),
+            'A hunt that runs out starts again from full health next time.',
+            "Every hunter of a tamed beast claims ".concat(wildsNum(LAIR_REWARD.gold), " Gold and ").concat(LAIR_REWARD.gems, " Gems. A Guild officer can summon the tamed beast once in a Throne War.")
+        ]
+    };
+}
+var rpcBehemoth = function (ctx, _logger, nk, payload) {
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var logged = findLoggedRequest(state, req.requestId);
+    if (logged)
+        return replayResponse(state, logged);
+    var now = nowSeconds();
+    var act = req.call ? 'call' : req.attack ? 'attack' : req.claim ? 'claim' : '';
+    if (!act)
+        return respond(state, { behemoth: behemothView(nk, state, now) });
+    if (!expansionOn(state, 'behemoths'))
+        throw new Error('The Behemoth Lairs open later in this Kingdom.');
+    var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
+    var def = lairDef(String(req.call || req.attack || req.claim));
+    if (!def)
+        throw new Error('Choose the Leviathan or the Volcanic Garuda.');
+    var r = readLairs(nk, g.id);
+    var lair = lairOf(r.doc, def, now);
+    var result = {};
+    if (act === 'call') {
+        requirePerm(me, 'start_citadel', 'call a Behemoth hunt');
+        if (lair.tamedAt && !lair.summonedIn)
+            throw new Error("Your Guild has tamed the ".concat(def.name, ". Summon it in a Throne War first."));
+        if (lair.huntUntil > now)
+            throw new Error('A hunt is already on.');
+        var next = { hp: def.hp, maxHp: def.hp, huntUntil: now + LAIR_HUNT_SEC, calledBy: playerName(state), hunters: {}, tamedAt: 0, rewardees: lair.rewardees, claimed: lair.claimed, summonedIn: '' };
+        r.doc.lairs[def.id] = next;
+        result = { called: def.id, huntUntil: next.huntUntil };
+    }
+    else if (act === 'attack') {
+        if (lair.tamedAt)
+            throw new Error("Your Guild has already tamed the ".concat(def.name, "."));
+        if (!(lair.huntUntil > now))
+            throw new Error('No hunt is on. A Guild officer calls one.');
+        var prev = lair.hunters[state.userId];
+        if (prev && prev.strikes >= LAIR_STRIKES_PER_HUNT)
+            throw new Error("You struck ".concat(LAIR_STRIKES_PER_HUNT, " times in this hunt."));
+        var s = strikeWith(state, parseMix(req.troops), now, def.name);
+        var dmg = Math.min(lair.hp, s.power);
+        var hunters = shallowWith(lair.hunters, {});
+        hunters[state.userId] = { name: playerName(state), dmg: (prev ? prev.dmg : 0) + dmg, strikes: (prev ? prev.strikes : 0) + 1 };
+        var count = Object.keys(hunters).length;
+        var tamed = false;
+        var held = false;
+        if (lair.hp - dmg <= 0) {
+            if (count >= LAIR_MIN_HUNTERS)
+                tamed = true;
+            else {
+                dmg = Math.max(0, lair.hp - 1);
+                held = true;
+                hunters[state.userId].dmg = (prev ? prev.dmg : 0) + dmg;
+            }
+        }
+        var next = shallowWith(lair, { hp: tamed ? 0 : lair.hp - dmg, hunters: hunters });
+        if (tamed) {
+            next.tamedAt = now;
+            next.huntUntil = 0;
+            next.rewardees = Object.keys(hunters);
+            next.claimed = [];
+            next.summonedIn = '';
+            chronicleAdd(nk, realmOfState(state), { key: "behemoth_".concat(g.id, "_").concat(def.id, "_").concat(now), kind: 'guild', guildId: g.id, text: "[".concat(g.tag, "] ").concat(g.name, " tamed the ").concat(def.name, " with ").concat(count, " hunters.") }, now);
+        }
+        r.doc.lairs[def.id] = next;
+        var gold = 200 * Math.ceil(dmg / 1000);
+        state.resources.gold += gold;
+        result = { damage: dmg, gold: gold, wounded: totalTroops(s.wounded), hunters: count, tamed: tamed,
+            note: held ? "The ".concat(def.name, " holds on at the last breath: ").concat(count, " of ").concat(LAIR_MIN_HUNTERS, " hunters so far.") : tamed ? "The ".concat(def.name, " is tamed!") : '' };
+    }
+    else {
+        if (lair.rewardees.indexOf(state.userId) < 0)
+            throw new Error("You did not hunt the ".concat(def.name, " when it was tamed."));
+        if (lair.claimed.indexOf(state.userId) >= 0)
+            throw new Error('You claimed this reward already.');
+        r.doc.lairs[def.id] = shallowWith(lair, { claimed: lair.claimed.concat([state.userId]) });
+        state.resources.gold += LAIR_REWARD.gold;
+        state.resources.gems += LAIR_REWARD.gems;
+        econLog(state, 'gems', LAIR_REWARD.gems, "behemoth:".concat(def.id), now);
+        result = { claimed: { gold: LAIR_REWARD.gold, gems: LAIR_REWARD.gems } };
+    }
+    writeLairs(nk, g.id, r.doc, r.version);
+    result.behemoth = behemothView(nk, state, now);
+    logRequest(state, req.requestId, 'behemoth', result);
+    saveKingdom(nk, state.userId, state);
+    return respond(state, result);
+};
+// A tamed beast enters the Throne War once.
+var rpcBehemothSummon = function (ctx, _logger, nk, payload) {
+    return withWar(ctx, nk, payload, function (state, war, req, now) {
+        if (!expansionOn(state, 'behemoths'))
+            throw new Error('The Behemoth Lairs open later in this Kingdom.');
+        if (warPhase(war, now) !== 'battle')
+            throw new Error('A Behemoth can be summoned while the Throne War battle is on.');
+        var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
+        requirePerm(me, 'start_citadel', 'summon a Behemoth');
+        var mine = warGuild(war, g.id);
+        if (!mine)
+            throw new Error('Only a Guild registered for this Throne War can summon a Behemoth.');
+        var def = lairDef(String(req.lairId || ''));
+        if (!def)
+            throw new Error('Choose the Leviathan or the Volcanic Garuda.');
+        var used = (war.behemoths || {});
+        if (used[g.id])
+            throw new Error('Your Guild has summoned a Behemoth in this war already.');
+        var r = readLairs(nk, g.id);
+        var lair = lairOf(r.doc, def, now);
+        if (!lair.tamedAt || lair.summonedIn)
+            throw new Error("Your Guild has no tamed ".concat(def.name, "."));
+        accrue(war, now);
+        var text = '';
+        if (def.id === 'leviathan') {
+            war.guilds = war.guilds.map(function (x) { return (x.guildId === g.id ? shallowWith(x, { score: x.score + LEVIATHAN_POINTS }) : x); });
+            text = "[".concat(g.tag, "] summoned the Leviathan: a Tidal Surge gives +").concat(LEVIATHAN_POINTS, " points.");
+        }
+        else {
+            var burnt = war.holderGuildId && war.holderGuildId !== g.id;
+            if (burnt)
+                war.garrison = war.garrison.map(function (t) { return shallowWith(t, { power: Math.round(t.power * (1 - GARUDA_BURN_PCT / 100)) }); });
+            war.guilds = war.guilds.map(function (x) { return (x.guildId === g.id ? shallowWith(x, { score: x.score + GARUDA_POINTS }) : x); });
+            text = "[".concat(g.tag, "] summoned the Volcanic Garuda: a Firestorm").concat(burnt ? " burns the Wonder garrison (-".concat(GARUDA_BURN_PCT, "% power) and") : '', " gives +").concat(GARUDA_POINTS, " points.");
+        }
+        r.doc.lairs[def.id] = shallowWith(lair, { summonedIn: war.id, tamedAt: 0 });
+        writeLairs(nk, g.id, r.doc, r.version);
+        var next = shallowWith(used, {});
+        next[g.id] = def.id;
+        war.behemoths = next;
+        warLog(war, now, text);
+        return { summoned: def.id, text: text };
+    });
+};
+// Dev only: add hunters to the running hunt so a test needs no ten accounts.
+var rpcDevBehemoth = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Not available.');
+    var state = requireKingdom(ctx, nk);
+    var req = parsePayload(payload);
+    var g = requireGuild(nk, state).g;
+    var def = lairDef(String(req.lairId || 'leviathan'));
+    if (!def)
+        throw new Error('Unknown lair.');
+    var now = nowSeconds();
+    var r = readLairs(nk, g.id);
+    var lair = lairOf(r.doc, def, now);
+    var hunters = shallowWith(lair.hunters, {});
+    for (var i = 0; i < Math.min(20, Number(req.addHunters || 0)); i++)
+        hunters["dev_hunter_".concat(i)] = { name: "Hunter ".concat(i + 1), dmg: 1, strikes: 1 };
+    var patch = { hunters: hunters };
+    if (req.hp !== undefined)
+        patch.hp = Math.max(1, Math.floor(Number(req.hp)));
+    if (req.endHunt)
+        patch.huntUntil = now - 1;
+    r.doc.lairs[def.id] = shallowWith(lair, patch);
+    writeLairs(nk, g.id, r.doc, r.version);
+    return JSON.stringify({ hunters: Object.keys(hunters).length, hp: r.doc.lairs[def.id].hp });
+};
+// Package 60: the glory of the great wars (design "Tri-Realm War" and "Grand Emperor War").
+// Two GM switches (gm_expansion), both off by default:
+//   glory    War Report Cards   after every war-front event each member gets a stat card to share.
+//            Rally Break        in a Tri-Realm or Grand Emperor War, a holder that repels a strong attack
+//                               (at least half its garrison's power) takes 10% of the attacking side's
+//                               points, at most once per attacking side every 10 minutes.
+//            Golden Trophy      the Kingdom that wins a Tri-Realm War keeps the Golden Tri-Realm Trophy in
+//                               its capital for 30 days (on the map).
+//            Supreme Emperor    the winning Kingdom's King (or its top fighter, with no King) is Supreme
+//                               Emperor for 30 days: a crown castle skin, and +5% gathering and training
+//                               for every lord of the three Kingdoms that fought.
+//            Truce badges       sides with a Kings' Council pact show a Truce badge and the betrayal
+//                               countdown in the war-front view (the pacts themselves need `rivalry`).
+//   emperor  Grand Emperor reign  the Grand Emperor (package 40) reigns 90 days: an emperor castle skin and
+//                               a notice on every Kingdom's map, up to 5 Global Royal Titles a day (2
+//                               of them debuffs) for any lord of any Kingdom, one Global Festival (24
+//                               hours of +15% gathering and training for everyone), up to 10 Emperor
+//                               Gift Chests a day, and the Hall of Emperors kept for good.
+var GLORY_KEY = 'war_glory';
+var TROPHY_SEC = 30 * 86400;
+var SUPREME_SEC = 30 * 86400;
+var SUPREME_PCT = 5;
+var EMPEROR_SEC = 90 * 86400;
+var FESTIVAL_SEC = 86400;
+var FESTIVAL_PCT = 15;
+var TITLE_SEC = 86400;
+var TITLES_PER_DAY = 5;
+var DEBUFFS_PER_DAY = 2;
+var GIFTS_PER_DAY = 10;
+var GIFT_GOLD = 5000;
+var RALLY_STEAL_PCT = 10;
+var RALLY_COOLDOWN_SEC = 600;
+var WAR_CARDS_KEEP = 5;
+var HALL_KEEP = 50;
+var TROPHY_DX = 0;
+var TROPHY_DY = 90;
+var IMPERIAL_TITLES = {
+    imperial_favour: { name: 'Imperial Favour', kind: 'buff', effect: '+10% gathering and training for 24 hours', pct: { gather: 10, training: 10 } },
+    imperial_champion: { name: 'Imperial Champion', kind: 'buff', effect: '+15% training for 24 hours', pct: { training: 15 } },
+    court_jester: { name: 'Court Jester', kind: 'debuff', effect: '-5% gathering for 24 hours, and the bells to match', pct: { gather: -5 } },
+    goose_keeper: { name: 'Keeper of the Royal Geese', kind: 'fun', effect: 'no effect at all, only the honour', pct: {} }
+};
+function gloryNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function readGlory(nk) {
+    var o = nk.storageRead([{ collection: EVENTS_COLLECTION, key: GLORY_KEY, userId: SYSTEM_USER_ID }]);
+    var v = (o[0] ? o[0].value : {});
+    return {
+        doc: { trophies: v.trophies || {}, supreme: v.supreme || null, emperor: v.emperor || null, hall: v.hall || [], settled: v.settled || [] },
+        version: o[0] ? o[0].version : '*'
+    };
+}
+function gloryWrite(doc, version) {
+    return { collection: EVENTS_COLLECTION, key: GLORY_KEY, userId: SYSTEM_USER_ID, value: doc, version: version, permissionRead: 0, permissionWrite: 0 };
+}
+function activeSupreme(doc, now) {
+    return doc.supreme && doc.supreme.until > now ? doc.supreme : null;
+}
+function activeEmperor(doc, now) {
+    return doc.emperor && doc.emperor.until > now ? doc.emperor : null;
+}
+// ---------------------------------------------------------------- war-front hooks
+function frontSideRealm(sideId) {
+    return sideId.indexOf('realm_') === 0 ? Math.floor(Number(sideId.slice(6)) || 0) : 0;
+}
+// Rally Break: called when an attack on a fort is repelled. Returns the points taken.
+function rallyBreak(nk, ev, holder, attacker, power, garrisonPower, at) {
+    if (ev.mode !== 'tri_realm' && ev.mode !== 'grand_emperor')
+        return 0;
+    if (!holder || holder === 'empire' || holder === attacker)
+        return 0;
+    if (power < garrisonPower * 0.5)
+        return 0;
+    var atk = frontSide(ev, attacker), hold = frontSide(ev, holder);
+    if (!atk || !hold || atk.score <= 0)
+        return 0;
+    if (!readExpansionFlags(nk).glory)
+        return 0;
+    var last = (ev.rallyBreaks || {});
+    if ((last[attacker] || 0) > at - RALLY_COOLDOWN_SEC)
+        return 0;
+    var stolen = Math.max(1, Math.floor(atk.score * RALLY_STEAL_PCT / 100));
+    atk.score -= stolen;
+    hold.score += stolen;
+    last[attacker] = at;
+    ev.rallyBreaks = last;
+    frontLog(ev, at, "".concat(hold.name, " broke ").concat(atk.name, "'s rally and took ").concat(stolen, " points (").concat(RALLY_STEAL_PCT, "%)."));
+    return stolen;
+}
+function warCardTitle(rank, members, contrib) {
+    if (contrib <= 0)
+        return 'Reserve';
+    if (rank === 1)
+        return 'War Hero';
+    if (rank <= Math.max(1, Math.ceil(members / 10)))
+        return 'Vanguard';
+    return 'Soldier';
+}
+function placeWord(n) {
+    return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : "".concat(n, "th");
+}
+// Called once when a war-front battle ends (from settleFront), with the event's kingdom cache.
+function gloryOnSettle(nk, c, ev, now) {
+    if (ev.aborted)
+        return;
+    var flags = readExpansionFlags(nk);
+    if (!flags.glory && !flags.emperor)
+        return;
+    if (flags.glory) {
+        var ranked = [];
+        for (var u in ev.members)
+            ranked.push(u);
+        ranked.sort(function (a, b) { return ev.members[b].contrib - ev.members[a].contrib; });
+        var sides = ev.sides.slice().sort(function (a, b) { return b.score - a.score; });
+        for (var i = 0; i < ranked.length; i++) {
+            var u = ranked[i];
+            var m = ev.members[u];
+            var k = frontKingdom(nk, c, u);
+            if (!k)
+                continue;
+            var side = frontSide(ev, m.side);
+            var place = sides.map(function (s) { return s.id; }).indexOf(m.side) + 1;
+            var won = !!ev.winner && ev.winner === m.side;
+            var title = warCardTitle(i + 1, ranked.length, m.contrib);
+            var card = {
+                eventId: ev.id, name: ev.name, mode: ev.mode || ev.kind, at: ev.battleEndAt,
+                side: side ? side.name : '', place: place, sides: sides.length, won: won, draw: !ev.winner,
+                sideScore: side ? side.score : 0, contrib: m.contrib, captures: m.captures, sent: m.sent,
+                wounded: totalTroops(ev.wounded[u] || emptyTroops()), rank: i + 1, members: ranked.length, title: title,
+                share: "Crown of Dynasties, ".concat(ev.name, ": ").concat(side ? side.name : 'my side', " finished ").concat(placeWord(place), " of ").concat(sides.length).concat(won ? ' and won' : '', ". I scored ").concat(gloryNum(m.contrib), " points, took ").concat(m.captures, " forts and sent ").concat(gloryNum(m.sent), " troops. ").concat(title, ", #").concat(i + 1, " of ").concat(ranked.length, ".")
+            };
+            var list = (k.warCards || []).filter(function (x) { return x.eventId !== ev.id; });
+            k.warCards = [card].concat(list).slice(0, WAR_CARDS_KEEP);
+        }
+    }
+    var tri = flags.glory && ev.mode === 'tri_realm' && !!ev.winner;
+    var grand = flags.emperor && ev.mode === 'grand_emperor' ? grandEmperorOf(ev) : null;
+    if (!tri && !grand)
+        return;
+    for (var attempt = 0; attempt < 8; attempt++) {
+        var _a = readGlory(nk), doc = _a.doc, version = _a.version;
+        if (doc.settled.indexOf(ev.id) >= 0)
+            return;
+        var chron = [];
+        if (tri) {
+            var realm = frontSideRealm(ev.winner);
+            var realms = ev.sides.map(function (s) { return frontSideRealm(s.id); }).filter(function (r) { return r > 0; });
+            if (realm) {
+                doc.trophies[String(realm)] = { until: ev.battleEndAt + TROPHY_SEC, since: ev.battleEndAt, eventId: ev.id };
+                var king = kingOf(nk, realm, now);
+                var who = king ? { userId: king.kingId, name: king.kingName } : null;
+                if (!who) {
+                    var best = null;
+                    for (var u in ev.members) {
+                        var m = ev.members[u];
+                        if (m.side === ev.winner && (!best || m.contrib > best.contrib))
+                            best = { userId: u, name: m.name, contrib: m.contrib };
+                    }
+                    who = best ? { userId: best.userId, name: best.name } : null;
+                }
+                if (who) {
+                    doc.supreme = { userId: who.userId, name: who.name, realm: realm, realms: realms, until: ev.battleEndAt + SUPREME_SEC, eventId: ev.id };
+                    doc.hall = [].concat([{ userId: who.userId, name: who.name, realm: realm, at: ev.battleEndAt, eventId: ev.id, kind: 'supreme' }], doc.hall).slice(0, HALL_KEEP);
+                }
+                for (var _i = 0, realms_1 = realms; _i < realms_1.length; _i++) {
+                    var r = realms_1[_i];
+                    chron.push({ realm: r, text: r === realm
+                            ? "Kingdom ".concat(realm, " won the Tri-Realm War. The Golden Tri-Realm Trophy stands in our capital for 30 days").concat(who ? ", and ".concat(who.name, " is Supreme Emperor") : '', ".")
+                            : "Kingdom ".concat(realm, " won the Tri-Realm War").concat(who ? "; ".concat(who.name, " is Supreme Emperor for 30 days and blesses all three Kingdoms (+").concat(SUPREME_PCT, "% gathering and training)") : '', ".") });
+                }
+            }
+        }
+        if (grand) {
+            var realm = frontSideRealm(ev.winner);
+            doc.emperor = { userId: grand.userId, name: grand.name, realm: realm, since: ev.battleEndAt, until: ev.battleEndAt + EMPEROR_SEC, eventId: ev.id, festivalUntil: 0, festivalUsed: false, day: 0, titles: 0, debuffs: 0, gifts: 0 };
+            doc.hall = [].concat([{ userId: grand.userId, name: grand.name, realm: realm, at: ev.battleEndAt, eventId: ev.id, kind: 'grand' }], doc.hall).slice(0, HALL_KEEP);
+            for (var _b = 0, _c = ev.sides; _b < _c.length; _b++) {
+                var s = _c[_b];
+                var r = frontSideRealm(s.id);
+                if (r)
+                    chron.push({ realm: r, text: "".concat(grand.name, " of Kingdom ").concat(realm, " was crowned Grand Emperor and reigns over every Kingdom for 90 days.") });
+            }
+        }
+        doc.settled = [ev.id].concat(doc.settled).slice(0, 30);
+        try {
+            nk.storageWrite([gloryWrite(doc, version)]);
+        }
+        catch (_e) {
+            continue;
+        }
+        for (var _d = 0, chron_1 = chron; _d < chron_1.length; _d++) {
+            var x = chron_1[_d];
+            chronicleAdd(nk, x.realm, { key: "glory_".concat(ev.id), kind: 'kingdom', text: x.text }, now);
+        }
+        return;
+    }
+}
+// Truce badges for the war-front view: the side's pact with mine, if any.
+function truceBadge(nk, mySide, side, now) {
+    if (!nk || !mySide || mySide === side)
+        return { truce: '', truceEndsAt: 0 };
+    var p = pactBlocksSides(nk, mySide, side, now);
+    if (!p)
+        return { truce: '', truceEndsAt: 0 };
+    return { truce: pactStatus(p, now), truceEndsAt: pactEnds(p) };
+}
+// ---------------------------------------------------------------- bonuses on the castle
+// Copied onto the castle when it loads (with the expansion switches).
+function syncGlory(nk, state) {
+    var glory = expansionOn(state, 'glory'), emperor = expansionOn(state, 'emperor');
+    if (!glory && !emperor) {
+        state.glory = null;
+        return;
+    }
+    var now = nowSeconds();
+    var doc = readGlory(nk).doc;
+    var parts = [];
+    var sup = glory ? activeSupreme(doc, now) : null;
+    if (sup && sup.realms.indexOf(realmOfState(state)) >= 0)
+        parts.push({ label: "Supreme Emperor ".concat(sup.name, "'s blessing"), pct: { gather: SUPREME_PCT, training: SUPREME_PCT } });
+    var emp = emperor ? activeEmperor(doc, now) : null;
+    if (emp && emp.festivalUntil > now)
+        parts.push({ label: 'Global Festival', pct: { gather: FESTIVAL_PCT, training: FESTIVAL_PCT } });
+    var t = state.imperialTitle;
+    if (emperor && t && t.until > now && IMPERIAL_TITLES[t.id])
+        parts.push({ label: "Royal Title: ".concat(IMPERIAL_TITLES[t.id].name), pct: IMPERIAL_TITLES[t.id].pct });
+    state.glory = { parts: parts };
+}
+function gloryPercent(state, key) {
+    var g = state.glory;
+    if (!g)
+        return 0;
+    var p = 0;
+    for (var _i = 0, _a = g.parts; _i < _a.length; _i++) {
+        var x = _a[_i];
+        p += x.pct[key] || 0;
+    }
+    return p;
+}
+function gloryLabel(state, key) {
+    var g = state.glory;
+    return g ? g.parts.filter(function (x) { return !!x.pct[key]; }).map(function (x) { return x.label; }).join(', ') : '';
+}
+// ---------------------------------------------------------------- the map
+function gloryMapView(nk, state, now) {
+    var glory = expansionOn(state, 'glory'), emperor = expansionOn(state, 'emperor');
+    if (!glory && !emperor)
+        return { trophy: null, notice: '', skins: {} };
+    var doc = readGlory(nk).doc;
+    var realm = realmOfState(state);
+    var tr = glory ? doc.trophies[String(realm)] : null;
+    var sup = glory ? activeSupreme(doc, now) : null;
+    var emp = emperor ? activeEmperor(doc, now) : null;
+    var skins = {};
+    if (sup)
+        skins[sup.userId] = 'supreme';
+    if (emp)
+        skins[emp.userId] = 'emperor';
+    var notice = emp ? "Grand Emperor ".concat(emp.name, " of Kingdom ").concat(emp.realm, " reigns over every Kingdom").concat(emp.festivalUntil > now ? ' · Global Festival: +15% gathering and training' : '') : sup && sup.realms.indexOf(realm) >= 0 ? "Supreme Emperor ".concat(sup.name, " of Kingdom ").concat(sup.realm, " blesses this Kingdom (+").concat(SUPREME_PCT, "% gathering and training)") : '';
+    return {
+        trophy: tr && tr.until > now ? { name: 'Golden Tri-Realm Trophy', x: MAP_CENTER + TROPHY_DX, y: MAP_CENTER + TROPHY_DY, until: tr.until } : null,
+        notice: notice,
+        skins: skins
+    };
+}
+// ---------------------------------------------------------------- RPCs
+// war_report_card {}: the War Report Cards of your last five war-front events.
+var rpcWarReportCard = function (ctx, _logger, nk, payload) {
+    void payload;
+    var state = requireKingdom(ctx, nk);
+    return respond(state, { on: expansionOn(state, 'glory'), cards: (state.warCards || []) });
+};
+function emperorDay(emp, now) {
+    var day = dailyDayOf(now);
+    if (emp.day !== day) {
+        emp.day = day;
+        emp.titles = 0;
+        emp.debuffs = 0;
+        emp.gifts = 0;
+    }
+}
+function emperorView(nk, state, now) {
+    var on = expansionOn(state, 'emperor');
+    var doc = readGlory(nk).doc;
+    var emp = on ? activeEmperor(doc, now) : null;
+    var sup = expansionOn(state, 'glory') ? activeSupreme(doc, now) : null;
+    var mine = !!emp && emp.userId === state.userId;
+    var day = dailyDayOf(now);
+    var used = emp && emp.day === day ? emp : null;
+    var t = state.imperialTitle;
+    return {
+        on: on,
+        emperor: emp ? { userId: emp.userId, name: emp.name, realm: emp.realm, since: emp.since, until: emp.until, festivalUntil: emp.festivalUntil > now ? emp.festivalUntil : 0, festivalUsed: emp.festivalUsed } : null,
+        supreme: sup ? { userId: sup.userId, name: sup.name, realm: sup.realm, realms: sup.realms, until: sup.until } : null,
+        mine: mine,
+        left: mine ? { titles: TITLES_PER_DAY - (used ? used.titles : 0), debuffs: DEBUFFS_PER_DAY - (used ? used.debuffs : 0), gifts: GIFTS_PER_DAY - (used ? used.gifts : 0) } : null,
+        titles: Object.keys(IMPERIAL_TITLES).map(function (id) { return ({ id: id, name: IMPERIAL_TITLES[id].name, kind: IMPERIAL_TITLES[id].kind, effect: IMPERIAL_TITLES[id].effect }); }),
+        myTitle: t && t.until > now && IMPERIAL_TITLES[t.id] ? { id: t.id, name: IMPERIAL_TITLES[t.id].name, effect: IMPERIAL_TITLES[t.id].effect, until: t.until, by: t.by } : null,
+        hall: doc.hall.slice(0, 20),
+        rules: [
+            'The Grand Emperor reigns over every Kingdom for 90 days after the Grand Emperor War.',
+            "Each day the Grand Emperor can give ".concat(TITLES_PER_DAY, " Royal Titles (").concat(DEBUFFS_PER_DAY, " of them may be debuffs) and ").concat(GIFTS_PER_DAY, " Gift Chests (").concat(gloryNum(GIFT_GOLD), " Gold and two 15-minute speed-ups each) to any lord of any Kingdom."),
+            "Once in a reign the Grand Emperor can call a Global Festival: ".concat(FESTIVAL_PCT, "% faster gathering and training for every lord for 24 hours."),
+            "The Supreme Emperor (winner of a Tri-Realm War) blesses the three Kingdoms that fought with +".concat(SUPREME_PCT, "% gathering and training for 30 days.")
+        ]
+    };
+}
+function findLord(nk, req) {
+    var id = String(req.userId || '');
+    if (!id && req.name) {
+        var users = nk.usersGetUsername([String(req.name)]);
+        id = users && users.length ? users[0].userId : '';
+    }
+    return id ? loadKingdom(nk, id) : null;
+}
+// grand_emperor {} shows the reign; the Grand Emperor can also send
+//   {title: id, userId | name, requestId}   a Global Royal Title for 24 hours
+//   {gift: true, userId | name, requestId}  an Emperor Gift Chest
+//   {festival: true, requestId}             the Global Festival (once a reign)
+var rpcGrandEmperor = function (ctx, _logger, nk, payload) {
+    var req = parsePayload(payload);
+    for (var attempt = 0; attempt < 8; attempt++) {
+        var state = requireKingdom(ctx, nk);
+        var logged = findLoggedRequest(state, req.requestId);
+        if (logged)
+            return replayResponse(state, logged);
+        var now = nowSeconds();
+        if (!req.title && !req.gift && !req.festival)
+            return respond(state, { reign: emperorView(nk, state, now) });
+        if (!expansionOn(state, 'emperor'))
+            throw new Error('The Grand Emperor\'s reign opens later.');
+        var _a = readGlory(nk), doc = _a.doc, version = _a.version;
+        var emp = activeEmperor(doc, now);
+        if (!emp || emp.userId !== state.userId)
+            throw new Error('Only the reigning Grand Emperor can do that.');
+        emperorDay(emp, now);
+        var writes = [];
+        var result = void 0;
+        if (req.festival) {
+            if (emp.festivalUsed)
+                throw new Error('The Global Festival was held already in this reign.');
+            emp.festivalUsed = true;
+            emp.festivalUntil = now + FESTIVAL_SEC;
+            result = { festival: { until: emp.festivalUntil, percent: FESTIVAL_PCT } };
+        }
+        else {
+            var target = findLord(nk, req);
+            if (!target)
+                throw new Error('No lord goes by that name.');
+            if (target.userId === state.userId)
+                throw new Error('The Grand Emperor gives titles and gifts to other lords only.');
+            if (req.title) {
+                var def = IMPERIAL_TITLES[String(req.title)];
+                if (!def)
+                    throw new Error('Choose a Royal Title.');
+                if (emp.titles >= TITLES_PER_DAY)
+                    throw new Error("You gave ".concat(TITLES_PER_DAY, " Royal Titles today already."));
+                if (def.kind === 'debuff' && emp.debuffs >= DEBUFFS_PER_DAY)
+                    throw new Error("You gave ".concat(DEBUFFS_PER_DAY, " debuff titles today already."));
+                emp.titles += 1;
+                if (def.kind === 'debuff')
+                    emp.debuffs += 1;
+                target.imperialTitle = { id: String(req.title), until: now + TITLE_SEC, by: emp.name };
+                addMail(target, { category: 'system', title: "Royal Title: ".concat(def.name), body: "Grand Emperor ".concat(emp.name, " named you ").concat(def.name, ": ").concat(def.effect, ".") }, now);
+                result = { granted: { title: def.name, to: playerName(target), until: now + TITLE_SEC } };
+            }
+            else {
+                if (emp.gifts >= GIFTS_PER_DAY)
+                    throw new Error("You sent ".concat(GIFTS_PER_DAY, " Gift Chests today already."));
+                emp.gifts += 1;
+                addMail(target, { category: 'system', title: 'Emperor Gift Chest', body: "A gift from Grand Emperor ".concat(emp.name, "."), rewards: { resources: { gold: GIFT_GOLD }, items: { item_speedup_15m: 2 } } }, now);
+                result = { gift: { to: playerName(target), gold: GIFT_GOLD } };
+            }
+            writes.push(kingdomWrite(target));
+        }
+        result.reign = null;
+        logRequest(state, req.requestId, 'grand_emperor', result);
+        writes.push(gloryWrite(doc, version));
+        writes.push(kingdomWrite(state));
+        try {
+            nk.storageWrite(writes);
+        }
+        catch (_e) {
+            continue;
+        }
+        if (req.festival)
+            opsAudit(nk, 'game', state.userId, 'global_festival', { until: emp.festivalUntil }, now);
+        return respond(state, shallowWith(result, { reign: emperorView(nk, state, now) }));
+    }
+    throw new Error('The court is busy. Try again.');
+};
+// dev_glory {clear | titleAgeSec | festivalAgeSec}
+var rpcDevGlory = function (ctx, _logger, nk, payload) {
+    if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true')
+        throw new Error('Not available.');
+    var req = parsePayload(payload);
+    if (req.clear)
+        nk.storageDelete([{ collection: EVENTS_COLLECTION, key: GLORY_KEY, userId: SYSTEM_USER_ID }]);
+    if (req.festivalAgeSec !== undefined) {
+        var _a = readGlory(nk), doc = _a.doc, version = _a.version;
+        if (doc.emperor) {
+            doc.emperor.festivalUntil -= Number(req.festivalAgeSec);
+            nk.storageWrite([gloryWrite(doc, version)]);
+        }
+    }
+    if (req.titleAgeSec !== undefined) {
+        var state = requireKingdom(ctx, nk);
+        var t = state.imperialTitle;
+        if (t) {
+            t.until -= Number(req.titleAgeSec);
+            saveKingdom(nk, state.userId, state);
+        }
+    }
+    return JSON.stringify({ glory: readGlory(nk).doc });
+};
+// Package 61: KvK "Clash of Realms" (design, Week 2: External War). Behind the GM switch `clash`
+// (gm_expansion), off by default:
+//   Themed preparation days  each preparation day has a theme (Building and Research, Troop Training,
+//                            Healing and Revival); timers of that theme score double preparation points.
+//   War Buff                 the Kingdom that wins the preparation also strikes forts with +10% on Battle Day.
+//   Unity Lock               while a KvK battle is on, lords of the two Kingdoms cannot attack castles in
+//                            their own Kingdom: everyone fights the rival.
+//   Cross-Realm Teleport     on Battle Day a member can teleport their castle to the rival Kingdom for
+//                            free (`kvk_teleport`): it shows on the rival's map with a crimson [K#] nameplate,
+//                            and marches to the forts take half the time. It goes home by itself when the
+//                            battle ends, or with `kvk_teleport {home: true}`.
+//   Farm alts score nothing  captures by castles under level 10 pay no KvK points.
+//   14-day MVP titles        Top Prep Contributor, Top Rally Leader (most forts taken) and Top Garrison
+//                            Defender (most attacks repelled while in a garrison), with 100 Gems each.
+//   Seed brackets            KvK matchmaking pairs only Kingdoms of the same bracket (A, B, C or D by Might).
+var KVK_THEMES = [
+    { id: 'construction', name: 'Building and Research', queues: ['construction', 'research'] },
+    { id: 'training', name: 'Troop Training', queues: ['training'] },
+    { id: 'healing', name: 'Healing and Revival', queues: ['recovery'] }
+];
+var KVK_WAR_BUFF_PCT = 10;
+var KVK_MIN_CASTLE = 10;
+var KVK_MVP_SEC = 14 * 86400;
+var KVK_MVP_GEMS = 100;
+var KVK_TELEPORT_FACTOR = 0.5;
+var KVK_BRACKETS = [{ id: 'A', min: 20000000 }, { id: 'B', min: 5000000 }, { id: 'C', min: 1000000 }, { id: 'D', min: 0 }];
+function clashOn(nk) {
+    return !!readExpansionFlags(nk).clash;
+}
+function kvkTheme(now) {
+    return KVK_THEMES[dailyDayOf(now) % KVK_THEMES.length];
+}
+// Preparation points for a timer: double when its queue is today's theme.
+function kvkThemeFactor(state, queue, now) {
+    if (!queue || !expansionOn(state, 'clash'))
+        return 1;
+    return kvkTheme(now).queues.indexOf(queue) >= 0 ? 2 : 1;
+}
+function kvkBracketOf(might) {
+    for (var _i = 0, KVK_BRACKETS_1 = KVK_BRACKETS; _i < KVK_BRACKETS_1.length; _i++) {
+        var b = KVK_BRACKETS_1[_i];
+        if (might >= b.min)
+            return b.id;
+    }
+    return 'D';
+}
+function kvkSideRealm(sideId) {
+    return sideId.indexOf('realm_') === 0 ? Math.floor(Number(sideId.slice(6)) || 0) : 0;
+}
+// Called when the preparation is fixed: the winner gets the War Buff.
+function kvkWarBuffOnPrep(nk, ev, winner, at) {
+    if (!clashOn(nk))
+        return;
+    ev.warBuffSide = winner;
+    frontLog(ev, at, "".concat((frontSide(ev, winner) || { name: winner }).name, " carries the War Buff: +").concat(KVK_WAR_BUFF_PCT, "% on fort strikes for the battle."));
+}
+function kvkWarBuffFactor(ev, side) {
+    return ev.kind === 'kvk' && ev.warBuffSide === side ? 1 + KVK_WAR_BUFF_PCT / 100 : 1;
+}
+// Farm alts: a capture by a castle under level 10 pays no KvK points.
+function kvkLowCastle(nk, ev, atk) {
+    return ev.kind === 'kvk' && !!atk && atk.buildings.castle.level < KVK_MIN_CASTLE && clashOn(nk);
+}
+// Garrison credit for the Top Garrison Defender: every owner in a garrison that repels an attack.
+function kvkCreditDefenders(ev, garrison) {
+    if (ev.kind !== 'kvk')
+        return;
+    var seen = {};
+    for (var _i = 0, garrison_1 = garrison; _i < garrison_1.length; _i++) {
+        var g = garrison_1[_i];
+        if (seen[g.ownerId])
+            continue;
+        seen[g.ownerId] = true;
+        var m = ev.members[g.ownerId];
+        if (m)
+            m.defended = (m.defended || 0) + 1;
+    }
+}
+// Unity Lock: the message that refuses a castle attack, or ''.
+function kvkUnityLock(nk, state, now) {
+    if (!expansionOn(state, 'clash'))
+        return '';
+    var realm = realmOfState(state);
+    var ev = readFront(nk, 'kvk', '', now, realm).ev;
+    if (!ev || ev.settled || now < ev.battleStartAt || now >= ev.battleEndAt)
+        return '';
+    if (!ev.sides.some(function (s) { return kvkSideRealm(s.id) === realm; }))
+        return '';
+    return 'Unity Lock: while the KvK battle is on, your Kingdom fights only the rival Kingdom. Castle attacks at home wait until it ends.';
+}
+function kvkInvaderOf(ev, userId, now) {
+    var inv = (ev.invaders || {})[userId];
+    return inv && !ev.settled && now < ev.battleEndAt ? inv : null;
+}
+// Marches from a teleported castle take half the time.
+function kvkTravel(ev, state, trip, now) {
+    if (ev.kind !== 'kvk' || !kvkInvaderOf(ev, state.userId, now))
+        return trip;
+    return { sec: Math.max(0, Math.ceil(trip.sec * KVK_TELEPORT_FACTOR)), from: trip.from, notes: trip.notes.concat(['Teleported castle: half the march']) };
+}
+// MVP titles when the KvK battle ends.
+function kvkMvpOnSettle(nk, c, ev, now) {
+    if (ev.kind !== 'kvk' || ev.aborted || !clashOn(nk))
+        return;
+    var picks = [{ title: 'Top Prep Contributor', key: 'prep' }, { title: 'Top Rally Leader', key: 'captures' }, { title: 'Top Garrison Defender', key: 'defended' }];
+    var mvps = [];
+    var _loop_8 = function (p) {
+        var best = null;
+        for (var u in ev.members) {
+            var v = Number(ev.members[u][p.key] || 0);
+            if (v > 0 && (!best || v > best.value))
+                best = { userId: u, name: ev.members[u].name, value: v };
+        }
+        if (!best)
+            return "continue";
+        mvps.push({ title: p.title, userId: best.userId, name: best.name, value: best.value });
+        var k = frontKingdom(nk, c, best.userId);
+        if (!k)
+            return "continue";
+        var list = (k.kvkMvp || []).filter(function (x) { return x.until > now && !(x.eventId === ev.id && x.title === p.title); });
+        k.kvkMvp = list.concat([{ title: p.title, until: ev.battleEndAt + KVK_MVP_SEC, eventId: ev.id }]);
+        addMail(k, { category: 'system', title: "KvK MVP: ".concat(p.title), body: "You are ".concat(p.title, " of ").concat(ev.name, " for 14 days."), rewards: { resources: { gems: KVK_MVP_GEMS } } }, ev.battleEndAt);
+    };
+    for (var _i = 0, picks_1 = picks; _i < picks_1.length; _i++) {
+        var p = picks_1[_i];
+        _loop_8(p);
+    }
+    ev.mvps = mvps;
+    for (var _a = 0, mvps_1 = mvps; _a < mvps_1.length; _a++) {
+        var m = mvps_1[_a];
+        frontLog(ev, ev.battleEndAt, "MVP: ".concat(m.name, " is ").concat(m.title, " (").concat(m.value, ")."));
+    }
+}
+function kvkClashView(ev, state, now) {
+    if (ev.kind !== 'kvk' || !expansionOn(state, 'clash'))
+        return null;
+    var theme = kvkTheme(now);
+    var buff = ev.warBuffSide;
+    var invaders = (ev.invaders || {});
+    return {
+        theme: now < ev.battleStartAt ? { id: theme.id, name: theme.name } : null,
+        warBuff: buff ? (frontSide(ev, buff) || { name: '' }).name : '',
+        warBuffPercent: KVK_WAR_BUFF_PCT,
+        teleported: !!kvkInvaderOf(ev, state.userId, now),
+        invaders: ev.settled || now >= ev.battleEndAt ? 0 : Object.keys(invaders).length,
+        mvps: (ev.mvps || []).map(function (m) { return ({ title: m.title, name: m.name, value: m.value }); }),
+        rules: [
+            "Each preparation day has a theme: timers of that theme score double points. Today: ".concat(theme.name, "."),
+            "The Kingdom that wins the preparation strikes forts with +".concat(KVK_WAR_BUFF_PCT, "% on Battle Day."),
+            'Unity Lock: during the battle, castles of the same Kingdom cannot attack each other.',
+            'On Battle Day you can teleport your castle to the rival Kingdom for free: marches to the forts take half the time, and it comes home when the battle ends.',
+            "Castles under level ".concat(KVK_MIN_CASTLE, " score no capture points. MVP titles last 14 days and pay ").concat(KVK_MVP_GEMS, " Gems.")
+        ]
+    };
+}
+// Teleported castles of the rival Kingdom on this Kingdom's map, with crimson [K#] nameplates.
+function kvkInvadersMapView(nk, state, now) {
+    if (!expansionOn(state, 'clash'))
+        return [];
+    var realm = realmOfState(state);
+    var ev = readFront(nk, 'kvk', '', now, realm).ev;
+    if (!ev || ev.settled || now >= ev.battleEndAt)
+        return [];
+    var invaders = (ev.invaders || {});
+    var out = [];
+    for (var u in invaders) {
+        var i = invaders[u];
+        if (i.target !== realm)
+            continue;
+        out.push({ id: 'invader_' + u, x: i.x, y: i.y, label: i.name, level: i.level, nation: i.nation, ownerUserId: '', might: 0, mine: u === state.userId, banner: 'war', enemyTag: "K".concat(i.home), burningUntil: 0, shieldUntil: 0, statue: '', skin: '' });
+    }
+    return out;
+}
+// kvk_teleport {} moves your castle to the rival Kingdom for the battle; {home: true} brings it back.
+var rpcKvkTeleport = function (ctx, _logger, nk, payload) {
+    var req = parsePayload(payload);
+    return withFront(ctx, nk, JSON.stringify(shallowWith(req, { kind: 'kvk' })), function (state, ev, r, now) {
+        if (!expansionOn(state, 'clash'))
+            throw new Error('Cross-Realm Teleports open later.');
+        var m = ev.members[state.userId];
+        if (!m)
+            throw new Error('Join the KvK first.');
+        if (ev.settled || now < ev.battleStartAt || now >= ev.battleEndAt)
+            throw new Error('Teleports work only while the KvK battle is on.');
+        var invaders = (ev.invaders || {});
+        if (r.home) {
+            if (!invaders[state.userId])
+                throw new Error('Your castle is at home.');
+            delete invaders[state.userId];
+            ev.invaders = invaders;
+            frontLog(ev, now, "".concat(m.name, "'s castle went home."));
+            return { teleport: null };
+        }
+        if (invaders[state.userId])
+            return { already: true, teleport: invaders[state.userId] };
+        var home = realmOfState(state);
+        var rival = ev.sides.map(function (s) { return kvkSideRealm(s.id); }).filter(function (x) { return x && x !== home; })[0];
+        if (!rival)
+            throw new Error('No rival Kingdom to teleport to.');
+        var h = 0;
+        for (var i = 0; i < state.userId.length; i++)
+            h = (h * 31 + state.userId.charCodeAt(i)) % 3600;
+        var angle = (h / 10) * Math.PI / 180;
+        var inv = { name: playerName(state), home: home, target: rival, x: Math.round(MAP_CENTER + Math.cos(angle) * 300), y: Math.round(MAP_CENTER + Math.sin(angle) * 300), level: state.buildings.castle.level, nation: state.nation || "", at: now };
+        invaders[state.userId] = inv;
+        ev.invaders = invaders;
+        frontLog(ev, now, "".concat(m.name, " teleported into Kingdom ").concat(rival, "."));
+        return { teleport: inv };
+    });
+};
 // Package 45, third item set: Royal Ceasefire Pact (#12) and Supply Drop Beacon (#32).
 //   Ceasefire: a Guild leader holding the Pact proposes it to another Guild of the same Kingdom;
 //   when that Guild's leader accepts, members of the two Guilds cannot send attacks or scouts at
@@ -10459,7 +11788,7 @@ function liveHarbour(doc, id, now) {
 // The bridge a route crosses (a route passes at most one Imperial gate) and what it does to the trip.
 function bridgeEffect(doc, state, path, now) {
     var gates = passPoints().filter(function (p) { return p.wall === 90; });
-    var _loop_8 = function (i) {
+    var _loop_9 = function (i) {
         var gate = gates.filter(function (g) { return Math.abs(g.x - path[i].x) < 0.5 && Math.abs(g.y - path[i].y) < 0.5; })[0];
         if (!gate)
             return "continue";
@@ -10472,7 +11801,7 @@ function bridgeEffect(doc, state, path, now) {
         return { value: { factor: 1, note: '' } };
     };
     for (var i = 1; i < path.length - 1; i++) {
-        var state_4 = _loop_8(i);
+        var state_4 = _loop_9(i);
         if (typeof state_4 === "object")
             return state_4.value;
     }
@@ -11068,7 +12397,7 @@ var rpcRoyalMark = function (ctx, _logger, nk, payload) {
 };
 // Gathering speed from the Festival Lantern and the Outlaw mark (fixed when the march leaves).
 function gatherBoost(state) {
-    return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0) + blessingPercent(state, 'gather') + relicPercent(state)) / 100); // blessing: package 56; relics: package 57
+    return blitzSpeed(state) * (1 + ((lanternActive(state) ? LANTERN_PERCENT : 0) - (hasRoyalMark(state, 'outlaw') ? 10 : 0) + blessingPercent(state, 'gather') + relicPercent(state) + gloryPercent(state, 'gather')) / 100); // blessing: package 56; relics: package 57; glory: package 60
 }
 // ---------------------------------------------------------------- Forge patterns
 function patternOpen(state, r) {
@@ -11509,14 +12838,14 @@ function setGearOwner(state, uid, heroId) {
         throw new Error('You do not own that item.');
     if (heroId) {
         var recipe = FORGE_RECIPES.filter(function (r) { return r.id === item.recipeId; })[0];
-        var _loop_9 = function (i) {
+        var _loop_10 = function (i) {
             var r = FORGE_RECIPES.filter(function (x) { return x.id === list[i].recipeId; })[0];
             if (list[i].uid !== uid && list[i].heroId === heroId && r && recipe && r.slot === recipe.slot)
                 list[i].heroId = null;
         };
         // One item per slot per hero: the old one goes back to the armory.
         for (var i = 0; i < list.length; i++) {
-            _loop_9(i);
+            _loop_10(i);
         }
     }
     item.heroId = heroId;
@@ -12395,6 +13724,9 @@ function timerBreakdown(state, queue, base) {
     var bl = blessingPercent(state, queue); // package 56: the King's Heritage Blessing
     if (bl > 0)
         parts.push({ source: 'blessing', label: blessingLabel(state), percent: bl });
+    var gl = gloryPercent(state, queue); // package 60: Supreme Emperor, Global Festival, Royal Titles
+    if (gl !== 0)
+        parts.push({ source: 'glory', label: gloryLabel(state, queue), percent: gl });
     var royal = royalPercent(state, queue, nowSeconds()); // package 48: a royal post held this hour
     if (royal.percent > 0)
         parts.push({ source: 'royal', label: royal.label, percent: royal.percent });
@@ -12428,7 +13760,7 @@ function startTimer(state, key, queue, label, base, now) {
         map[k] = cur[k];
     map[key] = { key: key, queue: queue, label: label, startAt: now, base: b.base, reductions: b.reductions, percent: b.percent, capped: b.capped, reducedSeconds: b.reducedSeconds, shortcuts: [] };
     state.timers = map;
-    frontPrepAdd(state, base, now); // package 39: KvK preparation points
+    frontPrepAdd(state, base, now, queue); // package 39: KvK preparation points (themed days: package 61)
     return b.reducedSeconds;
 }
 function recordShortcut(state, key, source, label, seconds, now) {
@@ -14160,13 +15492,13 @@ var rpcRallyStart = function (ctx, _logger, nk, payload) {
         addSystemChat(g, "".concat(me.name, " opened a rally on ").concat(def.label, " (Lv.").concat(def.level, "). Departure at ").concat(new Date((now + wait) * 1000).toISOString().slice(11, 16), " UTC. Join from the Citadel tab."), now);
         var auto = autoJoinRally(nk, g, r, state, now); // package 41
         g.citadel = { rally: r, history: c.history || [], seq: seq };
-        var _loop_10 = function (i) {
+        var _loop_11 = function (i) {
             var uid = g.members[i].userId;
             if (uid !== me.userId && !r.participants.some(function (p) { return p.userId === uid; }))
                 pushNotifySafe(nk, _logger, ctx.env, uid, 'guild', 'rally', { name: me.name, target: "".concat(def.label, " (Lv.").concat(def.level, ")"), min: Math.max(1, Math.round(wait / 60)) }, now);
         };
         for (var i = 0; i < g.members.length; i++) {
-            _loop_10(i);
+            _loop_11(i);
         }
         return { kingdoms: auto, result: { started: r.id, autoJoined: auto.length } };
     });
@@ -14356,7 +15688,7 @@ function defensePower(defender, embassy) {
     // Package 22: Fortification adds to the Wall; Shield Craft and Bulwark strengthen the garrison.
     var wallPercent = WALL_BONUS_PERCENT * Math.max(0, defender.buildings.wall.level - 1) + researchPercent(defender, 'siege_walls');
     var wallNow = Math.round(wallPercent * wallHpPercent(defender, nowSeconds())) / 100; // a damaged Wall protects less (items_final.ts)
-    var guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + resistancePercent(defender) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
+    var guard = 1 + (researchPercent(defender, 'mil_shields') + talentPercent(defender, 'war_defense') + governorPercent(defender, 'garrison_defense') + beastPercent(defender, 'defense') + (decreeActive(defender, 'martial_law') ? 5 : 0) + blessingPercent(defender, 'garrison') + resistancePercent(defender) + territoryPercent(defender) + (onHighGround(defender.coords) ? 10 : 0)) / 100; // hills: package 42 // beast and decree: package 43
     var home = homeTroopsOf(defender);
     // Mercenary Contract (package 45): 1,000 hired Infantry add power to the garrison and take no wounds.
     var hired = itemEffectActive(defender, 'mercenary_contract', nowSeconds()) ? { infantry: home.infantry + 1000, ranged: home.ranged, cavalry: home.cavalry } : home;
@@ -14549,6 +15881,7 @@ function resolveEntry(nk, c, defender, doc, e) {
         defender.resources.gold -= loot.gold;
         applyCastleDefeat(defender, at, e.fromName);
         markResistance(defender, at); // package 57: Spirit of Resistance
+        markCastleAftermath(nk, defender, at); // package 58: smoke and the shield timer on the map
         if (defender.activeBuffs && defender.activeBuffs.guardiansSealArmed) {
             defender.activeBuffs = { shieldUntil: Math.max(shieldUntil(defender), at + GUARDIAN_SHIELD_SEC), antiScoutUntil: defender.activeBuffs.antiScoutUntil, guardiansSealArmed: false };
         }
@@ -14584,7 +15917,7 @@ function resolveEntry(nk, c, defender, doc, e) {
     }, at);
     // War Heat-Map (package 54): the battle, any ambush and any duel mark the map for 24 hours.
     var realm = realmOfState(defender);
-    var heat = { x: defender.coords.x, y: defender.coords.y, at: at, kind: 'attack', a: e.fromName, d: dName, aId: sender.userId, dId: defender.userId, winner: '' };
+    var heat = { x: defender.coords.x, y: defender.coords.y, at: at, kind: 'attack', a: e.fromName, d: dName, aId: sender.userId, dId: defender.userId, winner: '', ap: power, dp: def.total, aw: Math.round(atkFrac * 100), dw: Math.round(defFrac * 100), ah: heroNameOf(sender), dh: heroNameOf(defender), an: sender.nation || '', dn: defender.nation || '' }; // live clash HUD: package 58
     recordClash(nk, realm, shallowWith(heat, { kind: 'attack', winner: win ? 'attacker' : 'defender' }));
     if (amb.cut > 0)
         recordClash(nk, realm, shallowWith(heat, { kind: 'ambush', winner: 'defender' }));
@@ -14702,6 +16035,8 @@ function pvpMapMarches(nk, state, now) {
         var line = pvpLine(m.id, state.userId, name, state.nation || '', m.kind, m.targetName, from, { x: m.targetX, y: m.targetY }, totalTroops(m.troops), m.departAt, m.arriveAt, m.status, m.returnAt, m.travelSec, now);
         if (m.path)
             line.path = m.path;
+        var lead = leadHero(state); // package 58: hero icon over your own attack
+        line.heroId = lead ? lead.heroId : '';
         out.push(line);
     }
     var w = watchtowerLevel(state);
@@ -14812,6 +16147,11 @@ var rpcPvpDispatch = function (ctx, _logger, nk, payload) {
         throw new Error('That castle is gone.');
     if (realmOfState(t) !== realmOfState(state))
         throw new Error('That castle is in another Kingdom.');
+    if (kind === 'attack') {
+        var lock = kvkUnityLock(nk, state, now);
+        if (lock)
+            throw new Error(lock);
+    } // package 61
     var tName = t.castleName || playerName(t);
     if (marchesInUse(state) >= marchSlots(state))
         throw new Error("All ".concat(marchSlots(state), " march slots are in use."));
@@ -14879,9 +16219,11 @@ var rpcPvpDispatch = function (ctx, _logger, nk, payload) {
     var id = "pm_".concat(state.userId.slice(0, 8), "_").concat(targetId.slice(0, 8), "_").concat(now, "_").concat(seq); // the target in the id: the seq counts per target, so two castles attacked in one second gave one id
     var ground = terrainAt(t.coords); // the battle is fought at the target castle (terrain.ts)
     var attackCond = withTerrain(huntConditions(state), ground);
-    var power = kind === 'scout' ? 0
+    var power0 = kind === 'scout' ? 0
         : kind === 'attack' ? Math.round(powerWith(attackCond, troops) * (1 + siegeAttackPercent(state) / 100) * (itemEffectActive(state, 'battle_elixir', now) ? 1.15 : 1)) // Siege Engineers (package 22), Battle Elixir (45)
             : huntPower(state, troops);
+    var squad = kind === 'attack' ? useTribeSquad(state, now) : null; // package 59: a hired tribe warband joins the attack
+    var power = power0 + (squad ? squad.power : 0);
     var march = { id: id, kind: kind, targetId: targetId, targetName: tName, troops: troops, power: power, departAt: now, arriveAt: now + travel, returnAt: now + 2 * travel, travelSec: travel, status: 'outbound', outcome: '', wounded: emptyTroops(), loot: { food: 0, timber: 0, gold: 0 }, fromX: state.coords.x, fromY: state.coords.y, targetX: t.coords.x, targetY: t.coords.y };
     if (req.sea)
         march.path = path;
@@ -14891,6 +16233,8 @@ var rpcPvpDispatch = function (ctx, _logger, nk, payload) {
         if (req.duel)
             march.duel = true;
     } // Champion Duel (package 54)
+    if (squad)
+        march.squad = { name: squad.name, power: squad.power }; // package 59
     setHomeTroops(state, subTroops(homeTroopsOf(state), troops));
     var ms = (state.pvpMarches || []).slice();
     ms.push(march);
@@ -16008,7 +17352,7 @@ function groupReports(all, includeResolved, nk) {
     var page = list.slice(0, MOD_LIST_LIMIT);
     // Whether the message is still in chat, and hidden.
     var guilds = {};
-    var _loop_11 = function (i) {
+    var _loop_12 = function (i) {
         var e = page[i];
         if (!(e.guildId in guilds))
             guilds[e.guildId] = loadGuild(nk, e.guildId);
@@ -16020,7 +17364,7 @@ function groupReports(all, includeResolved, nk) {
         e.authorMutedUntil = m ? m.mutedUntil || 0 : 0;
     };
     for (var i = 0; i < page.length; i++) {
-        _loop_11(i);
+        _loop_12(i);
     }
     return page;
 }
@@ -16736,13 +18080,13 @@ function rewardText(r) {
     if (r.gems)
         parts.push("+".concat(fmt(r.gems), " Gems"));
     if (r.items) {
-        var _loop_12 = function (k) {
+        var _loop_13 = function (k) {
             var def = INVENTORY_DEFS.filter(function (d) { return d.id === k; })[0];
             if (r.items[k] > 0)
                 parts.push("".concat(r.items[k], "\u00D7 ").concat(def ? def.name : k));
         };
         for (var k in r.items) {
-            _loop_12(k);
+            _loop_13(k);
         }
     }
     return parts.join(' · ');
@@ -19333,14 +20677,14 @@ function notifyDue(state, now) {
     var n = notifyOf(state);
     var raw = [];
     var b = state.buildings;
-    var _loop_13 = function (k) {
+    var _loop_14 = function (k) {
         if (b[k] && b[k].upgradeFinishAt > now) {
             var def = CITY_BUILDINGS.filter(function (x) { return x.key === k; })[0];
             raw.push({ category: 'construction', title: "".concat(def ? def.name : k, " Lv.").concat(b[k].level + 1, " is finished."), at: b[k].upgradeFinishAt });
         }
     };
     for (var k in b) {
-        _loop_13(k);
+        _loop_14(k);
     }
     if (state.activeResearch && state.activeResearch.finishAt > now) {
         var r = researchNode(state.activeResearch.researchId);
@@ -20070,6 +21414,7 @@ var rpcChronicleView = function (ctx, logger, nk, payload) {
             entries: list.map(function (e) { return ({ key: e.key, kind: e.kind, day: e.day, at: e.at, text: e.text, mine: e.userId === state.userId || (!!e.guildId && e.guildId === state.guildId) }); }),
             total: all.length,
             hallOfFame: hall,
+            timelapse: territoryTimelapse(nk, realmOfState(state), now), // package 58
             notYet: 'Outer Sanctums, the King\'s Heritage Blessing and Royal Reward Chests are open in the King\'s Realm.'
         }
     });
@@ -21348,7 +22693,7 @@ function acGuard(ctx, nk, rpc) {
     var refused = null;
     var doc = updateRateDoc(nk, ctx.userId, function (d) {
         refused = null;
-        var _loop_14 = function (i) {
+        var _loop_15 = function (i) {
             var b = g.buckets[i];
             var lim = AC_LIMITS[b];
             var list = (d.b[b] || []).filter(function (t) { return t > now - lim.windowSec; });
@@ -21357,7 +22702,7 @@ function acGuard(ctx, nk, rpc) {
             d.b[b] = list;
         };
         for (var i = 0; i < g.buckets.length; i++) {
-            _loop_14(i);
+            _loop_15(i);
         }
         if (refused) {
             d.hits = pruneTimes(d.hits.concat([now]), now - 3600, 50);
@@ -21575,7 +22920,7 @@ var rpcGmAcAppealResolve = function (ctx, _logger, nk, payload) {
 function detectorStats(nk) {
     var all = allAlerts(nk);
     var out = [];
-    var _loop_15 = function (kind) {
+    var _loop_16 = function (kind) {
         var list = all.filter(function (a) { return a.kind === kind; });
         var confirmed = list.filter(function (a) { return a.status === 'confirmed'; }).length;
         var dismissed = list.filter(function (a) { return a.status === 'dismissed'; }).length;
@@ -21589,7 +22934,7 @@ function detectorStats(nk) {
         });
     };
     for (var kind in AC_DETECTORS) {
-        _loop_15(kind);
+        _loop_16(kind);
     }
     return out;
 }
@@ -21835,7 +23180,7 @@ function findOpponent(nk, state, a, mine, seed) {
         return true;
     });
     var bands = [100, 200, 400];
-    var _loop_16 = function (b) {
+    var _loop_17 = function (b) {
         var fit = candidates.filter(function (r) { return Math.abs(r.score - a.rating) <= bands[b]; });
         if (fit.length > 0) {
             var r = fit[seed % fit.length];
@@ -21843,7 +23188,7 @@ function findOpponent(nk, state, a, mine, seed) {
         }
     };
     for (var b = 0; b < bands.length; b++) {
-        var state_5 = _loop_16(b);
+        var state_5 = _loop_17(b);
         if (typeof state_5 === "object")
             return state_5.value;
     }
@@ -21862,7 +23207,7 @@ function simulateArena(mine, theirs, seed) {
         round++;
         // Faster heroes act first; ties alternate by slot, attacker first.
         var order = fighters.filter(function (f) { return f.hp > 0; }).sort(function (x, y) { return (y.spd - x.spd) || (x.slot - y.slot) || (x.side - y.side); });
-        var _loop_17 = function (i) {
+        var _loop_18 = function (i) {
             var f = order[i];
             if (f.hp <= 0)
                 return "continue";
@@ -21908,7 +23253,7 @@ function simulateArena(mine, theirs, seed) {
             }
         };
         for (var i = 0; i < order.length; i++) {
-            var state_6 = _loop_17(i);
+            var state_6 = _loop_18(i);
             if (state_6 === "break")
                 break;
         }
@@ -22061,7 +23406,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
     var ids = (req.heroIds || []).map(function (x) { return String(x); });
     if (ids.length < 1 || ids.length > ARENA_TEAM_SIZE)
         throw new Error("Choose 1 to ".concat(ARENA_TEAM_SIZE, " heroes."));
-    var _loop_18 = function (i) {
+    var _loop_19 = function (i) {
         if (ids.indexOf(ids[i]) !== i)
             throw new Error('Each hero can stand in one place only.');
         var lent = borrowedHeroOf(state, now);
@@ -22069,7 +23414,7 @@ var rpcArenaTeamSet = function (ctx, _logger, nk, payload) {
             throw new Error('You can only field heroes you own or have borrowed.');
     };
     for (var i = 0; i < ids.length; i++) {
-        _loop_18(i);
+        _loop_19(i);
     }
     a.team = ids;
     saveArena(state, a);
@@ -23106,7 +24451,7 @@ function syncCourt(nk, now, realm) {
         var cleared = court.bookings.filter(function (b) { return b.status === 'pending' || (b.status === 'approved' && b.start > now); });
         var writes = [];
         var touched = {};
-        var _loop_19 = function (i) {
+        var _loop_20 = function (i) {
             var b = cleared[i];
             var wasApproved = b.status === 'approved';
             b.status = 'cleared';
@@ -23124,7 +24469,7 @@ function syncCourt(nk, now, realm) {
             addMail(k, { category: 'system', title: 'Royal appointment cleared', body: "A new reign began, so your ".concat(ROYAL_POSTS[b.position].name, " slot that had not started was cleared.") }, now);
         };
         for (var i = 0; i < cleared.length; i++) {
-            _loop_19(i);
+            _loop_20(i);
         }
         for (var u in touched)
             writes.push(kingdomWrite(touched[u]));
@@ -23296,8 +24641,8 @@ var rpcDevRoyal = function (ctx, _logger, nk, payload) {
     if (req.shiftHolds) {
         // Move the caller's appointments earlier by N seconds (to see a slot start and end).
         var state = requireKingdom(ctx, nk);
-        var s_1 = Number(req.shiftHolds);
-        state.royalHolds = royalHolds(state).map(function (h) { return shallowWith(h, { start: h.start - s_1, end: h.end - s_1 }); });
+        var s_2 = Number(req.shiftHolds);
+        state.royalHolds = royalHolds(state).map(function (h) { return shallowWith(h, { start: h.start - s_2, end: h.end - s_2 }); });
         saveKingdom(nk, state.userId, state);
         return JSON.stringify({ holds: state.royalHolds });
     }
@@ -23487,7 +24832,10 @@ function resolveFrontArrival(nk, c, ev, p) {
         frontLog(ev, p.arriveAt, "Underdog Resistance: ".concat((frontSide(ev, fort.holder) || { name: 'the holder' }).name, " defends ").concat(def.name, " with +").concat(Math.round((underdog - 1) * 100), "%."));
     }
     var atk = frontKingdom(nk, c, p.ownerId);
-    if (p.power > garrisonPower) {
+    var tribal = tribalFactor(nk, ev, p.side); // package 59: the tribes fight for the highest bidder
+    var warBuff = kvkWarBuffFactor(ev, p.side); // package 61: the KvK preparation winner's War Buff
+    var strike = tribal * warBuff > 1 ? Math.round(p.power * tribal * warBuff) : p.power;
+    if (strike > garrisonPower) {
         var prevHolder = fort.holder;
         for (var i = 0; i < fort.garrison.length; i++) {
             var g = fort.garrison[i];
@@ -23507,8 +24855,10 @@ function resolveFrontArrival(nk, c, ev, p) {
         // Anti-point-trading checks.
         var refused = '';
         // (These rules stop players trading points; the NPC Empire of an invasion is exempt.)
-        if (prevHolder && prevHolder !== 'empire' && garrisonPower < p.power * FRONT_MIN_GARRISON_SHARE)
+        if (prevHolder && prevHolder !== 'empire' && garrisonPower < strike * FRONT_MIN_GARRISON_SHARE)
             refused = 'the garrison was under 30% of your power';
+        else if (kvkLowCastle(nk, ev, atk))
+            refused = "castles under level ".concat(KVK_MIN_CASTLE, " score no KvK points"); // package 61
         else if ((fort.lastPaid[p.side] || 0) > p.arriveAt - FRONT_CAPTURE_COOLDOWN)
             refused = 'your side was paid for this fort in the last 10 minutes';
         else if (prevHolder && prevHolder !== 'empire') {
@@ -23529,7 +24879,7 @@ function resolveFrontArrival(nk, c, ev, p) {
         }
         frontLog(ev, p.arriveAt, "".concat(side ? side.name : p.side, " took ").concat(def.name).concat(refused ? " (no capture points: ".concat(refused, ")") : " (+".concat(def.capture, ")"), "."));
         if (atk)
-            addPvpReport(atk, { kind: 'attack', title: "You took ".concat(def.name), lines: ["Your ".concat(p.power, " power beat ").concat(garrisonPower, "."), refused ? "No capture points: ".concat(refused, ".") : "+".concat(def.capture, " points for your side.")], outcome: 'victory' }, p.arriveAt);
+            addPvpReport(atk, { kind: 'attack', title: "You took ".concat(def.name), lines: ["Your ".concat(strike, " power").concat(tribal > 1 ? ' (with the tribes)' : '', " beat ").concat(garrisonPower, "."), refused ? "No capture points: ".concat(refused, ".") : "+".concat(def.capture, " points for your side.")], outcome: 'victory' }, p.arriveAt);
     }
     else {
         var hurt = scaleTroops(p.troops, 0.3);
@@ -23538,8 +24888,10 @@ function resolveFrontArrival(nk, c, ev, p) {
         if (m)
             m.contrib += 5;
         frontLog(ev, p.arriveAt, "An attack on ".concat(def.name, " was repelled."));
+        kvkCreditDefenders(ev, fort.garrison); // package 61: Top Garrison Defender
+        var stolen = rallyBreak(nk, ev, fort.holder, p.side, p.power, garrisonPower, p.arriveAt); // package 60: Rally Break
         if (atk)
-            addPvpReport(atk, { kind: 'attack', title: "Repelled at ".concat(def.name), lines: ["Your ".concat(p.power, " power against ").concat(garrisonPower, ". ").concat(totalTroops(hurt), " wounded (revival camp); the rest are home.")], outcome: 'defeat' }, p.arriveAt);
+            addPvpReport(atk, { kind: 'attack', title: "Repelled at ".concat(def.name), lines: ["Your ".concat(p.power, " power against ").concat(garrisonPower, ". ").concat(totalTroops(hurt), " wounded (revival camp); the rest are home.")].concat(stolen ? ["The defenders broke your rally and took ".concat(stolen, " points from your side.")] : []), outcome: 'defeat' }, p.arriveAt);
     }
 }
 // Runs arrivals and scoring up to now, and closes the battle when it is over.
@@ -23561,7 +24913,8 @@ function settleFront(nk, c, ev, now) {
         if (sorted[0].prep > sorted[1].prep) {
             sorted[0].score += 100;
             frontLog(ev, ev.battleStartAt, "".concat(sorted[0].name, " won the preparation (").concat(sorted[0].prep, " to ").concat(sorted[1].prep, ") and starts with 100 points."));
-        }
+            kvkWarBuffOnPrep(nk, ev, sorted[0].id, ev.battleStartAt);
+        } // War Buff: package 61
         changed = true;
     }
     // (Values read from storage do not keep object identity, so split by time, not by reference.)
@@ -23610,6 +24963,8 @@ function settleFront(nk, c, ev, now) {
         }
         ev.settled = true;
         noteKvkResult(nk, ev, ev.battleEndAt); // package 57: Kingdom Relics and the Hall of Fame
+        gloryOnSettle(nk, c, ev, now); // package 60: War Report Cards, Trophy, Supreme and Grand Emperor
+        kvkMvpOnSettle(nk, c, ev, now); // package 61: 14-day KvK MVP titles
         frontLog(ev, ev.battleEndAt, "The battle is over. ".concat(ev.reason, " ").concat(returned, " troops marched home."));
         for (var u in ev.members) {
             var k = frontKingdom(nk, c, u);
@@ -23640,11 +24995,11 @@ function frontView(ev, state, now, nk) {
     return {
         id: ev.id, kind: ev.kind, name: ev.name, phase: frontPhase(ev, now),
         prepStartAt: ev.prepStartAt, battleStartAt: ev.battleStartAt, battleEndAt: ev.battleEndAt, travelSec: ev.travelSec,
-        sides: ev.sides.map(function (s) { return ({ id: s.id, name: s.name, score: s.score, prep: s.prep, mine: !!me && me.side === s.id }); }),
+        sides: ev.sides.map(function (s) { return shallowWith({ id: s.id, name: s.name, score: s.score, prep: s.prep, mine: !!me && me.side === s.id }, truceBadge(nk, me ? me.side : '', s.id, now)); }), // truce: package 60
         forts: ev.forts.map(function (f) {
             var d = fortDefOf(ev, f.id);
             var holder = f.holder ? frontSide(ev, f.holder) : null;
-            var trip = frontTravelSec(nk || null, ev, state, f.id, now, sea);
+            var trip = kvkTravel(ev, state, frontTravelSec(nk || null, ev, state, f.id, now, sea), now); // teleport: package 61
             return { id: f.id, name: d.name, perMin: d.perMin, capture: d.capture, holder: holder ? holder.name : '', mine: !!me && f.holder === me.side, garrison: f.garrison.reduce(function (s, g) { return s + totalTroops(g.troops); }, 0), power: f.garrison.length ? f.garrison.reduce(function (s, g) { return s + g.power; }, 0) : d.guard,
                 travelSec: trip.sec, route: trip.from ? [trip.from].concat(trip.notes).join(' · ') : '' };
         }),
@@ -23656,6 +25011,8 @@ function frontView(ev, state, now, nk) {
         mode: ev.mode || ev.kind, aborted: !!ev.aborted, equalized: !!ev.equalized, revivePercent: ev.revivePercent === undefined ? FRONT_REVIVE_PERCENT : ev.revivePercent,
         nextWaveAt: ev.npc && !ev.settled ? ev.npc.next : 0, nextWavePower: ev.npc && !ev.settled ? ev.npc.power : 0,
         grandEmperor: grandEmperorOf(ev),
+        tribes: tribeBidView(ev, state), // package 59
+        clash: kvkClashView(ev, state, now), // package 61
         log: ev.log.slice(-8).reverse(),
         rules: (ev.mode === 'naval_armada' ? ['Fleets sail from the harbour that gets them there soonest. A harbour your Guild holds and monsoon winds make the sailing faster, so each harbour shows your own sailing time.'] : []).concat([
             'Send troops to a fort: reinforce one your side holds, or attack it. Held forts score every minute.',
@@ -23777,11 +25134,12 @@ var rpcFrontSend = function (ctx, _logger, nk, payload) {
         state.troops.ranged -= troops.ranged;
         state.troops.cavalry -= troops.cavalry;
         ev.seq += 1;
-        var power = ev.equalized ? totalTroops(troops) * 30 : huntPower(state, troops); // equalized modes ignore research and heroes
-        var trip = frontTravelSec(nk, ev, state, fort.id, now); // war_modes.ts: Naval Armada sails from the real harbours
+        var squad = ev.equalized ? null : useTribeSquad(state, now); // package 59: a hired tribe warband
+        var power = (ev.equalized ? totalTroops(troops) * 30 : huntPower(state, troops)) + (squad ? squad.power : 0); // equalized modes ignore research and heroes
+        var trip = kvkTravel(ev, state, frontTravelSec(nk, ev, state, fort.id, now), now); // teleport: package 61; war_modes.ts: Naval Armada sails from the real harbours
         ev.pending.push({ ownerId: state.userId, side: m.side, troops: troops, power: power, fortId: fort.id, arriveAt: now + trip.sec, seq: ev.seq });
         m.sent += totalTroops(troops);
-        return { sent: { fortId: fort.id, power: power, arriveAt: now + trip.sec, travelSec: trip.sec, from: trip.from, notes: trip.notes } };
+        return { sent: { fortId: fort.id, power: power, arriveAt: now + trip.sec, travelSec: trip.sec, from: trip.from, notes: squad ? trip.notes.concat(["".concat(squad.name, ": +").concat(squad.power, " power")]) : trip.notes } };
     });
 };
 var rpcFrontRevive = function (ctx, _logger, nk, payload) {
@@ -23863,9 +25221,12 @@ function matchRealms(nk, only) {
             skipped.push(r);
     }
     eligible.sort(function (x, y) { return might[x] - might[y]; });
+    var seeded = clashOn(nk);
     var best = [];
     var bestRatio = 0;
     for (var i = 0; i + 1 < eligible.length; i++) {
+        if (seeded && kvkBracketOf(might[eligible[i]]) !== kvkBracketOf(might[eligible[i + 1]]))
+            continue; // package 61: seed brackets
         var lo = Math.max(1, might[eligible[i]]), hi = Math.max(1, might[eligible[i + 1]]);
         var ratio = lo / hi;
         if (ratio > bestRatio) {
@@ -23874,7 +25235,7 @@ function matchRealms(nk, only) {
         }
     }
     if (best.length < 2)
-        throw new Error("Two Kingdoms with at least ".concat(KVK_MIN_PLAYERS, " players each are needed."));
+        throw new Error(seeded ? "Two Kingdoms of the same bracket with at least ".concat(KVK_MIN_PLAYERS, " players each are needed.") : "Two Kingdoms with at least ".concat(KVK_MIN_PLAYERS, " players each are needed."));
     return { a: best[0], b: best[1], might: might, skipped: skipped };
 }
 var rpcGmKvkMatch = function (ctx, _logger, nk, payload) {
@@ -23888,7 +25249,7 @@ var rpcGmKvkMatch = function (ctx, _logger, nk, payload) {
     var travel = dev && req.travelSec !== undefined ? Number(req.travelSec) : FRONT_TRAVEL_SEC;
     var id = "kvk_".concat(m.a, "_").concat(m.b, "_").concat(now);
     var ev = newFront(id, 'kvk', "KvK: Kingdom ".concat(m.a, " vs Kingdom ").concat(m.b), now, now + prep, now + prep + battle, travel, [{ id: 'realm_' + m.a, name: "Kingdom ".concat(m.a), score: 0, prep: 0 }, { id: 'realm_' + m.b, name: "Kingdom ".concat(m.b), score: 0, prep: 0 }]);
-    frontLog(ev, now, "Matched on Might: Kingdom ".concat(m.a, " (").concat(m.might[m.a], ") and Kingdom ").concat(m.b, " (").concat(m.might[m.b], ")."));
+    frontLog(ev, now, "Matched on Might: Kingdom ".concat(m.a, " (").concat(m.might[m.a], ") and Kingdom ").concat(m.b, " (").concat(m.might[m.b], ")").concat(clashOn(nk) ? ", bracket ".concat(kvkBracketOf(m.might[m.a])) : '', "."));
     nk.storageWrite([
         { collection: EVENTS_COLLECTION, key: 'front_' + id, userId: SYSTEM_USER_ID, value: ev, version: '*', permissionRead: 0, permissionWrite: 0 },
         { collection: EVENTS_COLLECTION, key: 'front_kvk_current', userId: SYSTEM_USER_ID, value: { id: id }, permissionRead: 0, permissionWrite: 0 }
@@ -23898,7 +25259,7 @@ var rpcGmKvkMatch = function (ctx, _logger, nk, payload) {
 };
 // Preparation points: every timer a KvK member starts during preparation (building, training,
 // research, healing) scores 1 point per 10 seconds of base time, up to 3,000 a day. Called from startTimer.
-function frontPrepAdd(state, baseSeconds, now) {
+function frontPrepAdd(state, baseSeconds, now, queue) {
     var fp = state.frontPrep;
     if (!fp || !fp.eventId || (fp.until && now >= fp.until))
         return;
@@ -23908,7 +25269,7 @@ function frontPrepAdd(state, baseSeconds, now) {
         fp.today = 0;
     }
     // Seconds carry over, so many short timers count as much as one long one.
-    var secs = (fp.secs || 0) + Math.max(0, baseSeconds);
+    var secs = (fp.secs || 0) + Math.max(0, baseSeconds) * kvkThemeFactor(state, queue || '', now); // themed days: package 61
     var whole = Math.floor(secs / 10);
     fp.secs = secs - whole * 10;
     var add = Math.max(0, Math.min(FRONT_PREP_DAILY_CAP - fp.today, whole));
@@ -23950,16 +25311,16 @@ var rpcDevFront = function (ctx, _logger, nk, payload) {
         var _a = readFront(nk, kind, String(req.eventId || ''), now, callerRealm), ev = _a.ev, version = _a.version;
         if (!ev)
             throw new Error('No event.');
-        var s_2 = Number(req.shift);
-        ev.prepStartAt -= s_2;
-        ev.battleStartAt -= s_2;
-        ev.battleEndAt -= s_2;
-        ev.lastTick -= s_2;
-        ev.pending.forEach(function (p) { p.arriveAt -= s_2; });
+        var s_3 = Number(req.shift);
+        ev.prepStartAt -= s_3;
+        ev.battleStartAt -= s_3;
+        ev.battleEndAt -= s_3;
+        ev.lastTick -= s_3;
+        ev.pending.forEach(function (p) { p.arriveAt -= s_3; });
         ev.forts.forEach(function (f) { for (var k in f.lastPaid)
-            f.lastPaid[k] -= s_2; });
+            f.lastPaid[k] -= s_3; });
         if (ev.npc)
-            ev.npc.next -= s_2;
+            ev.npc.next -= s_3;
         nk.storageWrite([{ collection: EVENTS_COLLECTION, key: 'front_' + ev.id, userId: SYSTEM_USER_ID, value: ev, version: version, permissionRead: 0, permissionWrite: 0 }]);
         return JSON.stringify({ eventId: ev.id });
     }
@@ -24072,7 +25433,7 @@ function settleSocial(s, now) {
 // Runs an action, then copies the perks to the caller (and to every member when they changed).
 function withSocial(ctx, nk, payload, act) {
     var req = parsePayload(payload);
-    var _loop_20 = function (attempt) {
+    var _loop_21 = function (attempt) {
         var now = nowSeconds();
         var state = requireKingdom(ctx, nk);
         var _a = requireGuild(nk, state), g = _a.g, me = _a.me;
@@ -24087,7 +25448,7 @@ function withSocial(ctx, nk, payload, act) {
         var perks = perksFor(g, s);
         state.guildPerks = perks;
         if (s.perkVersion !== before) {
-            var _loop_21 = function (m) {
+            var _loop_22 = function (m) {
                 if (m.userId === state.userId)
                     return "continue";
                 var k = others.filter(function (o) { return o.userId === m.userId; })[0];
@@ -24102,7 +25463,7 @@ function withSocial(ctx, nk, payload, act) {
             };
             for (var _i = 0, _b = g.members; _i < _b.length; _i++) {
                 var m = _b[_i];
-                _loop_21(m);
+                _loop_22(m);
             }
         }
         try {
@@ -24114,7 +25475,7 @@ function withSocial(ctx, nk, payload, act) {
         return { value: respond(state, shallowWith(out.result || {}, { social: socialView(nk, g, me, s, state, now) })) };
     };
     for (var attempt = 0; attempt < 6; attempt++) {
-        var state_7 = _loop_20(attempt);
+        var state_7 = _loop_21(attempt);
         if (typeof state_7 === "object")
             return state_7.value;
     }
@@ -24142,7 +25503,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
     return withSocial(ctx, nk, payload, function (state, g, me, s, _req, now) {
         // Mentorship milestones are settled here, for whichever side looks first.
         var paidTo = [];
-        var _loop_22 = function (m) {
+        var _loop_23 = function (m) {
             if (m.ended || m.pendingAccept)
                 return "continue";
             var mentee = m.menteeId === state.userId ? state : loadKingdom(nk, m.menteeId);
@@ -24171,7 +25532,7 @@ var rpcGuildSocialView = function (ctx, _logger, nk, payload) {
         };
         for (var _i = 0, _a = s.mentors; _i < _a.length; _i++) {
             var m = _a[_i];
-            _loop_22(m);
+            _loop_23(m);
         }
         return { kingdoms: paidTo };
     });
@@ -24236,7 +25597,7 @@ function translateText(text, from, to) {
     var words = text.split(/(\s+|[.,!?;:])/);
     var unknown = 0;
     var out = [];
-    var _loop_23 = function (i) {
+    var _loop_24 = function (i) {
         var w = words[i];
         if (!w || /^\s+$/.test(w) || /^[.,!?;:]$/.test(w)) {
             out.push(w);
@@ -24265,7 +25626,7 @@ function translateText(text, from, to) {
     };
     var out_i_1;
     for (var i = 0; i < words.length; i++) {
-        _loop_23(i);
+        _loop_24(i);
         i = out_i_1;
     }
     return { text: out.join('').replace(/\s+/g, ' ').trim(), unknown: unknown };

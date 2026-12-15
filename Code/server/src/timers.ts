@@ -85,6 +85,8 @@ function timerBreakdown(state: KingdomState, queue: TimerQueue, base: number): {
   if (queue === 'training' && hasRoyalMark(state, 'idle_captain')) parts.push({ source: 'mark', label: 'Royal Mark: Idle Captain', percent: -10 });
   const bl = blessingPercent(state, queue); // package 56: the King's Heritage Blessing
   if (bl > 0) parts.push({ source: 'blessing', label: blessingLabel(state), percent: bl });
+  const gl = gloryPercent(state, queue); // package 60: Supreme Emperor, Global Festival, Royal Titles
+  if (gl !== 0) parts.push({ source: 'glory', label: gloryLabel(state, queue), percent: gl });
   const royal = royalPercent(state, queue, nowSeconds()); // package 48: a royal post held this hour
   if (royal.percent > 0) parts.push({ source: 'royal', label: royal.label, percent: royal.percent });
   const gp = guildPerkPercent(state, queue); // package 41: Guild Fortress and Alliance Tech
@@ -113,7 +115,7 @@ function startTimer(state: KingdomState, key: string, queue: TimerQueue, label: 
   for (const k in cur) map[k] = cur[k];
   map[key] = { key: key, queue: queue, label: label, startAt: now, base: b.base, reductions: b.reductions, percent: b.percent, capped: b.capped, reducedSeconds: b.reducedSeconds, shortcuts: [] };
   state.timers = map;
-  frontPrepAdd(state, base, now); // package 39: KvK preparation points
+  frontPrepAdd(state, base, now, queue); // package 39: KvK preparation points (themed days: package 61)
   return b.reducedSeconds;
 }
 

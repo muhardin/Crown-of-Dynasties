@@ -33,7 +33,8 @@ namespace CrownOfDynasties.Models
     [Serializable] public class FieldMate { public string userId, name; }
     [Serializable] public class FieldFlare { public int x, y; public string by, label; public long until; }
     [Serializable] public class FieldItems { public int horn, banner, lure, permit; }
-    [Serializable] public class FieldView { public string weather; public long weatherChangesAt, maxLoad; public bool highGround; public FieldPass[] passes; public FieldLure[] lures; public FieldFlare[] flares; public FieldCaravan[] incoming; public FieldMate[] guildmates; public FieldItems items; public TerrainInfo terrain; public ForecastSpan[] forecast; }
+    [Serializable] public class FieldView { public string weather; public long weatherChangesAt, maxLoad; public bool highGround; public FieldPass[] passes; public FieldLure[] lures; public FieldFlare[] flares; public FieldCaravan[] incoming; public FieldMate[] guildmates; public FieldItems items; public TerrainInfo terrain; public ForecastSpan[] forecast; public BiomeInfo biome; }
+    [Serializable] public class BiomeInfo { public string id, name; public string[] rules; } // package 59
     [Serializable] public class FieldResponse : FtueResponse { public FieldView field; }
 
     [Serializable] public class CeasefireRow { public string guildId, tag, status; public long until; public bool theyProposed; }

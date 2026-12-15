@@ -71,6 +71,7 @@ namespace CrownOfDynasties.Map
             screen.Map.gameObject.AddComponent<NoAutoStyle>(); // the painted map draws its own art
             screen.Map.TileTapped += screen.ShowTilePanel;
             screen.Map.CastleTapped += screen.ShowCastlePanel;
+            screen.Map.ClashTapped += screen.ShowClash; // package 58
             screen.Map.EmptyTapped += _ => screen.ClosePanel();
             screen.Map.ViewChanged += screen.OnViewChanged;
             screen.BuildHud();

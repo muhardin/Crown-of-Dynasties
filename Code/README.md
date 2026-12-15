@@ -52,6 +52,10 @@ Code/
 │   ├── test_package_55_spoils.mjs     # Gather Orders, Battlefield Gem Mines, Nemesis and Vengeance
 │   ├── test_package_56_realm.mjs      # Outer Sanctums, King's Heritage Blessing, Royal Reward Chests
 │   ├── test_package_57_rivalry.mjs    # Spirit of Resistance, Kingdom Relics, Hall of Fame, Kings' Council
+│   ├── test_package_58_map.mjs        # Guild territory, timelapse, smoking castles, shield timers, King's statue, live battles
+│   ├── test_package_59_wilds.mjs      # Kingdom Biomes, tribe warbands, tribe bidding, Behemoth Lairs and summons
+│   ├── test_package_60_glory.mjs      # War Report Cards, Rally Break, Truce badges, Golden Trophy, Supreme and Grand Emperor
+│   ├── test_package_61_clash.mjs      # KvK Clash of Realms: themed prep, War Buff, Unity Lock, Teleport, MVPs, brackets
 │   ├── test_package_42b_world.mjs     # Package 42 second set (Royal Highways, Buff Shrines, Neutral Tribes)
 │   ├── test_package_42_tactics.mjs    # Package 42 suite (weather, Weather Horn, outposts, world boss, Monster Lure, caravans)
 │   ├── test_package_43_pve.mjs        # Package 43 suite (Guardian Beasts, Trial of Ages, relics, Royal Decrees, festivals)
@@ -636,6 +640,74 @@ Client: an **Adventure** tool (tabs Beast, Trial, Relics, Festivals, Boss, News)
 **Update (2026-12-12):** a **Field** tool (`Map/KingdomScreen.Field.cs`, tabs Court, Heroes, Items, Tactics, Replays) covers the RPCs that had no screen: `royal_decree` (the King proclaims; cooldown shown), `hero_awaken`, `hero_ransom` / `ransom_claim`, `signature_items` and `creator_code`, `field_view` (new: weather at your castle, passes and holders, your lures, Guild flares, incoming caravans, Guildmates, tactical item counts) with `weather_horn`, `outpost_claim`, `monster_lure`, `caravan`, and `replay_view` from castle-battle reports. Four more catalog items are live (22/40): Timekeeper's Hourglass (#19, `boosts_resume`), Signal Flare (#22, in `overlays.tactics.flares`), Guild Muster Notice (#37, `guild_muster`, Muster button on the Operations Board), Wonder Chronicle Seal (#40). Test: `test_package_45b_items.mjs`; PlayMode `Field_CourtTacticsItems` (screenshots 155–157). **Second pass:** a Guild tab (Royal Ceasefire Pact #12 via `ceasefire {action: propose|accept|decline, guildId}`, enforced in `pvp_dispatch`; Supply Drop Beacon #32 via `item_use` and `supply_drop {claim}`; server file `items_guild.ts`, test `test_package_45c_items.mjs`), and the world map now draws `overlays.tactics` (fog/monsoon tint, outposts, lures, boss, flares) with placeholder shapes in `KingdomMapView.BuildTactics` (screenshot 158). 24/40 catalog items are live. The Bag now asks for the choice an item needs before using it: a Nation for the Dynasty Charter, a hero for the Rebirth Scroll, and the map-view centre for the Signal Flare (PlayMode `Bag_SignalFlarePicker`). **Third pass (package 42):** `map_world.ts` — Royal Highways (`highwayFactor` in `marchTactics`, 30% faster on the road part of a route), Buff Shrines (`shrine {shrineId, troops}`, Wisdom +10% research, Valor +5% attack, 8 hours, synced onto the castle by `syncShrines`), Neutral Tribes (`tribe_scout {x, y}`, six hidden villages with rumors, one gift each); `overlays.tactics` carries `shrines` and the viewer's found `tribes`; Field → World tab; test `test_package_42b_world.mjs` (screenshot 160). **Items 5/10/31/39:** KvK Revival Scroll (`kvkRevivalArmed`, read in `kvk_battle_clash`), Soul Link Stone (lead hero's level in `huntConditions`), Mercenary Contract (+1,000 Infantry in `defensePower`, no wounds), Heritage Dossier (opens the Chapter 1 dossier); test `test_package_45d_items.mjs`. 28/40 catalog items are live. Fixed on the way: PvP march ids now include the target (`pm_<user>_<target>_<time>_<seq>`); the sequence counts per target, so attacks on two castles in the same second shared one id and one march could stay outbound. **Items 18/20/36:** Tactical Retrain Scroll (`item_use {from, to}`, `settleRetrain` on load; Bag `ShowRetrainPicker`), Wall Trap Blueprint (`wallTrapArmed`, read in the castle battle), Siege Practice Writ (`siege_practice_start` / `siege_practice_finish`, `practiceWrits` in `siege_modes`, "Practice tomorrow" button); test `test_package_45e_items.mjs`, PlayMode `Bag_RetrainPickerAndSiegePractice`. 31/40 catalog items are live. **Item 6:** Mentor Summon Token (`daily_siege_start {mentor: true}` adds the borrowed hero as a trial hero for one run; `mentorTokens` and `mentorHero` in `siege_modes`; "Mentor" button); test `test_package_45f_items.mjs`. 32/40 catalog items are live.
 
 Not built yet: a web shop page and payment provider, final weather art on the map, 3D art for the Living Throne Room, and native review of every non-English language. The 8 remaining catalog items, Blitz Kingdoms, the roster toward 90 heroes and nine Nations, bridges, aquatic routes and the Living Throne Room are now built; see the next section. Numbers (beast bonuses, trial power curve, boss HP, festival gifts, outpost speed) are first-pass values for the design team.
+
+### KvK Clash of Realms: themed prep days, War Buff, Unity Lock, Cross-Realm Teleport, MVP titles, seed brackets (2026-12-15)
+
+Tested on a local Nakama 3.37 in Docker. The client C# was not compiled here: **no Unity Editor, PlayMode or device run yet.** One GM switch, off by default: `clash`.
+
+| Part | Server | Client | Test |
+|---|---|---|---|
+| Themed preparation days | `kvk_clash.ts`: each day has a theme (Building and Research, Troop Training, Healing and Revival); timers of that theme score double KvK preparation points | the KvK panel names today's theme, with a 2-side preparation bar | `test_package_61_clash.mjs` |
+| War Buff | the Kingdom that wins the preparation strikes forts with +10% for the whole battle; written to the event log | "carries the War Buff" line in the KvK panel | same |
+| Unity Lock | while the KvK battle is on, `pvp_dispatch` refuses castle attacks inside a Kingdom that is in the KvK | the server message as a toast | same |
+| Cross-Realm Teleport | `kvk_teleport {}` moves a member's castle into the rival Kingdom for the battle: it shows on the rival map with `enemyTag` "K#", and marches to the forts take half the time. `{home: true}` brings it back; it goes home by itself when the battle ends | **Teleport** / **Go home** button in the KvK panel; a crimson [K#] nameplate on the map | same |
+| No points for farm alts | a fort taken by a castle under level 10 pays no KvK points | the event log says why | same |
+| MVP titles | when the battle ends: Top Prep Contributor, Top Rally Leader (most forts taken) and Top Garrison Defender (most attacks repelled in a garrison) hold the title for 14 days and get 100 Gems by mail | MVP line in the KvK panel | same |
+| Seed brackets | `gm_kvk_match` pairs only Kingdoms of the same bracket by Might (A 20M+, B 5M+, C 1M+, D) | none (GM tool) | same |
+
+Dev/GM: `gm_expansion {flags: {clash: true}}`.
+
+Unity checks to run on a Mac: EditMode and PlayMode as before, then by hand the KvK panel in the preparation (theme line, preparation bar) and in the battle (War Buff line, Teleport and Go home), a rival castle with the crimson [K#] nameplate on the map, and the MVP line after the battle.
+
+### The glory of the great wars: War Report Cards, Rally Break, Golden Trophy, Supreme and Grand Emperor (2026-12-15)
+
+Tested on a local Nakama 3.37 in Docker. The client C# was not compiled here: **no Unity Editor, PlayMode or device run yet.** Two GM switches, both off by default: `glory` (cards, Rally Break, Trophy, Supreme Emperor) and `emperor` (the Grand Emperor's reign). Truce badges need `rivalry` for the pacts.
+
+| Part | Server | Client | Test |
+|---|---|---|---|
+| War Report Cards | `war_glory.ts`: when any war-front event ends, each member gets a card (place, win, points, forts taken, troops sent, wounded, rank, title War Hero / Vanguard / Soldier / Reserve, and a ready share text); the last 5 are kept. `war_report_card {}` | Event Hub → **War Report Cards**, each with **Copy to share** | `test_package_60_glory.mjs` |
+| Rally Break (Crown Points comeback) | in a Tri-Realm or Grand Emperor War, a fort holder that repels an attack of at least half its garrison's power takes 10% of the attacking side's points, at most once per attacking side every 10 minutes; written to the event log and the attacker's report | war-front log; a 3-way score bar in the war-front panel | same |
+| Truce badges | `front_view` sides carry `truce` (active or breaking) and `truceEndsAt` from a Kings' Council pact | a Truce badge beside the rival's score, or the betrayal countdown | same |
+| Golden Tri-Realm Trophy | the Kingdom that wins a Tri-Realm War keeps the Trophy in its capital for 30 days; `map_view.glory.trophy`; written to the Chronicle of all three Kingdoms | a gold trophy on the map near the centre | same |
+| Supreme Emperor | the winning Kingdom's King (or its top fighter, with no King) is Supreme Emperor for 30 days: crown castle skin (`castles[].skin = "supreme"`) and +5% gathering and training for every lord of the three Kingdoms | gold aura and "Supreme Emperor" on the castle; a notice across the map | same |
+| Grand Emperor reign | the Grand Emperor (package 40) reigns 90 days: emperor castle skin and a notice on every Kingdom's map; `grand_emperor {title, userId or name}` gives Global Royal Titles for 24 hours (5 a day, 2 of them debuffs: Imperial Favour, Imperial Champion, Court Jester, Keeper of the Royal Geese); `{gift}` sends an Emperor Gift Chest (5,000 Gold and two speed-ups, 10 a day); `{festival}` starts the Global Festival once a reign (+15% gathering and training for everyone for 24 hours); the Hall of Emperors keeps every emperor | Event Hub → **Grand Emperor**: reign, your title, a name box with Give, Gift Chest and Global Festival, the Hall of Emperors | same |
+
+Dev/GM: `gm_expansion {flags: {glory: true, emperor: true}}`; `dev_glory {clear | titleAgeSec | festivalAgeSec}`.
+
+Unity checks to run on a Mac: EditMode and PlayMode as before, then by hand the war-front panel in a Tri-Realm War (score bar, Truce badge, the "broke the rally" log line), Event Hub → War Report Cards after a war (Copy to share), the gold trophy and the emperor notice on the map, the castle aura of the Supreme and Grand Emperor, and Event Hub → Grand Emperor as the emperor (a title, a gift, the festival).
+
+### The wilds: Kingdom Biomes, tribe warbands, Behemoth Lairs (2026-12-15)
+
+Tested on a local Nakama 3.37 in Docker. The client C# was not compiled here: **no Unity Editor, PlayMode or device run yet.** Each part is behind its own GM switch (all off by default): `biomes`, `mercenaries`, `behemoths`.
+
+| Part | Server | Client | Test |
+|---|---|---|---|
+| Kingdom Biomes | `wilds.ts` with `tactics.ts`: every Kingdom is an Archipelago, a Highland or a Frontier (by its number). Archipelago: more monsoon, sea routes 10% faster. Highland: more fog, land marches off the highways 10% slower. Frontier: no monsoon, land marches 10% faster. `field_view` adds `biome {id, name, rules}` | the weather panel names the biome and its rules | `test_package_59_wilds.mjs` |
+| Tribe warbands (Minor Tribe Alliances) | `tribe_alliance {}` lists the tribes your scouts found; `{hire: tribeId}` pays 15,000 Gold for a warband (your castle level × 600 power) that waits 2 hours and joins your next attack or war-front strike, once a day | Event Hub → **Tribe Warbands**: tribes with Hire, the waiting warband | same |
+| Tribes taking sides in a Tri-Realm war | `front_tribe_bid {kind, gold}` (1,000 to 100,000 Gold) in a war-front event with 3 or more Kingdoms. The highest total wins the tribes: +10% on that Kingdom's fort strikes. The Kingdom in last place counts its bids twice (comeback). Written to the event log | the war-front panel shows who holds the tribes, with a **Bid 10,000 Gold** button | same |
+| Behemoth Lairs | two lairs on the map (the Leviathan's and the Volcanic Garuda's). A Guild leader or officer calls a 30-minute hunt with `behemoth {call}`; members strike twice each with `{attack, troops}`. It takes 10 hunters to tame the beast; each strike pays Gold, taming pays 20,000 Gold and 30 Gems to each hunter (`{claim}`) and is written to the Chronicle | lair markers on the map; Event Hub → **Behemoth Lairs**: health bars, Call hunt, Strike, Claim, Summon | same |
+| Summon in the Throne War | `behemoth_summon {lairId}` in the battle phase, once per Guild per war, uses up the tamed beast: the Leviathan adds 600 war points, the Volcanic Garuda burns 30% of the throne holder's garrison and adds 300 | Summon button in the Behemoth panel | same |
+
+Dev/GM: `gm_expansion {flags: {biomes: true, mercenaries: true, behemoths: true}}`; `dev_behemoth {lairId, addHunters, hp, endHunt}`.
+
+Unity checks to run on a Mac: EditMode and PlayMode as before, then by hand the biome line in the weather panel, the lair markers on the map, Event Hub → Tribe Warbands (hire after scouting a tribe, then attack a castle), the tribe bid button in a Tri-Realm war front, and Event Hub → Behemoth Lairs (call, strike, claim, and Summon during a Throne War battle).
+
+### A living map: Guild territory, smoking castles, live battles, border timelapse (2026-12-15)
+
+Tested on a local Nakama 3.37 in Docker. The client C# was not compiled here: **no Unity Editor, PlayMode or device run yet.** The map views are on for everyone; only the territory defense bonus is behind the GM switch `territory` (off by default).
+
+| Part | Server | Client | Test |
+|---|---|---|---|
+| Guild territory | `map_life.ts`: the Kingdom is cut into 50×50 squares; a Guild with 2 or more castles in a square (and more than any other Guild) holds it, in the colour of its leader's nation. Recomputed at most every 10 minutes. `map_view` adds `territory {size, cells, bonus}`. With `territory` on, a castle inside its own Guild's territory defends with +5% | tinted squares with the Guild tag on the map | `test_package_58_map.mjs` |
+| Border timelapse | one frame of the borders a day, the last 10 kept; `kingdom_chronicle` adds `timelapse` | Kingdom Monument → Chronicle → **Border timelapse** plays the frames over 10 seconds | same |
+| Smoking castles and shield timers | a castle that falls smokes on the map for an hour (`burningUntil`); every castle shows when its protection ends (`shieldUntil`) | smoke and embers over the castle, a blue "Shield until HH:MM" plate | same |
+| King's statue | the reigning King's castle has `statue: "king"` | a gold statue beside the castle | same |
+| Heroes and flags on marches | marches carry the lead hero (`heroId`); attack lines too | hero name above the march and a nation flag | same |
+| Live battles | every castle attack in the last 5 minutes near the view is in `map_view.clashes`, with both sides' power, heroes, nations, losses and the winner | crossed swords on the map; a tap opens the battle with two health bars that drain to each side's losses | same |
+
+Dev/GM: `gm_expansion {flags: {territory: true}}`; `dev_territory {placeAt: {x, y} | shiftDays | recompute}`.
+
+Unity checks to run on a Mac: EditMode and PlayMode as before, then by hand two castles of one Guild close together (territory square and tag), a castle you beat (smoke for an hour, shield plate), a march with its hero name and flag, tapping the crossed swords right after an attack (health bars), and the Border timelapse button in the Monument.
 
 ### Kingdom rivalry: Spirit of Resistance, Kingdom Relics, Hall of Fame, Kings' Council (2026-12-15)
 

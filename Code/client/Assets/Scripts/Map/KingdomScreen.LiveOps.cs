@@ -252,6 +252,13 @@ namespace CrownOfDynasties.Map
             }
             var c = Chronicle;
             if (c == null) return;
+            if (c.timelapse != null && c.timelapse.frames != null && c.timelapse.frames.Length > 0)
+            {
+                // Package 58: watch the Guild borders move across the stored days.
+                var tl = UIKit.Button(panel, "Border timelapse", ShowBorderTimelapse, UIKit.PanelLight, 21);
+                tl.gameObject.name = "BorderTimelapse";
+                PlaceRight(tl, 74, 28, 260);
+            }
             PanelText(panel, $"<b>Day {c.day} of the Kingdom</b> · {c.total} milestones recorded", top, 34, 22).gameObject.name = "ChronicleDay";
             top += 40;
             var entries = c.entries ?? new ChronicleEntryInfo[0];

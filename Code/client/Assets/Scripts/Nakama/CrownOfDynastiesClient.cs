@@ -616,6 +616,23 @@ namespace CrownOfDynasties.Networking
         public async Task<WarFrontResponse> WarFrontAsync()
             => JsonUtility.FromJson<WarFrontResponse>(await CallWithRetryAsync("war_front", "{}"));
 
+        // Package 55 — Gather Orders: list (and send the ready ones), put one on a gathering march, or cancel one.
+        public async Task<GatherOrdersResponse> GatherOrdersAsync()
+            => Apply<GatherOrdersResponse>(await CallWithRetryAsync("gather_order", "{}"));
+
+        public async Task<GatherOrdersResponse> GatherOrderAsync(string marchId, int runs)
+            => Apply<GatherOrdersResponse>(await CallWithRetryAsync("gather_order", Json("marchId", marchId, "runs", runs, "requestId", NewRequestId())));
+
+        public async Task<GatherOrdersResponse> GatherOrderCancelAsync(string orderId)
+            => Apply<GatherOrdersResponse>(await CallWithRetryAsync("gather_order", Json("cancel", orderId, "requestId", NewRequestId())));
+
+        // Battlefield Gem Mines: strike one with Infantry (3 strikes each), or collect the Gems once it closes.
+        public async Task<WarSpoilsResponse> GemMineStrikeAsync(string mineId, int infantry)
+            => Apply<WarSpoilsResponse>(await CallWithRetryAsync("war_spoils", Json("mineId", mineId, "troops", new RawJson(Json("infantry", infantry, "ranged", 0, "cavalry", 0)), "requestId", NewRequestId())));
+
+        public async Task<WarSpoilsResponse> GemMineCollectAsync(string mineId)
+            => Apply<WarSpoilsResponse>(await CallWithRetryAsync("war_spoils", Json("mineId", mineId, "collect", true, "requestId", NewRequestId())));
+
         // kind: recruiting, peace, war, trade, hunting, celebrate; "" lowers the banner.
         public async Task<BannerResponse> CastleBannerAsync(string kind)
             => Apply<BannerResponse>(await CallWithRetryAsync("castle_banner", Json("kind", kind ?? "")));

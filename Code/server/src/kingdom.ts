@@ -423,7 +423,8 @@ function marchView(m: March, now: number): any {
     amount: m.amount,
     recalled: m.recalled,
     kind: m.kind || 'gather',
-    redirected: !!(m as any).redirected // package 54: a march turns once
+    redirected: !!(m as any).redirected, // package 54: a march turns once
+    ordered: !!(m as any).orderId // package 55: a Gather Order sends it again
   };
 }
 
@@ -479,6 +480,7 @@ function settleMarches(state: KingdomState, now: number): boolean {
     state.marchReports = reports;
     addMail(state, marchReportMail(m, hunt, admitted), m.returnAt);
     if (m.amount > 0 && state.ftue) state.ftue.firstGatherDone = true;
+    if ((m as any).orderId) noteOrderReturn(state, m); // package 55: Gather Orders
     changed = true;
   }
   state.marches = keep;
@@ -743,7 +745,8 @@ const rpcMapView: nkruntime.RpcFunction = function (ctx, _logger, nk, payload): 
   const relocated = ensureCastleOnMap(nk, state);
   const settled = settleMarches(state, now);
   const campBack = settleAmbush(state, now); // package 53
-  if (settled || relocated || campBack) commitKingdomAndTile(nk, state, null, null, '*');
+  const ordered = runGatherOrders(nk, state, now); // package 55
+  if (settled || relocated || campBack || ordered.length || ordersOf(state).some((o) => !!o.note)) commitKingdomAndTile(nk, state, null, null, '*', ordered);
   if (relocated && req.x === undefined) {
     center.x = state.coords.x;
     center.y = state.coords.y;

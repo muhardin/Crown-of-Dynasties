@@ -205,6 +205,9 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - Turn a march: a march on its way can change course once to another free tile nearby.
 - Champion Duel: send your lead hero ahead to duel the defender's; the winner's side gains 10%.
 - War Heat-Map: red areas on the map and a Front tab show where the fighting was in the last day.
+- Gather Orders: tap Repeat and a gathering march goes out again when it gets home, up to 5 times, even while you are away.
+- Battlefield Gem Mines: where the fighting is heaviest a Gem Mine opens for 6 hours; hold it to earn Gems.
+- Nemesis and Vengeance: a lord who attacks you twice in 3 days becomes your Nemesis; striking back gains 15%.
 
 ## Release gates still open
 

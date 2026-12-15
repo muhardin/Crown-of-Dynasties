@@ -16,10 +16,11 @@ namespace CrownOfDynasties.Models
     [Serializable] public class WarHottest { public float x, y; public int count, distance; public string ring; public bool Any => count > 0; }
     [Serializable] public class WarClash { public float x, y; public long at; public string kind, text; public bool mine; }
     [Serializable] public class DuelRecord { public int won, lost; }
-    [Serializable] public class WarFrontRules { public int redirectRange, duelPercent, hours; }
+    [Serializable] public class WarFrontRules { public int redirectRange, duelPercent, hours, vengeancePercent, nemesisHits, nemesisHours; public GemMineRules mine; }
     [Serializable] public class WarFrontResponse
     {
         public long now; public int cell; public WarHeatCell[] cells; public WarHottest hottest; public int clashes24h;
         public WarClash[] feed; public DuelRecord duels; public WarFrontRules rules;
+        public GemMineView[] mines; public NemesisView[] nemeses; public int vengeanceServed; // package 55
     }
 }

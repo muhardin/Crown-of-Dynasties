@@ -320,6 +320,18 @@ namespace CrownOfDynasties.Map
                     UIKit.Anchor(turn.GetComponent<RectTransform>(), new Vector2(1, 0), new Vector2(1, 1), new Vector2(-208, 0), new Vector2(-108, 0));
                     UIKit.Stretch(t.rectTransform, 10, 0, 212, 0);
                 }
+                // Package 55: a Gather Order sends a gathering march out again when it gets home.
+                bool turnShown = !m.recalled && !m.redirected && phaseNow == KingdomMapMath.MarchPhase.Outbound;
+                if (!m.IsHunt && !m.recalled && (phaseNow == KingdomMapMath.MarchPhase.Outbound || phaseNow == KingdomMapMath.MarchPhase.Gathering))
+                {
+                    var order = m.ordered
+                        ? UIKit.Button(row.transform, "Stop", () => _ = StopGatherOrder(march.id), HudButton, UITheme.LabelSize)
+                        : UIKit.Button(row.transform, "Repeat", () => _ = RepeatMarch(march.id), HudButton, UITheme.LabelSize);
+                    order.gameObject.name = (m.ordered ? "StopOrder_" : "RepeatMarch_") + m.id;
+                    float right = turnShown ? -212 : -108;
+                    UIKit.Anchor(order.GetComponent<RectTransform>(), new Vector2(1, 0), new Vector2(1, 1), new Vector2(right - 100, 0), new Vector2(right, 0));
+                    UIKit.Stretch(t.rectTransform, 10, 0, -right + 108, 0);
+                }
             }
             UpdateMarchTexts();
         }
@@ -339,7 +351,7 @@ namespace CrownOfDynasties.Map
                             : phase == KingdomMapMath.MarchPhase.Returning ? $"Returning · {KingdomMapMath.FormatDuration(m.returnAt - now)}"
                             : "Home";
                 string load = m.IsHunt ? (m.recalled ? "recalled, no fight" : "hunt") : m.recalled && m.amount == 0 ? "no load" : $"{m.amount:N0} {res}";
-                t.text = Loc.T($"{line}\n{UITheme.MutedTag}{m.troopCount} troops · {load}</color>");
+                t.text = Loc.T($"{line}\n{UITheme.MutedTag}{m.troopCount} troops · {load}{(m.ordered ? " · repeats" : "")}</color>");
             }
         }
 

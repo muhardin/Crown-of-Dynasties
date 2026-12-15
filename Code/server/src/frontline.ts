@@ -199,6 +199,7 @@ function recordClash(nk: nkruntime.Nakama, realm: number, ev: HeatEvent): void {
     const list = [ev].concat(h.events.filter((e) => e.at > ev.at - HEAT_SEC)).slice(0, HEAT_LIMIT);
     try {
       nk.storageWrite([{ collection: HEAT_COLLECTION, key: heatKey(realm), userId: SYSTEM_USER_ID, value: { events: list }, version: h.version, permissionRead: 2, permissionWrite: 0 }]);
+      maybeOpenMine(nk, realm, list, ev); // package 55: a busy front opens a Gem Mine
       return;
     } catch (e) {
       // someone else marked the map at the same moment: read again
@@ -229,6 +230,7 @@ function warHeatOverlay(nk: nkruntime.Nakama, state: KingdomState, now: number):
 
 function clashLine(e: HeatEvent): string {
   if (e.kind === 'ambush') return `${e.d}'s Ambush Camp struck ${e.a}'s march`;
+  if (e.kind === 'vengeance') return `${e.a} took vengeance on ${e.d}`;
   if (e.kind === 'duel') return `${e.winner === 'attacker' ? e.a : e.d} won a Champion Duel at ${e.d}'s gate`;
   return `${e.a} attacked ${e.d}: ${e.winner === 'attacker' ? e.a : e.d} won`;
 }
@@ -249,7 +251,10 @@ const rpcWarFront: nkruntime.RpcFunction = function (ctx, _logger, nk, _payload)
     clashes24h: events.length,
     feed: events.slice(0, HEAT_FEED).map((e) => ({ x: Math.round(e.x), y: Math.round(e.y), at: e.at, kind: e.kind, text: clashLine(e), mine: e.aId === state.userId || e.dId === state.userId })),
     duels: { won: r.won || 0, lost: r.lost || 0 },
-    rules: { redirectRange: REDIRECT_RANGE, duelPercent: Math.round(DUEL_BONUS * 100), hours: HEAT_SEC / 3600 }
+    mines: minesViewOf(settleMines(readMines(nk, realmOfState(state)).mines, now), state, now), // package 55
+    nemeses: nemesesView(state, now),
+    vengeanceServed: Number((state as any).vengeanceServed || 0),
+    rules: { redirectRange: REDIRECT_RANGE, duelPercent: Math.round(DUEL_BONUS * 100), hours: HEAT_SEC / 3600, vengeancePercent: Math.round(VENGEANCE_BONUS * 100), nemesisHits: NEMESIS_HITS, nemesisHours: NEMESIS_SEC / 3600, mine: spoilsRules() }
   });
 };
 
@@ -258,6 +263,13 @@ const rpcDevWarFront: nkruntime.RpcFunction = function (ctx, _logger, nk, payloa
   if (!ctx.env || ctx.env['COD_DEV_TOOLS'] !== 'true') throw new Error('Not available.');
   const state = requireKingdom(ctx, nk);
   const req = parsePayload(payload);
+  if (req.seed) {
+    // {seed: {x, y, count}} marks `count` clashes there now, through recordClash (opens mines too)
+    const n = Math.max(1, Math.min(10, Math.floor(Number(req.seed.count) || 1)));
+    const now = nowSeconds();
+    for (let i = 0; i < n; i++) recordClash(nk, realmOfState(state), { x: Number(req.seed.x), y: Number(req.seed.y), at: now - (n - 1 - i), kind: 'attack', a: 'Test lord', d: 'Test castle', aId: '', dId: '', winner: 'attacker' });
+    return JSON.stringify({ seeded: n });
+  }
   const h = readHeat(nk, realmOfState(state));
   const age = Math.max(0, Math.floor(Number(req.ageSec) || 0));
   const list = req.clear ? [] : h.events.map((e) => shallowWith(e, { at: e.at - age }));

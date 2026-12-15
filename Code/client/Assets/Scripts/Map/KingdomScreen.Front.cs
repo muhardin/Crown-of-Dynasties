@@ -6,6 +6,7 @@ using CrownOfDynasties.Models;
 using CrownOfDynasties.Networking;
 using CrownOfDynasties.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace CrownOfDynasties.Map
 {
@@ -19,6 +20,8 @@ namespace CrownOfDynasties.Map
     {
         public RedirectOptionsResponse LastTurnOptions { get; private set; }
         private bool pvpDuel;
+        private string frontView = "heat"; // package 55: "heat" or "spoils" (Gem Mines and Nemeses)
+        private WarFrontResponse lastFront;
 
         // ------------------------------------------------------------------ turn a march
 
@@ -69,10 +72,13 @@ namespace CrownOfDynasties.Map
         private void DrawFront(WarFrontResponse f)
         {
             if (!FieldOpen("Front") || f == null) return;
+            lastFront = f;
             var panel = FieldFrame();
             var rules = f.rules ?? new WarFrontRules();
-            PanelText(panel, $"War Heat-Map · {f.clashes24h} clashes in the last {rules.hours} hours", 176, 40, UITheme.BodySize).color = UIKit.Gold;
-            Body(panel, "Every castle battle, ambush and Champion Duel marks the map for a day. Red squares on the map show where the fighting is.", 214, 60, true);
+            FrontViewButtons(panel, f);
+            if (frontView == "spoils") { DrawSpoils(panel, f); return; }
+            FrontText(panel, $"<b>War Heat-Map</b> · {f.clashes24h} clashes in the last {rules.hours} hours", 176, 40, false, 500).color = UIKit.Gold;
+            Body(panel, "Every castle battle, ambush and Champion Duel marks the map for a day. Red squares on the map show where the fighting is.", 226, 60, true);
 
             float top = 284;
             var hot = f.hottest;
@@ -105,12 +111,116 @@ namespace CrownOfDynasties.Map
         }
 
         // Text that leaves room for the Go button on the right.
-        private void FrontText(RectTransform panel, string text, float top, float height, bool muted = false)
+        private Text FrontText(RectTransform panel, string text, float top, float height, bool muted = false, float right = 200)
         {
             var t = PanelText(panel, text, top, height, UITheme.BodySize);
-            t.rectTransform.offsetMax = new Vector2(-200, t.rectTransform.offsetMax.y);
+            t.rectTransform.offsetMax = new Vector2(-right, t.rectTransform.offsetMax.y);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.supportRichText = true;
             if (muted) t.color = UIKit.Muted;
+            return t;
+        }
+
+        // ------------------------------------------------------------------ package 55: Gem Mines, Nemeses, Gather Orders
+
+        private void FrontViewButtons(RectTransform panel, WarFrontResponse f)
+        {
+            int open = (f.mines ?? new GemMineView[0]).Count(m => m.open || m.canCollect);
+            int foes = (f.nemeses ?? new NemesisView[0]).Length;
+            var heat = FieldButton(panel, "FrontHeat", "Heat map", () => { frontView = "heat"; DrawFront(lastFront); return Task.CompletedTask; }, 168, 640, 200, frontView == "heat", 52);
+            heat.interactable = true;
+            var spoils = FieldButton(panel, "FrontSpoils", $"Mines {open} · Foes {foes}", () => { frontView = "spoils"; DrawFront(lastFront); return Task.CompletedTask; }, 168, 850, 242, frontView == "spoils", 52);
+            spoils.interactable = true;
+        }
+
+        private void DrawSpoils(RectTransform panel, WarFrontResponse f)
+        {
+            var rules = f.rules ?? new WarFrontRules();
+            var mr = rules.mine ?? new GemMineRules();
+            FrontText(panel, "<b>Battlefield Gem Mines</b>", 176, 40, false, 500).color = UIKit.Gold;
+            Body(panel, $"The {Ordinal(mr.clashes)} clash in one area within a day opens a Gem Mine there for {mr.hours} hours. Strike it from your castle ({mr.strikes} strikes, 10% of the troops sent are wounded). " +
+                $"The holder earns 1 Gem every {mr.gemMinutes} minutes (up to {mr.gemCap}); whoever holds it at the end gets {mr.finalGems} more. Collect when it closes.", 230, 100, true);
+            float top = 340;
+            int inf = StrikeInfantry(RushStrikeCap);
+            var mines = f.mines ?? new GemMineView[0];
+            if (mines.Length == 0) { Body(panel, "No mine is open. Mines appear where the War Heat-Map is hottest.", top + 6, 44, true); top += 56; }
+            for (int i = 0; i < mines.Length && i < 3; i++)
+            {
+                var g = mines[i];
+                string id = g.id;
+                float gx = g.x, gy = g.y;
+                string holder = g.mineHeld ? $"{UITheme.SuccessTag}you hold it</color>" : string.IsNullOrEmpty(g.holderName) ? "unclaimed" : $"held by {(string.IsNullOrEmpty(g.holderTag) ? "" : $"[{g.holderTag}] ")}{g.holderName}";
+                string line = g.open
+                    ? $"X:{g.x:0} Y:{g.y:0} · {holder} · guard {g.guard:N0} · closes in {In(g.endsAt)} · strikes left {g.strikesLeft} · you: {g.myGems} Gems"
+                    : $"X:{g.x:0} Y:{g.y:0} · closed{(string.IsNullOrEmpty(g.finalName) ? "" : $", last held by {g.finalName}")} · you earned {g.myGems} Gems";
+                FrontText(panel, line, top + 4, 60, false, 420);
+                if (g.open)
+                {
+                    var strike = FieldButton(panel, $"MineStrike_{i}", $"Strike ({inf:N0})", async () =>
+                    {
+                        var res = await Net.GemMineStrikeAsync(id, inf);
+                        Toast(res.result.taken ? $"You took the Gem Mine{(string.IsNullOrEmpty(res.result.from) ? "" : $" from {res.result.from}")}. Hold it to earn Gems." : $"Your {res.result.power:N0} power did not beat the guard of {res.result.guard:N0}.");
+                        await BuildFrontTab();
+                    }, top, 700, 220, true, 60);
+                    strike.interactable &= inf > 0 && g.strikesLeft > 0 && !g.mineHeld;
+                }
+                else
+                {
+                    var collect = FieldButton(panel, $"MineCollect_{i}", $"Collect {g.myGems}", async () =>
+                    {
+                        var res = await Net.GemMineCollectAsync(id);
+                        Toast($"Collected {res.result.gems} Gems for {res.result.minutes} minutes{(res.result.final ? ", with the last holder's bonus" : "")}.");
+                        await BuildFrontTab();
+                    }, top, 700, 220, true, 60);
+                    collect.interactable &= g.canCollect;
+                }
+                FieldButton(panel, $"MineGo_{i}", "Go", () => { GoTo(gx, gy); return Task.CompletedTask; }, top, 930, 140, false, 60);
+                top += 74;
+            }
+
+            top = Mathf.Max(top + 10, 580);
+            FrontText(panel, $"<b>Nemeses</b> · vengeance served {f.vengeanceServed}", top, 40, false, 500).color = UIKit.Gold;
+            Body(panel, $"A lord who attacks your castle {rules.nemesisHits} times within {rules.nemesisHours} hours becomes your Nemesis. Your attack on a Nemesis gains {rules.vengeancePercent}%, and a win settles the score.", top + 40, 70, true);
+            top += 116;
+            var foes = f.nemeses ?? new NemesisView[0];
+            if (foes.Length == 0) Body(panel, "No Nemesis. Nobody has attacked you twice lately.", top + 6, 44, true);
+            for (int i = 0; i < foes.Length && i < 2; i++)
+            {
+                var n = foes[i];
+                float nx = n.x, ny = n.y;
+                FrontText(panel, $"<b>{n.name}</b> · attacked you {n.hits} times · castle X:{n.x:0} Y:{n.y:0} · Nemesis for {In(n.until)} more", top + 4, 52);
+                FieldButton(panel, $"NemesisGo_{i}", "Go", () => { GoTo(nx, ny); return Task.CompletedTask; }, top, 920, 140, true, 56);
+                top += 64;
+            }
+        }
+
+        private static string Ordinal(int n) => n == 1 ? "first" : n == 2 ? "second" : n == 3 ? "third" : $"{n}th";
+
+        // A gathering march goes out again (up to 5 times) when it gets home.
+        public async Task<bool> RepeatMarch(string marchId)
+        {
+            GatherOrdersResponse res = null;
+            bool ok = await flow.Run(async () => { res = await Net.GatherOrderAsync(marchId, 5); });
+            if (!ok || this == null) return false;
+            var r = res.rules ?? new GatherOrderRules();
+            Toast($"Repeat order set: this march goes out again up to {res.order.runsLeft} times, to the same tile or the nearest free one within {r.searchRange}. It keeps going while you are away (up to {r.backdateHours} hours).");
+            await Refresh();
+            return true;
+        }
+
+        public async Task<bool> StopGatherOrder(string marchId)
+        {
+            GatherOrdersResponse res = null;
+            bool ok = await flow.Run(async () =>
+            {
+                var list = await Net.GatherOrdersAsync();
+                var o = (list.orders ?? new GatherOrderView[0]).FirstOrDefault(x => x.marchId == marchId);
+                if (o != null) res = await Net.GatherOrderCancelAsync(o.id);
+            });
+            if (!ok || this == null) return false;
+            Toast(res != null ? "Repeat order stopped. The march still comes home with its load." : "This march has no repeat order now.");
+            await Refresh();
+            return true;
         }
 
         private void GoTo(float x, float y)

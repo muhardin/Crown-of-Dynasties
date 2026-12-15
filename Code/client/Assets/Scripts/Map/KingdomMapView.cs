@@ -700,6 +700,7 @@ namespace CrownOfDynasties.Map
             BuildWater(t.water);
             BuildMapEvents(t.events);
             BuildWarHeat(t.heat);
+            BuildGemMines(t.spoils); // package 55
             if (t.ambush != null && t.ambush.until > 0)
             {
                 // Package 53: your own Ambush Camp (only you see it).
@@ -822,6 +823,27 @@ namespace CrownOfDynasties.Map
                 UIKit.Place(label.rectTransform, Vector2.zero, new Vector2(260, 28));
                 label.gameObject.AddComponent<Shadow>();
                 zoomLabels.Add(label.gameObject);
+            }
+        }
+
+        // Package 55: a Battlefield Gem Mine where the fighting was heaviest.
+        private void BuildGemMines(MapGemMine[] mines)
+        {
+            if (mines == null) return;
+            foreach (var g in mines)
+            {
+                if (g == null || string.IsNullOrEmpty(g.id)) continue;
+                var root = DynamicMarker(castleLayer, new Vector2(g.x, g.y), "GemMine_" + g.id);
+                var glow = UIKit.Dot(root, "Glow", new Color(0.55f, 0.35f, 1f, 0.5f), 44);
+                glow.raycastTarget = false;
+                var gem = UIKit.Dot(root, "Gem", g.mine ? GuildMarch : new Color(0.72f, 0.5f, 1f), 24);
+                gem.raycastTarget = false;
+                gem.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+                string who = string.IsNullOrEmpty(g.holderName) ? "unclaimed" : g.holderName;
+                var l = UIKit.Label(root, $"Gem Mine · {who}", 15, g.mine ? GuildMarch : new Color(0.85f, 0.75f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.Place(l.rectTransform, new Vector2(0, -30), new Vector2(280, 22));
+                l.gameObject.AddComponent<Shadow>();
+                zoomLabels.Add(l.gameObject);
             }
         }
 

@@ -315,7 +315,10 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   const trapped = !!(defender as any).wallTrapArmed;
   if (trapped) delete (defender as any).wallTrapArmed;
   const duelPower = duel && duel.winner === 'attacker' ? Math.round(amb.power * (1 + DUEL_BONUS)) : amb.power;
-  const power = trapped ? Math.round(duelPower * 0.85) : duelPower;
+  // Vengeance (package 55): an attack on your Nemesis gains 15%.
+  const vengeance = isNemesis(sender, defender.userId, at);
+  const vengPower = vengeance ? Math.round(duelPower * (1 + VENGEANCE_BONUS)) : duelPower;
+  const power = trapped ? Math.round(vengPower * 0.85) : vengPower;
   const ratio = def.total > 0 ? power / def.total : 99;
   const win = ratio >= 1;
   const atkFrac = win ? Math.max(0.05, Math.min(0.3, 0.3 / ratio)) : 0.6;
@@ -361,11 +364,16 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   const bountyLine = win ? bountyAfterVictory(nk, c, sender, defender, at) : ''; // Bounty Warrant (45)
   const captureLine = win ? captureAfterVictory(sender, defender, at) : ''; // package 44
   const ground = terrainAt(defender.coords);
-  const factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win, ambushCut: amb.cut, duel: duel };
+  const factors = { terrain: ground, targetId: defender.userId, targetName: dName, troops: e.troops, power: e.power, cond: m.cond || null, siegePercent: m.siegePercent || 0, defense: def, ratio: Math.round(ratio * 100) / 100, attackerWoundPercent: Math.round(atkFrac * 100), defenderWoundPercent: Math.round(defFrac * 100), victory: win, ambushCut: amb.cut, duel: duel, vengeance: vengeance };
   const replayId = saveReplay(nk, sender, defender, m.id, factors, at); // package 44
   updateMarch(sender, m.id, { status: 'returning', outcome: win ? 'victory' : 'defeat', wounded: atkWounded, loot: loot });
   if (win) acRecordLoot(nk, sender.userId, defender.userId, loot, def.total, at, m.id); // package 37: feeder castles
-  const summary = `${amb.line ? amb.line + ' ' : ''}${duel && duel.line ? duel.line + ' ' : ''}${trapped ? `Oil Gate and Iron Spikes cut the attack from ${duelPower} to ${power}. ` : ''}Attack ${power} vs defense ${def.total} (garrison ${def.garrison}${def.wallPercent > 0 ? ` incl. Wall +${def.wallPercent}%` : ''}, reinforcements ${def.reinforcement}): ratio ${(Math.round(ratio * 100) / 100).toFixed(2)}. Fought on ${terrainNote(ground, '')}.`;
+  // Nemesis (package 55): the attack is marked on the defender; a won Vengeance settles the score.
+  const nowNemesis = recordFoeHit(defender, sender.userId, e.fromName, sender.coords, at);
+  if (vengeance && win) settleVengeance(sender, defender.userId);
+  const vengeanceLine = vengeance ? `Vengeance: ${dName} is your Nemesis, so your attack gained ${Math.round(VENGEANCE_BONUS * 100)}%.${win ? ' Vengeance served: the score is settled.' : ' They stay your Nemesis.'}` : '';
+  const nemesisLine = nowNemesis ? `${e.fromName} has attacked you ${NEMESIS_HITS} times in ${NEMESIS_SEC / 3600} hours and is now your Nemesis. Strike back for +${Math.round(VENGEANCE_BONUS * 100)}%.` : '';
+  const summary = `${amb.line ? amb.line + ' ' : ''}${duel && duel.line ? duel.line + ' ' : ''}${vengeanceLine ? vengeanceLine + ' ' : ''}${trapped ? `Oil Gate and Iron Spikes cut the attack from ${vengPower} to ${power}. ` : ''}Attack ${power} vs defense ${def.total} (garrison ${def.garrison}${def.wallPercent > 0 ? ` incl. Wall +${def.wallPercent}%` : ''}, reinforcements ${def.reinforcement}): ratio ${(Math.round(ratio * 100) / 100).toFixed(2)}. Fought on ${terrainNote(ground, '')}.`;
   addPvpReport(sender, {
     kind: 'attack', title: `${win ? 'Victory' : 'Defeat'} at ${dName}`,
     lines: [summary, `Your wounded: ${totalTroops(atkWounded)} (they come home with the march).`, `Defenders wounded: ${totalTroops(garrisonWounded)} garrison${reinLines.length ? ', ' + reinLines.join(', ') : ''}.`, win ? `Loot: ${loot.food} Food, ${loot.timber} Timber, ${loot.gold} Gold.` : 'No loot.'].concat(captureLine ? [captureLine] : [], bountyLine ? [bountyLine] : []),
@@ -375,7 +383,7 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   } as any, at);
   addPvpReport(defender, {
     kind: 'defense', title: `${win ? 'Defeat' : 'Victory'}: ${e.fromName} attacked your castle`,
-    lines: [summary, `Your wounded: ${totalTroops(garrisonWounded)} (${totalTroops(dAdmit.hospital)} to the Hospital${totalTroops(dAdmit.overflow) ? `, ${totalTroops(dAdmit.overflow)} to the starter queue` : ''}${totalTroops(dAdmit.lost) ? `, ${totalTroops(dAdmit.lost)} lost` : ''}).`, reinLines.length ? `Reinforcements: ${reinLines.join(', ')}.` : 'No reinforcements.', win ? `Lost: ${loot.food} Food, ${loot.timber} Timber, ${loot.gold} Gold.` : 'Nothing was taken.'],
+    lines: (nemesisLine ? [nemesisLine] : []).concat([summary, `Your wounded: ${totalTroops(garrisonWounded)} (${totalTroops(dAdmit.hospital)} to the Hospital${totalTroops(dAdmit.overflow) ? `, ${totalTroops(dAdmit.overflow)} to the starter queue` : ''}${totalTroops(dAdmit.lost) ? `, ${totalTroops(dAdmit.lost)} lost` : ''}).`, reinLines.length ? `Reinforcements: ${reinLines.join(', ')}.` : 'No reinforcements.', win ? `Lost: ${loot.food} Food, ${loot.timber} Timber, ${loot.gold} Gold.` : 'Nothing was taken.']),
     outcome: win ? 'defeat' : 'victory',
     replayId: replayId
   } as any, at);
@@ -385,6 +393,7 @@ function resolveEntry(nk: nkruntime.Nakama, c: PvpCache, defender: KingdomState,
   recordClash(nk, realm, shallowWith(heat, { kind: 'attack', winner: win ? 'attacker' : 'defender' }));
   if (amb.cut > 0) recordClash(nk, realm, shallowWith(heat, { kind: 'ambush', winner: 'defender' }));
   if (duel && duel.winner) recordClash(nk, realm, shallowWith(heat, { kind: 'duel', winner: duel.winner }));
+  if (vengeance && win) recordClash(nk, realm, shallowWith(heat, { kind: 'vengeance', winner: 'attacker' }));
   if (captureLine) addPvpReport(defender, { kind: 'defense', title: `Your hero was captured by ${e.fromName}`, lines: [captureLine, 'Pay the ransom from Heroes → Captive, or wait.'], outcome: 'defeat' }, at);
 }
 

@@ -1174,6 +1174,7 @@ function InitModule(
   initializer.registerRpc('dev_push', rpcDevPush);
   initializer.registerRpc('dev_map_events', rpcDevMapEvents);
   initializer.registerRpc('dev_ambush', rpcDevAmbush);
+  initializer.registerRpc('dev_war_front', rpcDevWarFront);
   initializer.registerRpc('mod_reports', rpcModReports);
   initializer.registerRpc('mod_resolve', rpcModResolve);
   initializer.registerRpc('dev_make_moderator', rpcDevMakeModerator);
@@ -1260,6 +1261,9 @@ function InitModule(
   initializer.registerRpc('map_events', rpcMapEvents);
   initializer.registerRpc('ambush_camp', rpcAmbushCamp);
   initializer.registerRpc('castle_banner', rpcCastleBanner);
+  // Package 54: turn a march, Champion Duel (pvp_dispatch duel:true), War Heat-Map
+  initializer.registerRpc('march_redirect', rpcMarchRedirect);
+  initializer.registerRpc('war_front', rpcWarFront);
   initializer.registerRpc('gold_rush', rpcGoldRush);
   initializer.registerRpc('merchant_buy', rpcMerchantBuy);
   initializer.registerRpc('creator_code', rpcCreatorCode);

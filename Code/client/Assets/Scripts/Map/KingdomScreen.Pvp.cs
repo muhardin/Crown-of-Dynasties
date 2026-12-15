@@ -53,7 +53,7 @@ namespace CrownOfDynasties.Map
         {
             var c = RivalCastle;
             if (c == null) return;
-            var panel = NewPanel("rival", (string.IsNullOrEmpty(c.guildTag) ? "" : $"[{c.guildTag}] ") + c.name, new Vector2(900, 700));
+            var panel = NewPanel("rival", (string.IsNullOrEmpty(c.guildTag) ? "" : $"[{c.guildTag}] ") + c.name, new Vector2(c.guildmate ? 900 : 1080, 700));
             string prot = c.@protected ? $"\n{UITheme.WarningTag}Under {c.protection}: no attacks or scouts.</color>" : "";
             string emb = c.guildmate ? $"\nGuildmate · Embassy {c.embassyUsed}/{c.embassyCapacity}" : "";
             PanelText(panel, $"{CounterPractice.Title(c.nation)} · Might {c.might:N0}\nX:{Mathf.RoundToInt(c.x)} Y:{Mathf.RoundToInt(c.y)} · {c.distance} units away · scout arrives in {KingdomMapMath.FormatDuration(c.scoutSec)}" +
@@ -78,7 +78,8 @@ namespace CrownOfDynasties.Map
             var send = new MarchTroops { infantry = Mathf.Min(pvpTroops.infantry, home.infantry), ranged = Mathf.Min(pvpTroops.ranged, home.ranged), cavalry = Mathf.Min(pvpTroops.cavalry, home.cavalry) };
             PanelText(panel, c.guildmate
                 ? "Reinforcements wait in their Embassy and defend if they are attacked. They stay yours: wounds go to your Hospital, and you can call them home at any time."
-                : "Scouting costs " + c.scoutFood + " Food. A shield or protection raised before your march arrives turns it back with no losses. Winning wounds part of the garrison and takes up to 10% of their resources.", top + 6, 90, 19).color = UIKit.Muted;
+                : "Scouting costs " + c.scoutFood + " Food. A shield or protection raised before your march arrives turns it back with no losses. Winning wounds part of the garrison and takes up to 10% of their resources." +
+                  (pvpDuel ? " Duel on: your lead hero fights theirs first; the winner's side gains 10%." : ""), top + 6, 90, 19).color = UIKit.Muted;
             // Package 42: march over land or sail round the coast; package 45: a bounty on this castle.
             if (c.seaSec > 0 && !c.self)
             {
@@ -111,6 +112,10 @@ namespace CrownOfDynasties.Map
                 // Package 17: plan the attack against the latest scout report before sending it.
                 PanelButton(panel, "Plan", () => _ = ShowCastlePlan(), x, 28, 130, UIKit.ButtonColor).gameObject.name = "PvpPlan";
                 x += 146;
+                // Package 54: send your lead hero ahead to duel theirs; the winner's side gains 10%.
+                var duel = PanelButton(panel, pvpDuel ? "Duel: on" : "Duel: off", () => { pvpDuel = !pvpDuel; BuildRivalPanel(); }, x, 28, 150, pvpDuel ? HudPrimary : UIKit.PanelLight);
+                duel.gameObject.name = "PvpDuel";
+                x += 166;
             }
             PanelButton(panel, "Bookmark", () => _ = SaveBookmark(new Vector2(c.x, c.y), c.name), x, 28, c.guildmate ? 200 : 170, UIKit.PanelLight);
         }
@@ -129,7 +134,7 @@ namespace CrownOfDynasties.Map
             var c = RivalCastle;
             if (c == null) return false;
             var res = await PvpCall("pvp_dispatch", "requestId", CrownOfDynastiesClient.NewRequestId(), "kind", kind, "targetUserId", c.userId,
-                "troops", kind == "scout" ? null : CrownOfDynastiesClient.TroopsJson(troops), "dropProtection", confirmDropProtection ? (object)true : null, "sea", pvpBySea && kind != "scout" ? (object)true : null);
+                "troops", kind == "scout" ? null : CrownOfDynastiesClient.TroopsJson(troops), "dropProtection", confirmDropProtection ? (object)true : null, "sea", pvpBySea && kind != "scout" ? (object)true : null, "duel", pvpDuel && kind == "attack" ? (object)true : null);
             if (res == null || this == null) return false;
             var m = res.march;
             Toast(kind == "scout" ? $"Scout sent: arrives in {KingdomMapMath.FormatDuration(m.arriveAt - m.departAt)}. The report comes to Mail and Defense."

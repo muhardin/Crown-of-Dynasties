@@ -15,7 +15,7 @@ namespace CrownOfDynasties.Map
     // caravans), and battle replays. The server decides every rule; one button sends one action.
     public partial class KingdomScreen
     {
-        public static readonly string[] FieldTabs = { "Court", "Guild", "Heroes", "Items", "Tactics", "World", "Sea", "Bounty", "Events", "Camp", "Replays" };
+        public static readonly string[] FieldTabs = { "Court", "Guild", "Heroes", "Items", "Tactics", "World", "Sea", "Bounty", "Events", "Camp", "Front", "Replays" };
         public string FieldTab { get; private set; } = "Court";
         private string creatorDraft = "";
         private string replayOpen = "";
@@ -39,6 +39,7 @@ namespace CrownOfDynasties.Map
                     case "Bounty": await BuildBounty(); break;  // bounties, lantern and fireworks gifts
                     case "Events": await BuildMapEventsTab(); break;  // Gold Rush, Wandering Merchant, forecast
                     case "Camp": await BuildCampTab(); break;   // Ambush Camp and castle banner
+                    case "Front": await BuildFrontTab(); break; // War Heat-Map, clashes, Champion Duel record
                     case "Replays": await BuildReplays(); break;
                 }
             }
@@ -48,7 +49,7 @@ namespace CrownOfDynasties.Map
         private RectTransform FieldFrame()
         {
             var panel = NewPanel("field", "Field", new Vector2(1120, 900));
-            float w = (1120 - 56 - (FieldTabs.Length - 1) * 6) / (float)FieldTabs.Length; // 11 tabs: 6 px gaps
+            float w = (1120 - 56 - (FieldTabs.Length - 1) * 6) / (float)FieldTabs.Length; // 12 tabs: 6 px gaps, 83 px each
             for (int i = 0; i < FieldTabs.Length; i++)
             {
                 string t = FieldTabs[i];
@@ -56,6 +57,8 @@ namespace CrownOfDynasties.Map
                 b.gameObject.name = "FieldTab_" + t;
                 HudArt.Dress(b.image, t == FieldTab ? HudArt.ButtonPrimary : HudArt.ButtonSecondary);
                 b.gameObject.AddComponent<NoAutoStyle>();
+                var tl = b.GetComponentInChildren<Text>();
+                if (tl != null) tl.fontSize = 21; // twelve tabs: "Replays" still fits in 83 px
                 float x = 28 + i * (w + 6);
                 UIKit.Anchor(b.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -150), new Vector2(x + w, -84));
             }

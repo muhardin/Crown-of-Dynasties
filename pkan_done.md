@@ -202,6 +202,9 @@ Verification on 10 December 2026 used Unity 6000.6.12f1 on macOS with Metal and 
 - Ambush Camps: hide troops in a forest near your castle and strike attacks on their way in, harder at night.
 - Day and night on the map (Western Indonesia Time).
 - Castle banners such as Recruiting! or Ready for war, shown over your castle on the map.
+- Turn a march: a march on its way can change course once to another free tile nearby.
+- Champion Duel: send your lead hero ahead to duel the defender's; the winner's side gains 10%.
+- War Heat-Map: red areas on the map and a Front tab show where the fighting was in the last day.
 
 ## Release gates still open
 

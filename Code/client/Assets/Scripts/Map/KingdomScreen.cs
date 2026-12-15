@@ -306,10 +306,19 @@ namespace CrownOfDynasties.Map
                 var t = UIKit.Label(row.transform, "", UITheme.BodySize, UIKit.Parchment, TextAnchor.MiddleLeft);
                 UIKit.Stretch(t.rectTransform, 10, 0, 108, 0);
                 marchTexts[m.id] = t;
-                if (!m.recalled && KingdomMapMath.PhaseAt((long)Map.ServerNow, m.arriveAt, m.gatherEndAt, m.returnAt, m.recalled) != KingdomMapMath.MarchPhase.Returning)
+                var phaseNow = KingdomMapMath.PhaseAt((long)Map.ServerNow, m.arriveAt, m.gatherEndAt, m.returnAt, m.recalled);
+                if (!m.recalled && phaseNow != KingdomMapMath.MarchPhase.Returning)
                 {
                     var recall = UIKit.Button(row.transform, "Recall", () => _ = Recall(march.id), HudPrimary, UITheme.LabelSize);
                     UIKit.Anchor(recall.GetComponent<RectTransform>(), new Vector2(1, 0), new Vector2(1, 1), new Vector2(-104, 0), new Vector2(-4, 0));
+                }
+                // Package 54: a march still on its way can turn once to another free tile.
+                if (!m.recalled && !m.redirected && phaseNow == KingdomMapMath.MarchPhase.Outbound)
+                {
+                    var turn = UIKit.Button(row.transform, "Turn", () => _ = ShowTurnPanel(march.id), HudButton, UITheme.LabelSize);
+                    turn.gameObject.name = "TurnMarch_" + m.id;
+                    UIKit.Anchor(turn.GetComponent<RectTransform>(), new Vector2(1, 0), new Vector2(1, 1), new Vector2(-208, 0), new Vector2(-108, 0));
+                    UIKit.Stretch(t.rectTransform, 10, 0, 212, 0);
                 }
             }
             UpdateMarchTexts();
